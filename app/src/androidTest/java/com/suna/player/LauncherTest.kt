@@ -52,6 +52,8 @@ class LauncherTest {
             assertEquals("Pause", wide.findViewById<View>(R.id.widget_toggle).contentDescription)
             assertEquals(View.VISIBLE, wide.findViewById<View>(R.id.widget_previous).visibility)
             assertTrue(wide.findViewById<View>(R.id.widget_next).hasOnClickListeners())
+            val tall = app.widgetViews(WidgetState(clip, true, true), null, 292, 126).apply(app, host)
+            assertEquals("One", tall.findViewById<TextView>(R.id.widget_title).text.toString())
         }
     }
 }

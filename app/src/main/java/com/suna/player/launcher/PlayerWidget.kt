@@ -37,8 +37,9 @@ internal fun Context.widgetIntent(command: WidgetCommand) = PendingIntent.getBro
     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
 )
 
-internal fun Context.widgetViews(state: WidgetState, art: Bitmap?, width: Int) =
-    RemoteViews(packageName, R.layout.player_widget).apply {
+internal fun Context.widgetViews(state: WidgetState, art: Bitmap?, width: Int, height: Int = 56): RemoteViews {
+    val tall = width >= 276 && height >= 108 && resources.configuration.fontScale <= 1.25f
+    return RemoteViews(packageName, if (tall) R.layout.player_widget_tall else R.layout.player_widget).apply {
         val open = PendingIntent.getActivity(this@widgetViews, 12, launchIntent("OPEN"),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         setOnClickPendingIntent(R.id.widget, open)
@@ -49,7 +50,7 @@ internal fun Context.widgetViews(state: WidgetState, art: Bitmap?, width: Int) =
         else setImageViewResource(R.id.widget_cover, R.drawable.suna)
         setViewVisibility(R.id.widget_cover, if (width >= 252 || width < 160) View.VISIBLE else View.GONE)
         setViewVisibility(R.id.widget_text, if (width >= 160) View.VISIBLE else View.INVISIBLE)
-        setViewVisibility(R.id.widget_previous, if (state.hasQueue && width >= 300) View.VISIBLE else View.GONE)
+        setViewVisibility(R.id.widget_previous, if (state.hasQueue && (tall || width >= 300)) View.VISIBLE else View.GONE)
         setViewVisibility(R.id.widget_next, if (state.hasQueue && width >= 216) View.VISIBLE else View.GONE)
         setImageViewResource(R.id.widget_toggle, if (state.playing) R.drawable.ic_pause else R.drawable.ic_play)
         setContentDescription(R.id.widget_toggle, getString(when {
@@ -61,6 +62,7 @@ internal fun Context.widgetViews(state: WidgetState, art: Bitmap?, width: Int) =
         setOnClickPendingIntent(R.id.widget_previous, widgetIntent(WidgetCommand.PREVIOUS))
         setOnClickPendingIntent(R.id.widget_next, widgetIntent(WidgetCommand.NEXT))
     }
+}
 
 // The launcher receives a small copy, never a media URI or a full-size bitmap.
 private fun Bitmap.widgetCopy(): Bitmap {
@@ -100,9 +102,14 @@ class WidgetPublisher(private val app: Suna) {
                     val art = Artwork.get(app, current, null, 192).bitmap
                         ?.takeUnless { it.config == Bitmap.Config.HARDWARE }?.widgetCopy()
                     for (id in ids) {
-                        val width = manager.getAppWidgetOptions(id)
-                            .getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 300)
-                        manager.updateAppWidget(id, app.widgetViews(state, art, width))
+                        val size = manager.getAppWidgetOptions(id)
+                        val narrow = size.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 300)
+                        val wide = size.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, narrow)
+                        val short = size.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 56)
+                        val tall = size.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, short)
+                        val variants = RemoteViews(app.widgetViews(state, art, wide, short),
+                            app.widgetViews(state, art, narrow, tall))
+                        manager.updateAppWidget(id, variants)
                     }
                 }
             }

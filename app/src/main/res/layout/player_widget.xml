@@ -13,54 +13,9 @@
         android:scaleType="centerCrop"
         android:src="@drawable/suna"
         android:contentDescription="@null" />
-    <LinearLayout
-        android:id="@+id/widget_text"
+    <include layout="@layout/widget_text"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:paddingHorizontal="8dp"
-        android:orientation="vertical">
-        <TextView
-            android:id="@+id/widget_title"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:maxLines="1"
-            android:ellipsize="end"
-            android:text="@string/wordmark"
-            android:textColor="#FFF7EA"
-            android:textSize="15sp"
-            android:textStyle="bold" />
-        <TextView
-            android:id="@+id/widget_credit"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:maxLines="1"
-            android:ellipsize="end"
-            android:text="@string/tagline"
-            android:textColor="#CFC7BE"
-            android:textSize="12sp" />
-    </LinearLayout>
-    <ImageButton
-        android:id="@+id/widget_previous"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:background="@android:color/transparent"
-        android:contentDescription="@string/widget_previous"
-        android:src="@drawable/ic_previous" />
-    <ImageButton
-        android:id="@+id/widget_toggle"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:background="@drawable/widget_button"
-        android:padding="12dp"
-        android:contentDescription="@string/widget_play"
-        android:src="@drawable/ic_play"
-        android:tint="@color/ink" />
-    <ImageButton
-        android:id="@+id/widget_next"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        android:background="@android:color/transparent"
-        android:contentDescription="@string/widget_next"
-        android:src="@drawable/ic_next" />
+        android:layout_weight="1" />
+    <include layout="@layout/widget_actions" />
 </LinearLayout>
