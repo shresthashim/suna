@@ -1,14 +1,95 @@
-# suna. &nbsp; सुन
+[![suna. · Just listen. A persimmon sun rises over the grooves of a record.](brand/feature.png)](docs/GALLERY.md)
 
-**Just listen.**
+# Suna Player &nbsp; सुन
 
-Suna Player is a native Android player for music and videos on your device. The central idea is simple. Start a music video, switch to listening, and keep the same track and position when you put the phone away.
+**One offline library for your songs and videos.** Start a live session, tap **Listen**, and slip your phone into your pocket. The sound keeps playing when the screen locks. Tap **Watch** to pick up the picture at the same point.
 
-## Project
+[See the gallery](docs/GALLERY.md) &nbsp; · &nbsp; [Build and install](#build-and-install) &nbsp; · &nbsp; [Try the sample library](#try-the-sample-library) &nbsp; · &nbsp; [Read the test report](docs/TEST_REPORT.md)
 
-- Package `com.suna.player`
-- Android 8.0 or newer
-- Kotlin, Jetpack Compose and AndroidX Media3
-- Local files, no account, advertising, analytics or network permission
+| Home | Now playing | Library |
+| :---: | :---: | :---: |
+| [![Home with साँझ featured on a record sleeve](docs/screenshots/home.webp)](docs/screenshots/home.webp) | [![Amber Light with artwork colors and playback controls](docs/screenshots/now-playing.webp)](docs/screenshots/now-playing.webp) | [![A grid of music and video covers](docs/screenshots/library.webp)](docs/screenshots/library.webp) |
 
-Suna is in development. The name and tagline are working marks pending clearance. No public store release has been made.
+## From screen to pocket
+
+| Watch · 0:16 | Listen · 0:17 | Tune the sound |
+| :---: | :---: | :---: |
+| [![Sajha playing in the video preview](docs/screenshots/watch.webp)](docs/screenshots/watch.webp) | [![The same recording one second later in listening mode](docs/screenshots/listen.webp)](docs/screenshots/listen.webp) | [![Acoustic preset and nine-band equalizer](docs/screenshots/equalizer.webp)](docs/screenshots/equalizer.webp) |
+
+The first two images are consecutive captures of **Sajha (Live Session)** in the Android app. A single Media3 player keeps the queue and playback position. Listen mode disables video decoding. The same happens when the video leaves the screen, unless you keep watching in picture-in-picture.
+
+- **Bring your own collection.** Allow Android media access or choose a folder. Search by artist, album, genre, playlist, folder or filename. Mix audio and video in the same queue.
+- **Find the moment again.** Tap a timed lyric, bookmark a long recording, repeat a passage between A and B, or fall asleep at the end of a track.
+- **Shape the sound.** Save an EQ preset, adjust preamp, balance, stereo width, pitch and speed, or leave the audio controls flat. Decoder and output capabilities depend on the device.
+- **Make it yours.** Pick dark, AMOLED, light or adaptive appearance. Set an accent or borrow color from a cover. Choose which sections appear on Home.
+
+[![Landscape player showing a local music video with transport and subtitle controls](docs/screenshots/fullscreen.webp)](docs/GALLERY.md)
+
+## Privacy by design
+
+Suna has **no Internet permission, ads, accounts or analytics**. The [Android manifest](app/src/main/AndroidManifest.xml) declares the permissions. Media discovery, recommendations and listening history run on the device. Title and artist edits live in Suna's database. Your original recordings stay untouched.
+
+Turn off history or clear it in **Settings → Privacy & backup**. Backups and playlists can contain filenames, folders and listening details. Pick a local destination in the system file chooser to keep exports on the device.
+
+## Build and install
+
+**Android 8.0+** &nbsp; · &nbsp; `com.suna.player` &nbsp; · &nbsp; Kotlin and Jetpack Compose
+
+This is a development build. The [release checklist](docs/RELEASE.md) tracks name clearance, physical device testing and production signing. There is no public store release.
+
+Install JDK 21 and the Android SDK. Set `ANDROID_HOME` and put `sdkmanager` and `adb` on your path. The first build downloads the pinned Gradle distribution and dependencies.
+
+```sh
+git clone https://github.com/shresthashim/suna.git
+cd suna
+sdkmanager "platform-tools" "platforms;android-37.1" "build-tools;36.0.0"
+./gradlew :app:assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+Launch **Suna** and choose **Allow media access** or **Choose a folder**. Open a video from Library and switch between **Watch** and **Listen**. To make audio the default, enable **Settings → Playback → Listen to videos by default**.
+
+<details>
+<summary><strong>Build checks and unsigned release outputs</strong></summary>
+
+Run connected tests on a dedicated emulator or test device. Android's test runner installs and removes the application. Keep personal app data on a different device.
+
+```sh
+./gradlew :app:testDebugUnitTest :app:lintDebug
+./gradlew :app:connectedDebugAndroidTest
+./gradlew :app:assembleRelease :app:bundleRelease
+```
+
+| Output | Path |
+| --- | --- |
+| Installable debug APK | `app/build/outputs/apk/debug/app-debug.apk` |
+| Unsigned release APK | `app/build/outputs/apk/release/app-release-unsigned.apk` |
+| Unsigned Android App Bundle | `app/build/outputs/bundle/release/app-release.aab` |
+
+A release needs the maintainer's signing key. Keep credentials outside the repository. See [release preparation](docs/RELEASE.md).
+
+</details>
+
+## Try the sample library
+
+The gallery uses original synthetic recordings, album covers and video clips. The app ships without sample tracks. To reproduce the collection, use Python 3 with NumPy and FFmpeg with MP3, AAC and H.264 encoders on a development machine.
+
+```sh
+samples="$(mktemp -d)"
+python3 tools/make_fixtures.py "$samples"
+adb push "$samples/." /sdcard/Music/SunaTest/
+```
+
+Use **Choose a folder** and select **Music → SunaTest**. Import `Trail.m3u8` from Playlists to hear two songs and a video together. Open **Amber Light → Lyrics** and choose `Amber Light.lrc` to try timed seeking.
+
+## Explore the project
+
+| Start here | What you’ll find |
+| --- | --- |
+| [Product](docs/PRODUCT_SPEC.md) · [Design system](docs/DESIGN_SYSTEM.md) | The listening journey, three identity studies, artwork and design tokens |
+| [Architecture](docs/ARCHITECTURE.md) · [Stack](docs/TECH_STACK.md) | Storage, queue ownership, audio processing and Android compatibility |
+| [Research](docs/RESEARCH.md) · [Versions](gradle/libs.versions.toml) | Source references, tradeoffs and pinned dependencies |
+| [Tests](docs/TEST_REPORT.md) · [Known issues](docs/KNOWN_ISSUES.md) | Checks performed on the emulator and device-specific limits |
+| [Progress](docs/PROGRESS.md) · [Tasks](docs/TASKS.md) · [Changes](CHANGELOG.md) | Completed work and outstanding release gates |
+
+[![Suna contour mark](brand/suna.svg)](docs/DESIGN_SYSTEM.md)
