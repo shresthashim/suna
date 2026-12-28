@@ -9,12 +9,15 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.suna.player.R
 import com.suna.player.Suna
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 @OptIn(UnstableApi::class)
 class PlaybackService : MediaSessionService() {
     private val app get() = application as Suna
     private lateinit var session: MediaSession
     private lateinit var engine: Engine
+    private lateinit var widget: Job
 
     override fun onCreate() {
         super.onCreate()
@@ -44,14 +47,17 @@ class PlaybackService : MediaSessionService() {
             })
         }.build()
         app.engine.value = engine
+        widget = app.widgets.watch()
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo) = session
 
     override fun onDestroy() {
+        widget.cancel()
         app.engine.value = null
         session.release()
         engine.close()
+        app.scope.launch { app.widgets.update() }
         super.onDestroy()
     }
 }

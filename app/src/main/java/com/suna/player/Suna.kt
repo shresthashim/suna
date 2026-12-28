@@ -7,12 +7,14 @@ import com.suna.player.data.Catalog
 import com.suna.player.data.Settings
 import com.suna.player.data.SunaDatabase
 import com.suna.player.playback.Engine
+import com.suna.player.launcher.WidgetPublisher
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 
 class Suna : Application() {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     val engine = MutableStateFlow<Engine?>(null)
+    val widgets by lazy { WidgetPublisher(this) }
     val settings by lazy { Settings(this, scope) }
     val catalog by lazy {
         Catalog(this, Room.databaseBuilder(this, SunaDatabase::class.java, "library.db").build(), settings, scope)

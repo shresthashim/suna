@@ -11,6 +11,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import com.suna.player.playback.SessionLink
+import com.suna.player.launcher.publishShortcuts
 import com.suna.player.ui.Model
 import com.suna.player.ui.Page
 import com.suna.player.ui.SunaScreen
@@ -24,7 +25,10 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(SystemBarStyle.dark(0), SystemBarStyle.dark(0))
         link = SessionLink(this)
         model.pip = isInPictureInPictureMode
-        if (savedInstanceState == null) handleShortcut(intent.action)
+        if (savedInstanceState == null) {
+            handleShortcut(intent.action)
+            (application as Suna).publishShortcuts()
+        }
         setContent { SunaScreen(model) }
     }
 

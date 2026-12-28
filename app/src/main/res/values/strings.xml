@@ -3,4 +3,15 @@
     <string name="wordmark">suna.</string>
     <string name="nepali">सुन</string>
     <string name="tagline">Just listen.</string>
+    <string name="shortcut_search">Search</string>
+    <string name="shortcut_favorites">Favorites</string>
+    <string name="shortcut_library">Library</string>
+    <string name="widget_name">Suna player</string>
+    <string name="widget_description">Play, pause and change tracks from the home screen.</string>
+    <string name="widget_previous">Previous</string>
+    <string name="widget_next">Next</string>
+    <string name="widget_play">Play</string>
+    <string name="widget_pause">Pause</string>
+    <string name="widget_open">Open Suna</string>
+    <string name="widget_resume">Resume queue</string>
 </resources>

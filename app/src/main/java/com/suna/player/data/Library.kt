@@ -166,6 +166,7 @@ abstract class LibraryDao {
 
     @Query("SELECT * FROM Playback LIMIT 1") abstract suspend fun playback(): Playback?
     @Query("SELECT * FROM QueueRow ORDER BY rank") abstract suspend fun queue(): List<QueueRow>
+    @Query("SELECT EXISTS(SELECT 1 FROM QueueRow)") abstract suspend fun hasQueue(): Boolean
     @Query("DELETE FROM QueueRow") abstract suspend fun clearQueue()
     @Insert abstract suspend fun insertQueue(rows: List<QueueRow>)
     @Upsert abstract suspend fun save(playback: Playback)

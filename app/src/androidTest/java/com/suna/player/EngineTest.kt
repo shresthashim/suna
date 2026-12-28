@@ -14,6 +14,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.suna.player.data.*
 import com.suna.player.playback.*
+import com.suna.player.launcher.WidgetCommand
+import com.suna.player.launcher.widgetIntent
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -76,6 +78,10 @@ class EngineTest {
                         activity.moveToState(Lifecycle.State.CREATED)
                         until { !player.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO) && player.currentPosition >= before + 900 }
                         withContext(Dispatchers.Main) { controller.pause() }
+                        until { !player.isPlaying }
+                        app.widgetIntent(WidgetCommand.TOGGLE).send()
+                        until { player.isPlaying }
+                        app.widgetIntent(WidgetCommand.TOGGLE).send()
                         until { !player.isPlaying }
                         activity.moveToState(Lifecycle.State.RESUMED)
                         withContext(Dispatchers.Main) {

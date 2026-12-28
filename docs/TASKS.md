@@ -9,7 +9,7 @@
 | P0 | Onboarding, home, library, search, playlists, video, player, settings | Implemented, UI navigation tested |
 | P1 | Original brand, design system and adaptable layouts | Implemented, phone review started |
 | P1 | Sound shaping, sleep, loops, bookmarks, lyrics and output | Implemented, wider verification pending |
-| P1 | Recommendations, local backup, shortcuts and widgets | Recommendation and transfer code in place |
+| P1 | Recommendations, local backup, shortcuts and widgets | Implemented, shortcut and widget tests passed |
 | P0 | Device tests, three refinement reviews, accessibility and performance | Planned |
 | P0 | Build verification, screenshots and handoff | Planned |
 | Release | Trademark, signing and physical device matrix | Open |
