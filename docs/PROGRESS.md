@@ -101,3 +101,9 @@
 - Reproduced a stale library with a persisted folder and both automatic grants denied. Verified automatic additions, removals and return from the background after changing notification and generation checks.
 - Hid merged access paths together and tested independent drives and copies. Guarded against incomplete document-provider listings.
 - Reset pending listening time across preference changes and history clearing. Confirmed disabled history and resume behavior against Room and DataStore. The JVM suite passed 41 cases.
+
+## 2026-12-28 · Playlist editing
+
+- Added a searchable picker and a reorder view for mixed playlists. Checked persistence after a force-stop and the independent playback queue. Covered missing entries in Room.
+- Corrected large-type controls on compact phones. Verified picker state across the mini player and activity recreation. Added three captures to the [gallery](GALLERY.md#make-a-collection).
+- 41 JVM and 24 Android 15 tests passed with zero skips. The host log collector reported a closed stream at teardown. The test XML recorded all 24 results.

@@ -160,10 +160,29 @@ abstract class LibraryDao {
 
     @Transaction
     open suspend fun add(id: String, uris: List<String>) {
+        checkNotNull(mix(id)) { "Playlist no longer exists" }
         val old = members(id)
         val current = old.mapTo(hashSetOf()) { it.uri }
         val start = (old.lastOrNull()?.rank ?: -1) + 1
         saveEntries(uris.filter(current::add).mapIndexed { i, uri -> Entry(id, uri, start + i) })
+    }
+
+    /** Keep every missing, filtered or unmounted entry in its original slot. */
+    @Transaction
+    open suspend fun moveInPlaylist(id: String, from: String, to: String, visible: Set<String>): Boolean {
+        val rows = members(id).filter { it.uri in visible }
+        val start = rows.indexOfFirst { it.uri == from }
+        val end = rows.indexOfFirst { it.uri == to }
+        if (start < 0 || end < 0 || start == end) return false
+        val affected = minOf(start, end)..maxOf(start, end)
+        // Assign the existing ranks to the new URI order. The transaction stays valid
+        // with gaps in the ranks after deletion, and writes only the changed interval.
+        val step = if (start < end) 1 else -1
+        saveEntries(affected.map { index ->
+            val item = if (index == end) rows[start] else rows[index + step]
+            item.copy(rank = rows[index].rank)
+        })
+        return true
     }
 
     @Query("SELECT * FROM Playback LIMIT 1") abstract suspend fun playback(): Playback?

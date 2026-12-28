@@ -130,8 +130,30 @@ class NavigationTest {
             screen.waitUntil(5000) {
                 runBlocking { app.catalog.dao.mixes().first().any { it.name == "Mountain mix" } }
             }
-            screen.onNodeWithContentDescription("Back").assertHasClickAction()
+            val mix = runBlocking { app.catalog.dao.mixes().first().first { it.name == "Mountain mix" } }
+            waitFor(hasContentDescription("Add to this playlist"))
+            screen.onNodeWithContentDescription("Add to this playlist").performClick()
+            waitFor(hasSetTextAction())
+            screen.onNode(hasSetTextAction()).performTextInput("Suna Navigation")
+            val candidate = hasText(name) and hasClickAction() and hasAnyAncestor(hasScrollAction())
+            waitFor(candidate)
+            screen.onNode(candidate).performClick().assertIsSelected()
+            screen.onNodeWithText("Songs").performClick()
+            waitFor(hasText("No matches"))
             screen.activityRule.scenario.recreate()
+            waitFor(hasText("Add 1"))
+            screen.onNodeWithText("Add 1").performClick()
+            waitFor(hasContentDescription("Playlist options"))
+            screen.waitUntil(5000) {
+                runBlocking { app.catalog.dao.members(mix.id).singleOrNull()?.uri?.substringAfterLast('/') == uri.lastPathSegment }
+            }
+            screen.onNodeWithContentDescription("Back").assertHasClickAction()
+            screen.onNodeWithContentDescription("Add to this playlist").performClick()
+            waitFor(hasSetTextAction())
+            screen.onNode(hasSetTextAction()).performTextInput("Suna Navigation")
+            waitFor(hasText("No matches"))
+            screen.onNodeWithText("Add").assertIsNotEnabled()
+            screen.onNodeWithContentDescription("Back").performClick()
             waitFor(hasText("Mountain mix"))
         } finally {
             screen.runOnUiThread { app.engine.value?.player?.pause() }

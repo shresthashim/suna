@@ -12,9 +12,12 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 
 enum class Page { Home, Library, Search, Playlists, Collection, Player, Video, Sound, Settings, Queue,
-    Lyrics, Stats, Storage, About, Licenses, Info, Appearance, Behavior, Data }
+    Lyrics, Stats, Storage, About, Licenses, Info, Appearance, Behavior, Data, AddMedia, OrderPlaylist }
 
-data class Route(val page: Page, val title: String = "", val key: String = "")
+data class Route(val page: Page, val title: String = "", val key: String = "") {
+    // Keep potentially large selections in the ViewModel, out of the saved state Bundle.
+    internal val additions by lazy { PlaylistDraft() }
+}
 enum class Panel { Track, Playlist, Add, Timer, Advanced, Speed, Tracks, Sort, Batch, Presets }
 enum class FileAction { Folder, Cover, Lyrics, Subtitle, Export, Import, Backup, Restore, Permissions }
 

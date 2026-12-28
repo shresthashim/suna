@@ -153,7 +153,9 @@ private fun MainContent() {
         val twoColumns = maxWidth >= (if (largeText) 1100.dp else 880.dp)
         val player = route.page == Page.Player
         val nav = !full && route.page in primaryPages.keys + Page.Collection
-        val showMini = !full && route.page != Page.Lyrics && model.current != null && model.chosen.isEmpty()
+        val typing = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
+        val showMini = !full && route.page != Page.Lyrics && model.current != null && model.chosen.isEmpty() &&
+            !(typing && route.page in listOf(Page.AddMedia, Page.Search))
         Row(Modifier.fillMaxSize().then(if (full) Modifier else Modifier.windowInsetsPadding(WindowInsets.safeDrawing))) {
             if (rail && nav) Navigation(true)
             Column(Modifier.weight(1f)) {
@@ -177,6 +179,8 @@ private fun MainContent() {
                                 Page.Player -> NowPlaying()
                                 Page.Video -> VideoPlayer()
                                 Page.Queue -> QueueScreen()
+                                Page.AddMedia -> AddMedia(target)
+                                Page.OrderPlaylist -> OrderPlaylist(target.key)
                                 Page.Lyrics -> LyricsScreen()
                                 Page.Sound -> SoundScreen()
                                 Page.Stats -> Statistics()

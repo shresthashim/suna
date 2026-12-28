@@ -24,6 +24,12 @@ These are Android 15 emulator captures of the running app. Photos, music and vid
 | --- | --- | --- |
 | ![Local artist search returning two songs and a video](screenshots/search.webp) | ![Night Drive playlist with eleven recordings](screenshots/playlist.webp) | ![The current song highlighted next to reorder handles](screenshots/queue.webp) |
 
+Open a playlist and tap **+**. Selections stay checked while you search or switch filters. Use the handle to the left of the count to edit the order. Drag a recording or tap its handle to choose a position. The current queue stays separate.
+
+| [Choose recordings](screenshots/playlist-add.webp) | [Move a video](screenshots/playlist-order.webp) | [Updated order](screenshots/playlist-edited.webp) |
+| --- | --- | --- |
+| ![Three songs selected for Evening Ride](screenshots/playlist-add.webp) | ![Move down and Move to end actions on Sajha](screenshots/playlist-order.webp) | ![Cloud Atlas now first, with the current song still playing](screenshots/playlist-edited.webp) |
+
 ## Listen your way
 
 | [Synced lyrics](screenshots/lyrics.webp) | [Sound controls](screenshots/equalizer.webp) | [Settings](screenshots/settings.webp) |
