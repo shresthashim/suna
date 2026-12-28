@@ -18,6 +18,15 @@
 
 The first two images are consecutive captures of **Sajha (Live Session)** in the Android app. A single Media3 player keeps the queue and playback position. Listen mode disables video decoding. The same happens when the video leaves the screen, unless you keep watching in picture-in-picture.
 
+<details>
+<summary><strong>See Watch → Listen → Watch in nine seconds</strong></summary>
+
+Follow the clock from 0:12 to 0:21. This silent recording comes from a single run on the Android 15 emulator.
+
+[![Sajha continues playing while the preview becomes cover art and then returns to video](docs/screenshots/watch-listen.gif)](docs/screenshots/watch-listen.gif)
+
+</details>
+
 - **Bring your own collection.** Allow Android media access or choose a folder. Search by artist, album, genre, playlist, folder or filename. Mix audio and video in the same queue.
 - **Find the moment again.** Tap a timed lyric, bookmark a long recording, repeat a passage between A and B, or fall asleep at the end of a track.
 - **Shape the sound.** Save an EQ preset, overlap compatible songs by up to four seconds, adjust preamp, balance, stereo width, pitch and speed, or leave the audio controls flat. Decoder and output capabilities depend on the device.

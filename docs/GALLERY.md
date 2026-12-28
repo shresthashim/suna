@@ -10,6 +10,8 @@ These are Android 15 emulator captures of the running app. Photos, music and vid
 
 ## Watch a recording, then put the screen away
 
+[Play the nine-second screen recording](screenshots/watch-listen.gif) to see how the picture changes while the clock keeps going.
+
 | [Watch at 0:16](screenshots/watch.webp) | [Listen at 0:17](screenshots/listen.webp) | [A song at 0:42](screenshots/now-playing.webp) |
 | --- | --- | --- |
 | ![The video preview for Sajha](screenshots/watch.webp) | ![Sajha in audio-only mode with a square thumbnail](screenshots/listen.webp) | ![Amber Light playing with artwork colors and a saved favorite](screenshots/now-playing.webp) |
