@@ -19,6 +19,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.suna.player.data.Item
 import com.suna.player.data.Media
+import com.suna.player.data.inspectStreams
 import com.suna.player.playback.Engine
 import com.suna.player.playback.SessionLink
 import kotlinx.coroutines.*
@@ -76,8 +77,15 @@ class CodecTest {
         }
     }
 
-    private suspend fun Engine.measure(item: Item) {
+    private suspend fun Engine.measure(item: Item): Boolean {
         val name = item.media.file
+        if (name == "avc.mp4" && Build.VERSION.SDK_INT >= 29) {
+            val before = player.currentMediaItem
+            val streams = app.inspectStreams(item.media)
+            assertTrue(streams.any { it.codec == "H.264" && it.width == 192 && it.height == 108 })
+            assertTrue(streams.any { it.codec == "AAC" && it.rate == 44100 && it.channels == 1 })
+            assertEquals(before, player.currentMediaItem)
+        }
         var picture = false
         var sound = false
         val frame = object : Player.Listener {
@@ -127,6 +135,7 @@ class CodecTest {
                 assertTrue(name, soundOutput && player.currentPosition >= 420)
                 if (item.video) assertTrue(name, videoOutput)
             }
+            return soundOutput || videoOutput
         } finally {
             player.removeListener(frame)
             player.removeAnalyticsListener(output)
@@ -155,7 +164,23 @@ class CodecTest {
                     try {
                         withTimeout(5_000) { while (!view.holder.surface.isValid) delay(40) }
                         engine.videoSurface(true, view)
-                        for ((name, mime) in audio + video) withSample(name, mime) { item -> engine.measure(item) }
+                        for ((name, mime) in audio + video) withSample(name, mime) { item ->
+                            val playable = engine.measure(item)
+                            if (!playable && Build.VERSION.SDK_INT >= 29) {
+                                withSample("mpeg.mp3", "audio/mpeg") { next ->
+                                    try {
+                                        engine.play(listOf(item, next), 0, listen = false, start = 0)
+                                        withTimeout(7000) {
+                                            engine.transport.first { it.current == next && it.playing }
+                                        }
+                                        assertNull(engine.transport.value.error)
+                                    } finally {
+                                        player.pause()
+                                        player.clearMediaItems()
+                                    }
+                                }
+                            }
+                        }
                     } finally {
                         player.clearVideoSurfaceView(view)
                         engine.videoSurface(false, view, dispose = true)
