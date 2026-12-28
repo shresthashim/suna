@@ -75,6 +75,9 @@ class Engine(private val app: Suna) : Player.Listener {
     private val surfaces = mutableSetOf<Any>()
     private var foreground = false
     private var initialized = false
+    private val restored = CompletableDeferred<Unit>()
+
+    suspend fun awaitRestored() = restored.await()
     private var selection = 0
     private var failures = 0
     private var counted = false
@@ -119,6 +122,7 @@ class Engine(private val app: Suna) : Player.Listener {
                 catalog.report("The last queue couldn't be restored")
             } finally {
                 initialized = true
+                restored.complete(Unit)
             }
         }
         scope.launch {
