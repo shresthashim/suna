@@ -26,8 +26,16 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.media3.common.util.UnstableApi
-import androidx.media3.ui.AspectRatioFrameLayout
-import androidx.media3.ui.PlayerView
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.draw.clipToBounds
+import androidx.media3.common.Player
+import androidx.media3.common.text.CueGroup
+import androidx.media3.ui.SubtitleView
+import androidx.media3.common.VideoSize
+import androidx.media3.ui.compose.PlayerSurface
+import androidx.media3.ui.compose.modifiers.resizeWithContentScale
+import androidx.media3.ui.compose.SURFACE_TYPE_SURFACE_VIEW
+import androidx.media3.ui.compose.SURFACE_TYPE_TEXTURE_VIEW
 import com.suna.player.MainActivity
 import com.suna.player.R
 import com.suna.player.data.Pref
@@ -38,45 +46,80 @@ import kotlin.math.*
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
-fun VideoSurface(modifier: Modifier, ratio: Int) {
+fun VideoSurface(modifier: Modifier, ratio: Int, owner: Page) {
     val model = ui
     val engine = model.engine ?: return
     val context = LocalActivity.current as MainActivity
     val page = model.route.page
-    val owner = remember { page }
     val token = remember { Any() }
-    val active = owner == page
+    if (owner != page) return
     val life = androidx.lifecycle.compose.LocalLifecycleOwner.current
-    DisposableEffect(engine, life, active) {
-        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
-            if (active && event == androidx.lifecycle.Lifecycle.Event.ON_START) engine.videoSurface(true, token)
-            if (active && event == androidx.lifecycle.Lifecycle.Event.ON_STOP) engine.videoSurface(false, token)
+    DisposableEffect(engine, life) {
+        var started = false
+        // A composed host can still be waiting for an Android surface. Enabling the decoder
+        // before the surface is sized can leave it rendering into the old placeholder.
+        fun bind() {
+            val size = engine.player.surfaceSize
+            engine.videoSurface(started && size.width > 0 && size.height > 0, token)
         }
-        if (active) life.lifecycle.addObserver(observer)
+        val listener = object : Player.Listener {
+            override fun onSurfaceSizeChanged(width: Int, height: Int) = bind()
+        }
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            when (event) {
+                androidx.lifecycle.Lifecycle.Event.ON_START -> { started = true; bind() }
+                androidx.lifecycle.Lifecycle.Event.ON_STOP -> { started = false; bind() }
+                else -> Unit
+            }
+        }
+        engine.player.addListener(listener)
+        life.lifecycle.addObserver(observer)
         onDispose {
             life.lifecycle.removeObserver(observer)
-            if (active) engine.videoSurface(false, token)
+            engine.player.removeListener(listener)
+            engine.videoSurface(false, token, dispose = true)
         }
     }
-    DisposableEffect(engine, model.state.playing, active) {
-        val keep = active && model.state.playing
+    DisposableEffect(engine, model.state.playing) {
+        val keep = model.state.playing
         if (keep) context.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         onDispose { if (keep) context.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
     }
-    if (active) Box(modifier.testTag("video-frame")) {
-        AndroidView(factory = {
-        PlayerView(it).apply {
-            useController = false
-            player = engine.player
-            setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
+    Box(modifier.testTag("video-frame").clipToBounds(), contentAlignment = Alignment.Center) {
+        val player = engine.player
+        var size by remember(player) { mutableStateOf(player.videoSize) }
+        var captions by remember(player) { mutableStateOf(player.currentCues.cues) }
+        DisposableEffect(player) {
+            val listener = object : Player.Listener {
+                override fun onVideoSizeChanged(videoSize: VideoSize) { size = videoSize }
+                override fun onCues(cueGroup: CueGroup) { captions = cueGroup.cues }
+            }
+            player.addListener(listener)
+            onDispose { player.removeListener(listener) }
         }
-    }, modifier = Modifier.fillMaxSize(), update = { playerView ->
-        playerView.resizeMode = when (ratio) {
-            1 -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
-            2 -> AspectRatioFrameLayout.RESIZE_MODE_FILL
-            else -> AspectRatioFrameLayout.RESIZE_MODE_FIT
+        val bounds = if (size.width > 0 && size.height > 0)
+            androidx.compose.ui.geometry.Size(size.width * size.pixelWidthHeightRatio, size.height.toFloat())
+        else null
+        val scale = when (ratio) {
+            1 -> ContentScale.Crop
+            2 -> ContentScale.FillBounds
+            else -> ContentScale.Fit
         }
-    }, onRelease = { it.player = null })
+        // The small preview is clipped, scrollable and animated. Fullscreen keeps a direct surface.
+        PlayerSurface(
+            player = player,
+            modifier = Modifier.resizeWithContentScale(scale, bounds),
+            surfaceType = if (owner == Page.Video) SURFACE_TYPE_SURFACE_VIEW else SURFACE_TYPE_TEXTURE_VIEW,
+        )
+        if (captions.isNotEmpty() && model.options[Pref.subtitles]) {
+            AndroidView({ SubtitleView(it).apply {
+                setUserDefaultStyle()
+                setUserDefaultTextSize()
+            } }, Modifier.fillMaxSize(), update = { it.setCues(captions) })
+        }
+        if (model.state.loading) {
+            androidx.compose.material3.CircularProgressIndicator(color = Paper, modifier = Modifier.size(36.dp))
+        }
     }
 }
 
@@ -124,7 +167,7 @@ fun VideoPlayer() {
         }
     }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
-        VideoSurface(Modifier.fillMaxSize(), ratio)
+        VideoSurface(Modifier.fillMaxSize(), ratio, Page.Video)
         if (model.pip) return@Box
         Box(Modifier.fillMaxSize()
             .semantics { contentDescription = "Video"; onClick("Toggle controls") { shown = !shown; true } }
