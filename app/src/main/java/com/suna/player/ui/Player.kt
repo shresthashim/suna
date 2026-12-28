@@ -230,11 +230,12 @@ fun SeekBar(engine: Engine, video: Boolean = false) {
     val tint = if (video) Paper else colors.primary
     val inactive = (if (video) Paper else colors.onSurface).copy(alpha = .22f)
     val slider = remember { SliderState(progress) }
+    val preview = thumb?.let { (duration * it).toLong() } ?: clock.position
     LaunchedEffect(progress) { slider.value = progress }
     Slider(state = slider, onValueChange = { thumb = it },
         modifier = Modifier.fillMaxWidth().semantics {
             contentDescription = "Playback position"
-            stateDescription = formatTime(clock.position) + " of " + formatTime(duration)
+            stateDescription = listeningTime(preview / 1000) + " of " + listeningTime(duration / 1000)
         }, enabled = duration > 0,
         onValueChangeFinished = { thumb?.let { engine.seek((it * duration).toLong()) }; thumb = null },
         thumb = { Box(Modifier.size(if (thumb != null) 20.dp else 14.dp).background(tint, CircleShape)) },
@@ -248,7 +249,7 @@ fun SeekBar(engine: Engine, video: Boolean = false) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         val color = if (video) Paper else colors.onSurfaceVariant
         val style = type.bodySmall.copy(fontFeatureSettings = "tnum")
-        Text(formatTime(thumb?.let { (duration * it).toLong() } ?: clock.position), style = style, color = color)
+        Text(formatTime(preview), style = style, color = color)
         Text(formatTime(duration), style = style, color = color)
     }
 }

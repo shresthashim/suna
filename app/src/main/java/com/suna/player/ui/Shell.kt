@@ -13,6 +13,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -28,6 +29,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import com.suna.player.MainActivity
 import com.suna.player.R
@@ -207,7 +209,9 @@ private fun Navigation(rail: Boolean) {
             verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically)) {
             val labels = LocalLabels.current
             Glyph(icon, if (labels) null else page.name, tint = tint)
-            if (labels) Text(page.name, color = tint, style = type.labelSmall, textAlign = TextAlign.Center)
+            if (labels) Text(page.name, Modifier.padding(horizontal = 3.dp), color = tint, style = type.labelSmall,
+                textAlign = TextAlign.Center, maxLines = 1,
+                autoSize = if (largeText) TextAutoSize.StepBased(8.sp, 11.sp, .25.sp) else null)
         }
     }
     if (rail) {
@@ -216,7 +220,7 @@ private fun Navigation(rail: Boolean) {
             Image(painterResource(R.drawable.suna), "Suna", Modifier.size(76.dp))
             primaryPages.forEach { (page, icon) -> NavItem(page, icon, Modifier.fillMaxWidth()) }
         }
-    } else Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+    } else Row(Modifier.fillMaxWidth().padding(horizontal = if (largeText) 2.dp else 8.dp)) {
         primaryPages.forEach { (page, icon) -> NavItem(page, icon, Modifier.weight(1f)) }
     }
 }
