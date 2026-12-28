@@ -77,6 +77,16 @@ class Settings(context: Context, scope: CoroutineScope) {
             if (pref == Pref.crossfade && value != 0) it[Pref.fade.key] = 0
         }
     }
+    suspend fun rememberSearch(term: String) {
+        val clean = term.lineSequence().firstOrNull()?.trim()?.take(100).orEmpty()
+        if (clean.isEmpty()) return
+        store.edit {
+            if (it[Pref.history.key] == false) return@edit
+            val old = it[Pref.searches.key].orEmpty().lines().filter(String::isNotBlank)
+            it[Pref.searches.key] = (listOf(clean) + old).distinct().take(8).joinToString("\n")
+        }
+    }
+
     suspend fun toggle(pref: Setting<Set<String>>, value: String) {
         store.edit {
             val old = it[pref.key] ?: pref.initial

@@ -194,14 +194,24 @@ class Catalog(
         dao.save(edit(dao.mark(uri) ?: Mark(uri)))
     }
 
-    suspend fun record(uri: String, played: Boolean, seconds: Long) = db.withTransaction {
-        if (played) {
-            val mark = dao.mark(uri) ?: Mark(uri)
-            dao.save(mark.copy(plays = mark.plays + 1, lastPlayed = System.currentTimeMillis()))
-        }
-        if (seconds > 0) {
-            val day = LocalDate.now().toString()
-            dao.save(Daily(day, (dao.seconds(day) ?: 0) + seconds))
+    // A queued write can reach Room after the listener clears history.
+    private val historyRevision = java.util.concurrent.atomic.AtomicLong()
+
+    fun record(uri: String, played: Boolean, seconds: Long) {
+        val revision = historyRevision.get()
+        val day = LocalDate.now().toString()
+        val at = System.currentTimeMillis()
+        task {
+            db.withTransaction {
+                if (revision != historyRevision.get() || settings.values.value?.get(Pref.history) != true) {
+                    return@withTransaction
+                }
+                if (played) {
+                    val mark = dao.mark(uri) ?: Mark(uri)
+                    dao.save(mark.copy(plays = mark.plays + 1, lastPlayed = at))
+                }
+                if (seconds > 0) dao.save(Daily(day, (dao.seconds(day) ?: 0) + seconds))
+            }
         }
     }
 
@@ -245,6 +255,7 @@ class Catalog(
     }
 
     suspend fun clearHistory() = db.withTransaction {
+        historyRevision.incrementAndGet()
         dao.clearDays()
         dao.clearPlays()
     }

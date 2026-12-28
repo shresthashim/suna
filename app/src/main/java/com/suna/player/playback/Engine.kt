@@ -133,6 +133,7 @@ class Engine(private val app: Suna) : Player.Listener {
         }
         scope.launch {
             app.settings.values.filterNotNull().collect {
+                if (settings[Pref.history] != it[Pref.history]) resetHistoryClock()
                 settings = it
                 applySettings()
             }
@@ -464,12 +465,20 @@ class Engine(private val app: Suna) : Player.Listener {
 
     private fun checkpoint(queueChanged: Boolean = false) {
         if (!initialized) return
-        val position = if (player.playbackState == Player.STATE_ENDED) 0 else player.currentPosition.coerceAtLeast(0)
+        val remember = settings[Pref.remember]
+        val position = if (!remember || player.playbackState == Player.STATE_ENDED) 0 else player.currentPosition.coerceAtLeast(0)
         val items = if (queueChanged) state.queue else null
         val saved = Playback(current = player.currentMediaItemIndex, position = position,
             shuffle = player.shuffleModeEnabled, repeatMode = player.repeatMode, listen = state.listen)
-        snapshots.save(items, saved, player.currentMediaItem?.let { Resume(it.mediaId, position) })
+        val resume = if (remember) player.currentMediaItem?.let { Resume(it.mediaId, position) } else null
+        snapshots.save(items, saved, resume)
         lastSave = SystemClock.elapsedRealtime()
+    }
+
+    fun resetHistoryClock() {
+        counted = false
+        playedMs = 0
+        lastTick = if (player.isPlaying) SystemClock.elapsedRealtime() else 0L
     }
 
     private fun record(force: Boolean) {
@@ -479,7 +488,7 @@ class Engine(private val app: Suna) : Player.Listener {
             val addPlay = !counted
             counted = true
             playedMs %= 1000
-            catalog.task { catalog.record(uri, addPlay, seconds) }
+            catalog.record(uri, addPlay, seconds)
         } else if (!settings[Pref.history]) playedMs = 0L
     }
 
@@ -536,7 +545,7 @@ class Engine(private val app: Suna) : Player.Listener {
 
     override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
         val previous = oldPosition.mediaItem?.mediaId ?: return
-        if (previous != newPosition.mediaItem?.mediaId) {
+        if (settings[Pref.remember] && previous != newPosition.mediaItem?.mediaId) {
             val pos = if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) 0 else oldPosition.positionMs
             snapshots.save(position = Resume(previous, pos.coerceAtLeast(0)))
         }
@@ -547,9 +556,7 @@ class Engine(private val app: Suna) : Player.Listener {
         accrue()
         val seconds = playedMs / 1000
         val addPlay = !counted
-        if (previous != null && seconds > 0 && settings[Pref.history]) catalog.task {
-            catalog.record(previous, addPlay, seconds)
-        }
+        if (previous != null && seconds > 0 && settings[Pref.history]) catalog.record(previous, addPlay, seconds)
         counted = false
         playedMs = 0
         if (!player.isPlaying) lastTick = 0L
