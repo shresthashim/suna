@@ -71,6 +71,7 @@ class Engine(private val app: Suna) : Player.Listener {
     private val snapshots = PlaybackWriter(app.scope, catalog)
     private var settings = Options()
     private val surfaces = mutableSetOf<Any>()
+    private val meters = mutableSetOf<Any>()
     private var foreground = false
     private var initialized = false
     private val restored = CompletableDeferred<Unit>()
@@ -161,7 +162,7 @@ class Engine(private val app: Suna) : Player.Listener {
     private fun applySettings() {
         val saved = settings[Pref.headset].takeIf { it.isNotBlank() && routeHeadset } ?: settings[Pref.sound]
         pipeline.sound = Sound.parse(saved)
-        pipeline.meter = foreground && settings[Pref.visualizer] && !settings[Pref.powerSave]
+        updateMeter()
         val params = PlaybackParameters(settings[Pref.speed].coerceIn(50, 250) / 100f,
             settings[Pref.pitch].coerceIn(60, 160) / 100f)
         if (player.playbackParameters != params) player.playbackParameters = params
@@ -209,6 +210,15 @@ class Engine(private val app: Suna) : Player.Listener {
         if (value) surfaces.add(owner) else surfaces.remove(owner)
         if (dispose && surfaces.isEmpty()) player.clearVideoSurface()
         updateVideo()
+    }
+
+    fun meterVisible(owner: Any, visible: Boolean) {
+        if (visible) meters.add(owner) else meters.remove(owner)
+        updateMeter()
+    }
+
+    private fun updateMeter() {
+        pipeline.meter = foreground && meters.isNotEmpty() && settings[Pref.visualizer] && !settings[Pref.powerSave]
     }
 
     fun listen(value: Boolean) {

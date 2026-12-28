@@ -55,7 +55,9 @@ class EngineTest {
                 runBlocking {
                     val link = withContext(Dispatchers.Main) { SessionLink(app) }
                     val owner = Any()
+                    val visualize = app.settings.read()[Pref.visualizer]
                     try {
+                        app.settings.set(Pref.visualizer, true)
                         val engine = withTimeout(10000) { app.engine.filterNotNull().first() }
                         val player = engine.player
                         val spatial = withTimeout(5000) { engine.spatial.status.filterNotNull().first() }
@@ -75,6 +77,11 @@ class EngineTest {
                         }
                         until { player.isPlaying && player.currentPosition > 350 }
                         withContext(Dispatchers.Main) {
+                            assertFalse(engine.pipeline.meter)
+                            engine.meterVisible(owner, true)
+                        }
+                        until { engine.pipeline.meter }
+                        withContext(Dispatchers.Main) {
                             assertFalse(player.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO))
                             assertTrue(player.currentTracks.isTypeSelected(C.TRACK_TYPE_AUDIO))
                             engine.listen(false)
@@ -85,6 +92,8 @@ class EngineTest {
                             engine.listen(true)
                             engine.videoSurface(false, owner)
                             engine.visible(false)
+                            assertFalse(engine.pipeline.meter)
+                            engine.meterVisible(owner, false)
                             player.currentPosition
                         }
                         activity.moveToState(Lifecycle.State.CREATED)
@@ -108,11 +117,13 @@ class EngineTest {
                         withContext(Dispatchers.Main) {
                             app.engine.value?.run {
                                 player.pause()
+                                meterVisible(owner, false)
                                 videoSurface(false, owner, dispose = true)
                                 visible(false)
                             }
                             link.close()
                         }
+                        app.settings.set(Pref.visualizer, visualize)
                     }
                 }
             }
