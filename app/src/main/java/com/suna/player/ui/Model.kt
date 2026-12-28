@@ -15,7 +15,7 @@ enum class Page { Home, Library, Search, Playlists, Collection, Player, Video, S
     Lyrics, Stats, Storage, About, Licenses, Info, Appearance, Behavior, Data }
 
 data class Route(val page: Page, val title: String = "", val key: String = "")
-enum class Panel { Track, Playlist, Add, Timer, Advanced, Speed, Tracks, Options, Sort, Batch, Presets }
+enum class Panel { Track, Playlist, Add, Timer, Advanced, Speed, Tracks, Sort, Batch, Presets }
 enum class FileAction { Folder, Cover, Lyrics, Subtitle, Export, Import, Backup, Restore, Permissions }
 
 data class Request(

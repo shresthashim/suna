@@ -143,7 +143,7 @@ private fun ArtStage(item: Item, art: Art, modifier: Modifier) {
                     .background(Ink.copy(alpha = .6f), CircleShape), tint = Paper) { model.go(Page.Video) }
             }
         } else {
-            Crossfade(item.uri, tween(if (LocalMotion.current) 260 else 0), label = "sleeve") { id ->
+            Crossfade(item.uri, animationSpec = tween(if (LocalMotion.current) 260 else 0), label = "sleeve") { id ->
                 val cover = if (id == item.uri) item else model.library.byId[id]
                 Cover(cover, Modifier.aspectRatio(1f).fillMaxWidth(), 20.dp, 1024,
                     art = if (id == item.uri) art else null)
@@ -224,7 +224,9 @@ fun SeekBar(engine: Engine, video: Boolean = false) {
     val progress = thumb ?: if (duration == 0L) 0f else (clock.position.toFloat() / duration).coerceIn(0f, 1f)
     val tint = if (video) Paper else colors.primary
     val inactive = (if (video) Paper else colors.onSurface).copy(alpha = .22f)
-    Slider(value = progress, onValueChange = { thumb = it },
+    val slider = remember { SliderState(progress) }
+    LaunchedEffect(progress) { slider.value = progress }
+    Slider(state = slider, onValueChange = { thumb = it },
         modifier = Modifier.fillMaxWidth().semantics {
             contentDescription = "Playback position"
             stateDescription = formatTime(clock.position) + " of " + formatTime(duration)
