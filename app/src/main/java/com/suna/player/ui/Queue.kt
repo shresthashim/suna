@@ -113,14 +113,14 @@ fun LyricsScreen() {
     }
     Column(Modifier.fillMaxSize()) {
         Header("Lyrics", model::back) {
-            Action(R.drawable.ic_folder, "Load local lyrics") { model.fileAction = FileAction.Lyrics }
+            Action(R.drawable.ic_folder, "Load local lyrics") { model.choose(FileAction.Lyrics) }
         }
         TrackRow(item, tail = {
             PlayButton(model.state.playing, 48.dp, model.state.loading, click = engine::toggle)
         }) { engine.toggle() }
         if (lines.isEmpty()) {
             Empty("No lyrics in this file", "Choose an LRC file for synchronized lyrics or a plain text file.",
-                "Choose lyrics") { model.fileAction = FileAction.Lyrics }
+                "Choose lyrics") { model.choose(FileAction.Lyrics) }
         } else {
             LazyColumn(Modifier.weight(1f), state, contentPadding = PaddingValues(vertical = 40.dp)) {
                 itemsIndexed(lines) { index, line ->

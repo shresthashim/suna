@@ -106,13 +106,13 @@ private fun Welcome() {
             Text("Play music and videos on your device. Allow media access to find your files, or choose a folder yourself.",
                 style = type.bodyLarge, color = Color(0xffccc7bf))
             Spacer(Modifier.height(24.dp))
-            Button(onClick = { model.fileAction = FileAction.Permissions },
+            Button(onClick = { model.choose(FileAction.Permissions) },
                 Modifier.fillMaxWidth().heightIn(min = 56.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = Ember, contentColor = Ink)) {
                 Text("Allow media access", style = type.labelLarge)
             }
             Spacer(Modifier.height(8.dp))
-            OutlinedButton(onClick = { model.fileAction = FileAction.Folder },
+            OutlinedButton(onClick = { model.choose(FileAction.Folder) },
                 Modifier.fillMaxWidth().heightIn(min = 52.dp),
                 border = BorderStroke(1.dp, Color(0xff57514b)), colors = ButtonDefaults.outlinedButtonColors(contentColor = Paper)) {
                 Glyph(R.drawable.ic_folder, size = 20.dp)
@@ -211,31 +211,38 @@ private fun Navigation(rail: Boolean) {
     }
 }
 
+private class LocalTree : OpenDocumentTree() {
+    override fun createIntent(context: android.content.Context, input: android.net.Uri?) =
+        super.createIntent(context, input).putExtra(Intent.EXTRA_LOCAL_ONLY, true)
+}
+private class LocalOpen : OpenDocument() {
+    override fun createIntent(context: android.content.Context, input: Array<String>) =
+        super.createIntent(context, input).putExtra(Intent.EXTRA_LOCAL_ONLY, true)
+}
+private class LocalSave : CreateDocument("application/octet-stream") {
+    override fun createIntent(context: android.content.Context, input: String) =
+        super.createIntent(context, input).putExtra(Intent.EXTRA_LOCAL_ONLY, true)
+}
+
 @Composable
 internal fun FileRequests() {
     val model = ui
     val context = LocalContext.current
     val activity = LocalActivity.current
-    val permission = rememberLauncherForActivityResult(RequestMultiplePermissions()) {
+    val permission = rememberLauncherForActivityResult(remember { RequestMultiplePermissions() }) {
+        model.picker.finish()
         model.welcome()
         if (!model.access.any) model.catalog.report("No files shared. Choose a folder any time in Settings.")
-        model.fileAction = null
     }
-    val tree = rememberLauncherForActivityResult(OpenDocumentTree()) { uri ->
-        if (uri != null) model.useDocument(uri, FileAction.Folder)
-        model.fileAction = null
-    }
-    val open = rememberLauncherForActivityResult(OpenDocument()) { uri ->
-        if (uri != null) model.fileAction?.let { model.readDocument(uri, it) }
-        model.fileAction = null
-    }
-    val save = rememberLauncherForActivityResult(CreateDocument("application/octet-stream")) { uri ->
-        if (uri != null) model.fileAction?.let { model.writeDocument(uri, it) }
-        model.fileAction = null
-    }
-    LaunchedEffect(model.fileAction) {
+    val tree = rememberLauncherForActivityResult(remember { LocalTree() }, model::documentResult)
+    val open = rememberLauncherForActivityResult(remember { LocalOpen() }, model::documentResult)
+    val save = rememberLauncherForActivityResult(remember { LocalSave() }, model::documentResult)
+    val target = model.picker.pending
+    LaunchedEffect(target) {
+        if (target == null) return@LaunchedEffect
+        model.picker.started(target)
         try {
-            when (model.fileAction) {
+            when (target.action) {
                 FileAction.Permissions -> {
                     val requested = permissions()
                     val denied = requested.filter { context.checkSelfPermission(it) != android.content.pm.PackageManager.PERMISSION_GRANTED }
@@ -244,7 +251,7 @@ internal fun FileRequests() {
                         denied.none { activity?.shouldShowRequestPermissionRationale(it) == true } &&
                         model.options[Pref.asked])) {
                         context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, ("package:" + context.packageName).toUri()))
-                        model.fileAction = null
+                        model.picker.finish()
                     } else {
                         model.set(Pref.asked, true)
                         permission.launch(requested)
@@ -254,12 +261,11 @@ internal fun FileRequests() {
                 FileAction.Cover -> open.launch(arrayOf("image/*"))
                 FileAction.Lyrics, FileAction.Subtitle, FileAction.Import, FileAction.Restore -> open.launch(arrayOf("*/*"))
                 FileAction.Backup -> save.launch("suna-library.json")
-                FileAction.Export -> save.launch((model.pickedMix?.name ?: "Playlist") + ".m3u8")
-                null -> Unit
+                FileAction.Export -> save.launch(target.name.replace('/', '_') + ".m3u8")
             }
         } catch (_: android.content.ActivityNotFoundException) {
             model.catalog.report("This device has no document picker")
-            model.fileAction = null
+            model.picker.finish()
         }
     }
 }

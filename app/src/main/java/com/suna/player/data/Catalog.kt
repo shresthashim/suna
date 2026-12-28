@@ -202,9 +202,33 @@ class Catalog(
         return mix
     }
 
-    suspend fun delete(mix: Mix) = db.withTransaction {
-        dao.clearMix(mix.id)
-        dao.deleteMix(mix.id)
+    private suspend fun releaseCover(uri: String?) {
+        if (uri == null || dao.mixes().first().any { it.cover == uri } || uri in settings.read()[Pref.folders]) return
+        try {
+            context.contentResolver.releasePersistableUriPermission(uri.toUri(), android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        } catch (_: SecurityException) {
+            // Android already revoked this grant.
+        }
+    }
+
+    suspend fun setCover(id: String, uri: Uri) {
+        val previous = db.withTransaction {
+            val mix = checkNotNull(dao.mix(id))
+            context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            dao.save(mix.copy(cover = uri.toString()))
+            mix.cover
+        }
+        releaseCover(previous)
+    }
+
+    suspend fun delete(mix: Mix) {
+        val cover = db.withTransaction {
+            val saved = dao.mix(mix.id)
+            dao.clearMix(mix.id)
+            dao.deleteMix(mix.id)
+            saved?.cover
+        }
+        releaseCover(cover)
     }
 
     suspend fun clearHistory() = db.withTransaction {

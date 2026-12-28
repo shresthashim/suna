@@ -89,9 +89,9 @@ fun Panels() {
                                 model.catalog.task { model.dao.save(mix.copy(name = it)) }
                             }
                         }
-                        RowAction("Choose artwork", R.drawable.ic_folder) { close(); model.fileAction = FileAction.Cover }
+                        RowAction("Choose artwork", R.drawable.ic_folder) { close(); model.choose(FileAction.Cover) }
                         RowAction("Add to queue", R.drawable.ic_queue) { close(); engine?.enqueue(model.playlistItems(mix.id)) }
-                        RowAction("Export M3U8", R.drawable.ic_share) { close(); model.fileAction = FileAction.Export }
+                        RowAction("Export M3U8", R.drawable.ic_share) { close(); model.choose(FileAction.Export) }
                         RowAction("Delete playlist", R.drawable.ic_remove, destructive = true) {
                             close()
                             model.request = Request("Delete playlist?", "Remove “" + mix.name + "” from Suna. Your files will stay on the device.",
@@ -290,6 +290,6 @@ private fun TrackPanel() {
     }
     RowAction("Choose subtitle file", R.drawable.ic_folder, "SRT, VTT, ASS or SSA") {
         model.panel = null
-        model.fileAction = FileAction.Subtitle
+        model.choose(FileAction.Subtitle)
     }
 }

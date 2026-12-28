@@ -113,7 +113,7 @@ fun Browser(route: Route) {
             if (cat == "Playlist" && mix != null)
                 Action(R.drawable.ic_more, "Playlist options") { model.showMix(mix) }
             if (cat == "Playlists") {
-                Action(R.drawable.ic_download, "Import playlist") { model.fileAction = FileAction.Import }
+                Action(R.drawable.ic_download, "Import playlist") { model.choose(FileAction.Import) }
                 Action(R.drawable.ic_plus, "Create playlist") { model.create() }
             }
             if (detail && cat in listOf("Artists", "Albums")) {

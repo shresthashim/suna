@@ -1,7 +1,7 @@
 package com.suna.player.ui
 
 import android.app.Application
-import android.net.Uri
+import androidx.lifecycle.SavedStateHandle
 import androidx.compose.runtime.*
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -23,7 +23,8 @@ data class Request(
     val confirmed: (String) -> Unit,
 )
 
-class Model(application: Application) : AndroidViewModel(application) {
+class Model(application: Application, savedState: SavedStateHandle) : AndroidViewModel(application) {
+    internal val picker = DocumentPicker(savedState)
     val app = application as Suna
     val catalog = app.catalog
     val dao = catalog.dao
@@ -44,7 +45,7 @@ class Model(application: Application) : AndroidViewModel(application) {
     var bookmarks by mutableStateOf(emptyList<Bookmark>())
     var panel by mutableStateOf<Panel?>(null)
     var request by mutableStateOf<Request?>(null)
-    var fileAction by mutableStateOf<FileAction?>(null)
+    fun choose(action: FileAction) = picker.request(action, current?.uri, pickedMix)
     var pickedItem by mutableStateOf<Item?>(null)
     var pickedMix by mutableStateOf<Mix?>(null)
     var chosen by mutableStateOf(setOf<String>())
@@ -188,20 +189,7 @@ class Model(application: Application) : AndroidViewModel(application) {
         pickedMix = mix
         panel = Panel.Playlist
     }
-    fun useDocument(uri: Uri, action: FileAction) {
-        catalog.task("Couldn't read the selected document") {
-            app.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            when (action) {
-                FileAction.Folder -> {
-                    app.settings.set(Pref.folders, options[Pref.folders] + uri.toString())
-                    app.settings.set(Pref.welcomed, true)
-                    catalog.indexer.scan(app.settings.read(), force = true)
-                }
-                FileAction.Cover -> pickedMix?.let { dao.save(it.copy(cover = uri.toString())) }
-                else -> Unit
-            }
-        }
-    }
+
 }
 
 val LocalModel = staticCompositionLocalOf<Model> { error("Suna UI model is missing") }

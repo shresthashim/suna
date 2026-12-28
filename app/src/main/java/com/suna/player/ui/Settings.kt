@@ -131,8 +131,8 @@ fun SettingsScreen(page: Page) {
                     Section("Local backup")
                     Text("Back up playlists, favorites, library edits, imported lyrics, play counts and bookmarks for indexed files. Covers, settings and media files are separate.",
                         Modifier.padding(horizontal = edge, vertical = 8.dp), style = type.bodyMedium, color = colors.onSurfaceVariant)
-                    RowAction("Save backup", R.drawable.ic_share) { model.fileAction = FileAction.Backup }
-                    RowAction("Restore backup", R.drawable.ic_download) { model.fileAction = FileAction.Restore }
+                    RowAction("Save backup", R.drawable.ic_share) { model.choose(FileAction.Backup) }
+                    RowAction("Restore backup", R.drawable.ic_download) { model.choose(FileAction.Restore) }
                 }
                 Page.About -> {
                     Column(Modifier.padding(edge)) {
@@ -205,8 +205,8 @@ private fun Storage() {
         "Selected videos".takeIf { access.partial }).joinToString(" · ").ifBlank { "No automatic access" }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 24.dp)) {
         item {
-            RowAction("Media access", R.drawable.ic_device, grants) { model.fileAction = FileAction.Permissions }
-            RowAction("Choose a folder", R.drawable.ic_folder, "Grant read access to a local folder") { model.fileAction = FileAction.Folder }
+            RowAction("Media access", R.drawable.ic_device, grants) { model.choose(FileAction.Permissions) }
+            RowAction("Choose a folder", R.drawable.ic_folder, "Grant read access to a local folder") { model.choose(FileAction.Folder) }
             RowAction(if (model.scan.busy) "Refreshing…" else "Refresh library", R.drawable.ic_refresh,
                 model.scan.problem ?: (model.library.items.size.toString() + " items")) { model.catalog.scan(true) }
         }

@@ -145,6 +145,8 @@ abstract class LibraryDao {
 
     @Query("SELECT * FROM Mix ORDER BY name COLLATE NOCASE")
     abstract fun mixes(): Flow<List<Mix>>
+    @Query("SELECT * FROM Mix WHERE id = :id")
+    abstract suspend fun mix(id: String): Mix?
     @Query("SELECT * FROM Entry ORDER BY rank")
     abstract fun entries(): Flow<List<Entry>>
     @Query("SELECT * FROM Entry WHERE mix = :id ORDER BY rank")
