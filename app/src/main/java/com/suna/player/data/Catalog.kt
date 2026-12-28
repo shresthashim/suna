@@ -63,7 +63,7 @@ internal fun buildLibrary(
 }
 
 class Catalog(
-    private val context: Context,
+    internal val context: Context,
     val db: SunaDatabase,
     val settings: Settings,
     private val scope: CoroutineScope,
@@ -72,10 +72,20 @@ class Catalog(
     val indexer = Indexer(context, dao)
     val messages = MutableSharedFlow<String>(extraBufferCapacity = 16)
     private val filters = settings.values.filterNotNull().map(::Filters).distinctUntilChanged()
-    val library = combine(dao.library(), dao.marks(), filters, ::Triple)
+    private val readable = combine(dao.library(), indexer.grants.filterNotNull()) { rows, grants ->
+        rows.filter { grants.allows(it) }
+    }
+    val library = combine(readable, dao.marks(), filters, ::Triple)
         .runningFold(Library()) { old, (files, marks, filter) -> buildLibrary(files, marks, filter, old.byId) }
         .drop(1)
         .flowOn(Dispatchers.Default).stateIn(scope, SharingStarted.WhileSubscribed(5000), Library())
+    internal suspend fun snapshot(settingsSnapshot: Options? = null): Library = withContext(Dispatchers.IO) {
+        val options = settingsSnapshot ?: settings.read()
+        val allowed = currentGrants(options)
+        val rows = dao.library().first().filter(allowed::allows)
+        buildLibrary(rows, dao.marks().first(), Filters(options))
+    }
+
     private val changes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     private val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
         override fun onChange(selfChange: Boolean, uri: Uri?) {

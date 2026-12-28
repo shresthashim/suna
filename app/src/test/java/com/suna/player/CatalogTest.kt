@@ -13,6 +13,20 @@ class CatalogTest {
         assertEquals(Access(true, true, false), accessForGrants(listOf(true, true, true)))
     }
 
+    @Test fun selectedAccessRestrictsOnlyMediaStoreVideos() {
+        val video = sample.copy(source = "store:a:true", uri = "content://video/1", video = true)
+        val tree = video.copy(source = "content://folder", uri = "content://folder/video")
+        val scope = Grants(setOf(sample.source, video.source, tree.source), setOf(video.uri))
+        assertTrue(scope.allows(sample))
+        assertTrue(scope.allows(video))
+        assertTrue(scope.allows(tree))
+        assertFalse(scope.allows(video.copy(uri = "content://video/2")))
+        assertFalse(scope.without(tree.source).allows(tree))
+        assertFalse(Grants(emptySet()).allows(sample))
+        assertFalse(scope.allows(sample.copy(source = "store:unmounted:false")))
+        assertTrue(scope.copy(selectedVideos = null).allows(video.copy(uri = "content://video/2")))
+    }
+
     @Test fun playlistDocumentsNeverBecomeTracks() {
         assertNull(supportedType("Trail.m3u8", "audio/x-mpegurl"))
         assertNull(supportedType("Trail.M3U8", "audio/mp3"))

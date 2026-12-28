@@ -117,6 +117,12 @@ class Engine(private val app: Suna) : Player.Listener {
             }
         }
         scope.launch {
+            catalog.indexer.grants.filterNotNull().collect { allowed ->
+                // Permission changes while the app is in use must also reach the service and widget.
+                if (initialized) reconcileAccess(allowed)
+            }
+        }
+        scope.launch {
             while (isActive) {
                 tick()
                 val wait = state.tickInterval(SystemClock.elapsedRealtime(), foreground, settings[Pref.powerSave],
@@ -132,7 +138,7 @@ class Engine(private val app: Suna) : Player.Listener {
         val options = app.settings.read()
         val saved = dao.playback() ?: return
         val items = withContext(Dispatchers.IO) {
-            val library = buildLibrary(dao.library().first(), dao.marks().first(), Filters(options))
+            val library = catalog.snapshot(options)
             dao.queue().mapNotNull { row -> library.byId[row.uri]?.let { row.rank to it.playable() } }
         }
         if (selection != 0 || items.isEmpty()) return
@@ -146,6 +152,28 @@ class Engine(private val app: Suna) : Player.Listener {
         refreshQueue()
         updateVideo()
         publish()
+    }
+
+    private fun reconcileAccess(allowed: Grants) {
+        val items = state.queue
+        if (items.all { allowed.allows(it.media) }) return
+        operation?.cancel()
+        additions?.cancel()
+        recovery?.cancel()
+        if (state.current?.let { !allowed.allows(it.media) } == true) player.pause()
+        // Removing contiguous runs from the end keeps the remaining indices and playback position.
+        var end = items.size
+        while (end > 0) {
+            if (allowed.allows(items[end - 1].media)) {
+                end--
+                continue
+            }
+            var start = end - 1
+            while (start > 0 && !allowed.allows(items[start - 1].media)) start--
+            player.removeMediaItems(start, end)
+            end = start
+        }
+        catalog.report("Storage access changed. Unavailable files left the queue.")
     }
 
     private fun onRoute() {

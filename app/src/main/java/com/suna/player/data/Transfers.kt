@@ -37,9 +37,14 @@ fun m3u(items: List<Item>) = buildString {
 private fun JSONObject.optional(key: String) = if (isNull(key)) null else getString(key).take(256)
 private fun Media.identity() = JSONObject().put("uri", uri).put("folder", folder).put("file", file).put("bytes", size)
 
-suspend fun Catalog.backup(): String = db.withTransaction {
+suspend fun Catalog.backup(): String {
+    val allowed = currentGrants()
+    return db.withTransaction { backup(allowed) }
+}
+
+private suspend fun Catalog.backup(allowed: Grants): String {
     val root = JSONObject().put("suna", 1)
-    val indexed = dao.library().first().associateBy(Media::uri)
+    val indexed = dao.library().first().filter(allowed::allows).associateBy(Media::uri)
     val media = JSONArray()
     val personal = dao.marks().first().associateBy(Mark::uri)
     val captions = dao.sidecars().associateBy(Sidecar::uri)
@@ -60,9 +65,9 @@ suspend fun Catalog.backup(): String = db.withTransaction {
     val playlists = JSONArray()
     dao.mixes().first().forEach { mix ->
         playlists.put(JSONObject().put("name", mix.name).put("items",
-            JSONArray(members[mix.id].orEmpty().map(Entry::uri))))
+            JSONArray(members[mix.id].orEmpty().map(Entry::uri).filter(indexed::containsKey))))
     }
-    root.put("media", media).put("playlists", playlists).toString()
+    return root.put("media", media).put("playlists", playlists).toString()
 }
 
 data class RestoreResult(val media: Int, val missing: Int, val playlists: Int)
@@ -72,8 +77,9 @@ suspend fun Catalog.restore(data: String): RestoreResult {
     require(json.getInt("suna") == 1)
     val media = json.getJSONArray("media").objects()
     val mixes = json.getJSONArray("playlists").objects()
+    val allowed = currentGrants()
     return db.withTransaction {
-        val local = dao.library().first()
+        val local = dao.library().first().filter(allowed::allows)
         val byId = local.associateBy(Media::uri)
         val byPath = local.groupBy { Triple(it.folder, it.file, it.size) }
         val resolved = hashMapOf<String, String>()

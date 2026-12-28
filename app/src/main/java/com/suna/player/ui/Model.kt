@@ -61,7 +61,7 @@ class Model(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             app.settings.values.filterNotNull().collect {
                 options = it
-                if (!loaded && it[Pref.welcomed]) catalog.scan()
+                if (!loaded && it[Pref.welcomed] && isVisible) catalog.scan()
                 loaded = true
             }
         }
@@ -91,10 +91,13 @@ class Model(application: Application) : AndroidViewModel(application) {
         isVisible = on
         catalog.setVisible(on)
         engine?.visible(on)
-        if (on) {
-            access = app.access()
-            if (loaded && options[Pref.welcomed]) catalog.scan()
-        }
+    }
+
+    fun refreshAccess() {
+        val latest = app.access()
+        val changed = access != latest
+        access = latest
+        if (loaded && options[Pref.welcomed]) catalog.scan(force = changed, change = latest.partial)
     }
 
     fun welcome() {
