@@ -132,4 +132,25 @@ class RecoveryTest {
         sleep(0)
         transport.first { it.sleepUntil == null }
     }
+
+    @Test fun largeQueueRetainsTheCurrentRecordingAfterReorder() = testPlayer {
+        val file = fixture("fixture.mp4")
+        // Deliberate repeated URIs make this a queue and session stress test on a single decoder.
+        val records = List(2_000) { i -> Item(file.media.copy(title = "Part $i")) }
+        val start = android.os.SystemClock.elapsedRealtime()
+        play(records, 1_500, listen = true, start = 0)
+        transport.first { it.playing && it.index == 1_500 && it.queue.size == 2_000 }
+        val elapsed = android.os.SystemClock.elapsedRealtime() - start
+        player.moveMediaItem(1_500, 0)
+        transport.first { it.index == 0 && it.current == records[1_500] }
+        player.removeMediaItems(1, 1_000)
+        transport.first { it.queue.size == 1_001 }
+        player.pause()
+        assertEquals(records[1_500], transport.value.current)
+        withTimeout(8_000) {
+            while (app.catalog.dao.queue().size != 1_001) delay(100)
+        }
+        assertEquals(0, app.catalog.dao.playback()?.current)
+        android.util.Log.i("SunaQueue", "First playback for 2,000 entries took $elapsed ms")
+    }
 }
