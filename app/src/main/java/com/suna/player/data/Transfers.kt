@@ -12,7 +12,8 @@ private fun JSONArray.strings() = (0 until length()).map { getString(it) }
 /** Imports can only refer to accessible local files already present in this index. */
 fun parsePlaylist(text: String, items: List<Item>): List<Item> {
     val ids = items.associateBy(Item::uri)
-    val paths = items.associateBy { (it.media.folder.trim('/') + "/" + it.media.file).lowercase() }
+    val paths = items.groupBy { (it.media.folder.trim('/') + "/" + it.media.file).trimStart('/').lowercase() }
+        .mapValues { it.value.singleOrNull() }
     val names = items.groupBy { it.media.file.lowercase() }.mapValues { it.value.singleOrNull() }
     return text.removePrefix("\uFEFF").lineSequence().map(String::trim)
         .filter { it.isNotEmpty() && !it.startsWith('#') }.mapNotNull { line ->

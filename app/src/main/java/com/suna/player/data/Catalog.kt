@@ -27,6 +27,36 @@ data class Library(
     val ready: Boolean = false,
 )
 
+private const val EXTERNAL_TREE = "content://com.android.externalstorage.documents/tree/"
+
+private fun volume(source: String) = when {
+    source.startsWith("store:") -> when (val name = source.substringAfter(':').substringBefore(':')) {
+        "external", "external_primary" -> "primary"
+        else -> name.lowercase()
+    }
+    source.startsWith(EXTERNAL_TREE) -> source.removePrefix(EXTERNAL_TREE)
+        .lowercase().replace("%3a", ":").substringBefore(':')
+    else -> null
+}
+
+private data class Location(val volume: String, val folder: String, val name: String, val bytes: Long)
+
+/** A filename and size are only a hint. Merge when the provider identifies the same path and drive. */
+private fun overlaps(candidates: Set<Item>, personal: Map<String, Mark>): Set<String> {
+    if (candidates.none { it.media.source.startsWith(EXTERNAL_TREE) }) return emptySet()
+    val places = candidates.groupBy { item ->
+        val file = item.media
+        volume(file.source)?.let { Location(it, file.folder, file.file, file.size) }
+    }
+    val skip = mutableSetOf<String>()
+    for ((path, group) in places) {
+        if (path == null || group.size < 2 || group.count { it.media.source.startsWith("store:") } > 1) continue
+        val chosen = group.maxWith(compareBy<Item> { it.uri in personal }.thenBy { it.media.source.startsWith("store:") })
+        for (item in group) if (item !== chosen) skip += item.uri
+    }
+    return skip
+}
+
 internal fun buildLibrary(
     files: List<Media>, marks: List<Mark>, filter: Filters, previous: Map<String, Item> = emptyMap(),
 ): Library {
@@ -53,13 +83,14 @@ internal fun buildLibrary(
             if (other != null) {
                 candidates.add(other)
                 candidates.add(item)
-                if (filter.merge && other.media.folder == file.folder &&
-                    other.media.source.startsWith("store:") != file.source.startsWith("store:")) continue
             }
         }
         visible.add(item)
     }
-    return Library(visible, candidates.toList(), hidden, ready = true)
+    // Playlists, edits and saved queues keep resolving the exact URI used before a folder overlapped.
+    val skip = if (filter.merge) overlaps(candidates, personal) else emptySet()
+    val shown = if (skip.isEmpty()) visible else visible.filterNot { it.uri in skip }
+    return Library(shown, candidates.toList(), hidden, visible.associateBy(Item::uri), ready = true)
 }
 
 class Catalog(

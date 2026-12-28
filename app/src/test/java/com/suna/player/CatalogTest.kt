@@ -46,8 +46,25 @@ class CatalogTest {
         assertTrue("sunset" in updated.items.last().terms)
     }
 
+    private val tree = "content://com.android.externalstorage.documents/tree/a%3ATunes"
+
+    @Test fun overlappingAccessPreservesPlaylistIdsAndDoesNotHideAnotherVolume() {
+        val selected = sample.copy(uri = "tree", source = tree)
+        val elsewhere = sample.copy(uri = "other", folder = "Elsewhere")
+        val drive = sample.copy(uri = "usb", source = "store:b:false")
+        val otherProvider = sample.copy(uri = "other-provider", source = "content://files/tree/unknown")
+        val rows = listOf(elsewhere, selected, drive, otherProvider, sample)
+        val merged = buildLibrary(rows, emptyList(), filter)
+        assertEquals(listOf("other", "usb", "other-provider", sample.uri), merged.items.map(Item::uri))
+        assertEquals(selected, merged.byId["tree"]?.media)
+        val customized = buildLibrary(rows, listOf(Mark("tree", favorite = true)), filter)
+        assertEquals("tree", customized.items.single { it.mark.favorite }.uri)
+        assertEquals(sample, customized.byId[sample.uri]?.media)
+        assertEquals(4, customized.items.size)
+    }
+
     @Test fun duplicateDetectionDoesNotRemoveDistinctFilesOrZeroSize() {
-        val files = listOf(sample, sample.copy(uri = "b", source = "tree"), sample.copy(uri = "c", folder = "Other"),
+        val files = listOf(sample, sample.copy(uri = "b", source = tree), sample.copy(uri = "c", folder = "Other"),
             sample.copy(uri = "d", size = 0), sample.copy(uri = "e", size = 0))
         val lib = buildLibrary(files, emptyList(), filter)
         assertEquals(4, lib.items.size)
