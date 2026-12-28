@@ -6,6 +6,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.*
 import androidx.compose.ui.unit.dp
@@ -75,8 +78,18 @@ fun SunaTheme(options: Options, content: @Composable () -> Unit) {
         else -> true
     }
     val accent = accents[options[Pref.accent]] ?: accents.values.first()
-    val background = if (theme == "AMOLED") Color.Black else Color(0xff111110)
-    val palette = if (dark) darkColorScheme(
+    val palette = sunaPalette(dark, theme == "AMOLED", accent)
+    CompositionLocalProvider(LocalDark provides dark, LocalMotion provides options[Pref.motion],
+        LocalHaptics provides options[Pref.haptics], LocalLabels provides options[Pref.labels]) {
+        MaterialTheme(colorScheme = palette, typography = text,
+            shapes = Shapes(small = RoundedCornerShape(8.dp), medium = RoundedCornerShape(16.dp),
+                large = RoundedCornerShape(24.dp), extraLarge = RoundedCornerShape(28.dp)), content = content)
+    }
+}
+
+internal fun sunaPalette(dark: Boolean, amoled: Boolean, accent: Pair<Color, Color>): ColorScheme {
+    val background = if (amoled) Color.Black else Color(0xff111110)
+    return if (dark) darkColorScheme(
         primary = accent.first, onPrimary = Ink, secondary = accent.first,
         primaryContainer = accent.first.copy(alpha = .14f), onPrimaryContainer = accent.first,
         secondaryContainer = Color(0xff36332f), onSecondaryContainer = Paper,
@@ -94,10 +107,19 @@ fun SunaTheme(options: Options, content: @Composable () -> Unit) {
         surfaceContainerHighest = Color(0xffded8ce), surfaceVariant = Color(0xffede7df),
         onSurfaceVariant = Color(0xff635f59), outline = Color(0xff75706a), outlineVariant = Color(0xffd7d1c7)
     )
-    CompositionLocalProvider(LocalDark provides dark, LocalMotion provides options[Pref.motion],
-        LocalHaptics provides options[Pref.haptics], LocalLabels provides options[Pref.labels]) {
-        MaterialTheme(colorScheme = palette, typography = text,
-            shapes = Shapes(small = RoundedCornerShape(8.dp), medium = RoundedCornerShape(16.dp),
-                large = RoundedCornerShape(24.dp), extraLarge = RoundedCornerShape(28.dp)), content = content)
-    }
+}
+
+/** Restrained cover highlights keep small secondary labels readable on high-key art. */
+internal object MediaColors {
+    val featureBase = Color(0xff211e1c)
+    val featureCredit = Paper.copy(alpha = .84f)
+    fun featureTint(cover: Color) = cover.copy(alpha = if (cover.luminance() > .42f) .26f else .38f)
+    fun playerTop(base: Color, cover: Color, dark: Boolean) = lerp(base, cover, if (dark) .33f else .22f)
+    fun albumLabel(text: Color) = text.copy(alpha = .8f)
+    fun miniBackground(base: Color, cover: Color) = lerp(base, cover, .18f)
+    fun miniLabel(text: Color) = text.copy(alpha = .76f)
+    val videoText = Color.Black.copy(alpha = .60f)
+    val videoControls = Color.Black.copy(alpha = .46f)
+    val videoScrim = Brush.verticalGradient(0f to videoText, .22f to videoText,
+        .46f to videoControls, .66f to videoText, 1f to videoText)
 }

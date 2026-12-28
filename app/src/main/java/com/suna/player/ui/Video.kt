@@ -242,7 +242,7 @@ fun VideoPlayer() {
                     interaction++
                     context.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
                 }
-            } else Column(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .44f))
+            } else Column(Modifier.fillMaxSize().background(MediaColors.videoScrim)
                 .windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 12.dp, vertical = 4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Action(R.drawable.ic_back, "Exit full screen", tint = Paper, click = model::back)

@@ -167,16 +167,15 @@ private fun Featured(item: Item, position: Long, active: Boolean, items: List<It
         else -> "From your library"
     }
     BoxWithConstraints(Modifier.padding(horizontal = edge).fillMaxWidth()
-        .clip(RoundedCornerShape(24.dp)).background(Color(0xff211e1c))
+        .clip(RoundedCornerShape(24.dp)).background(MediaColors.featureBase)
         .combinedClickable(onLongClick = { model.track(item) }, onClick = {
             if (active) model.go(Page.Player) else model.play(items, items.indexOf(item), start = position)
         })) {
         val narrow = maxWidth < 340.dp
         val width = minOf(maxWidth * .44f, 208.dp)
         val height = maxOf(if (paired) 244.dp else 196.dp, width + 40.dp)
-        val strength = if (tint.luminance() > .42f) .31f else .5f
         Box(Modifier.matchParentSize().background(Brush.linearGradient(listOf(
-            tint.copy(alpha = .18f), tint.copy(alpha = strength)))))
+            tint.copy(alpha = .18f), MediaColors.featureTint(tint)))))
         if (maxWidth < 310.dp || largeText && maxWidth < 480.dp) {
             Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -213,7 +212,7 @@ private fun Featured(item: Item, position: Long, active: Boolean, items: List<It
             Line(title, style = type.bodySmall, color = Paper.copy(alpha = .84f), max = 2)
             Column(Modifier.padding(vertical = 12.dp)) {
                 Line(item.title, Modifier.fillMaxWidth(), style = if (narrow) type.titleLarge else type.headlineSmall, color = Paper, max = 2)
-                Line(item.credit, style = type.bodyMedium, color = Paper.copy(alpha = .78f))
+                Line(item.credit, style = type.bodyMedium, color = MediaColors.featureCredit)
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 PlayButton(playing, 48.dp, active && model.state.loading, Paper, Ink) {

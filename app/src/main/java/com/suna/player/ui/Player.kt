@@ -51,7 +51,7 @@ fun MiniPlayer() {
     val item = model.current ?: return
     val art = rememberArt(item, 192)
     val tint = if (model.options[Pref.tint]) art.tint else null
-    val background by animateColorAsState(lerp(colors.surfaceContainer, tint ?: colors.surfaceContainer, .18f),
+    val background by animateColorAsState(MediaColors.miniBackground(colors.surfaceContainer, tint ?: colors.surfaceContainer),
         tween(if (LocalMotion.current) 360 else 0), label = "cover tint")
     Surface(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
         shape = RoundedCornerShape(16.dp), color = background, contentColor = colors.onSurface,
@@ -64,7 +64,7 @@ fun MiniPlayer() {
                 Cover(item, Modifier.size(44.dp), 8.dp, art = art)
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                     Line(item.title, style = type.titleSmall)
-                    Line(item.credit, style = type.bodySmall, color = colors.onSurface.copy(alpha = .76f))
+                    Line(item.credit, style = type.bodySmall, color = MediaColors.miniLabel(colors.onSurface))
                 }
                 Action(if (model.state.playing || model.state.loading) R.drawable.ic_pause else R.drawable.ic_play,
                     if (model.state.playing || model.state.loading) "Pause" else "Play", click = engine::toggle)
@@ -86,7 +86,7 @@ fun NowPlaying() {
     val engine = model.engine ?: return
     val art = rememberArt(item, 1024)
     val tint = if (model.options[Pref.tint] && model.options[Pref.theme] != "AMOLED") art.tint ?: colors.primary else colors.background
-    val top by animateColorAsState(lerp(colors.background, tint, if (LocalDark.current) .42f else .23f),
+    val top by animateColorAsState(MediaColors.playerTop(colors.background, tint, LocalDark.current),
         tween(if (LocalMotion.current) 360 else 0), label = "album lighting")
     BoxWithConstraints(Modifier.fillMaxSize().background(Brush.verticalGradient(
         0f to top, .76f to colors.background)).windowInsetsPadding(WindowInsets.safeDrawing)) {
@@ -106,7 +106,7 @@ fun NowPlaying() {
                 } else {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(5f)) {
                         Line("Now playing", style = type.labelMedium)
-                        Line(item.album, style = type.bodySmall, color = colors.onSurface.copy(alpha = .72f))
+                        Line(item.album, style = type.bodySmall, color = MediaColors.albumLabel(colors.onSurface))
                     }
                 }
                 Spacer(Modifier.weight(1f))
