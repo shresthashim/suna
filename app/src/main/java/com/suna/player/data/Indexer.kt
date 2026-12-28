@@ -1,0 +1,256 @@
+package com.suna.player.data
+
+import android.Manifest
+import android.content.ContentUris
+import android.content.Context
+import android.content.pm.PackageManager
+import android.database.Cursor
+import android.media.MediaMetadataRetriever
+import android.net.Uri
+import android.os.Build
+import android.provider.DocumentsContract
+import android.provider.DocumentsContract.Document
+import android.provider.MediaStore
+import android.provider.MediaStore.MediaColumns as Columns
+import android.provider.MediaStore.Audio.AudioColumns as Audio
+import android.webkit.MimeTypeMap
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+data class Access(val audio: Boolean, val video: Boolean, val partial: Boolean) {
+    val any get() = audio || video || partial
+}
+
+fun permissions(sdk: Int = Build.VERSION.SDK_INT): Array<String> = when {
+    sdk >= 34 -> arrayOf(Manifest.permission.READ_MEDIA_AUDIO, Manifest.permission.READ_MEDIA_VIDEO,
+        Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
+    sdk >= 33 -> arrayOf(Manifest.permission.READ_MEDIA_AUDIO, Manifest.permission.READ_MEDIA_VIDEO)
+    else -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+}
+
+fun Context.access(): Access {
+    val grants = permissions().map { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+    val video = grants.getOrElse(1) { grants[0] }
+    return Access(grants.first(), video, !video && grants.getOrNull(2) == true)
+}
+
+data class Scan(val busy: Boolean = false, val problem: String? = null, val complete: Boolean = false)
+
+class Indexer(private val context: Context, private val dao: LibraryDao) {
+    val status = MutableStateFlow(Scan())
+    private val resolver = context.contentResolver
+    private val lock = Mutex()
+    private val dirtyTrees = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+    fun treeChanged(key: String) { dirtyTrees.add(key) }
+    private val scannedTrees = mutableSetOf<String>()
+    private val legacyUpdates = mutableMapOf<String, Long>()
+
+    suspend fun scan(options: Options, force: Boolean = false, change: Boolean = false) =
+        withContext(Dispatchers.IO) {
+            lock.withLock {
+                status.value = Scan(busy = true)
+                val sources = mutableSetOf<String>()
+                var issue: String? = null
+                suspend fun attempt(source: String, block: suspend () -> Unit) {
+                    sources += source
+                    try {
+                        block()
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (error: SecurityException) {
+                        dao.disconnect(source)
+                        scannedTrees.remove(source)
+                        issue = "Storage access changed. Review folders and permissions in Settings."
+                    } catch (error: Exception) {
+                        issue = "A folder couldn't be read. Check the drive and refresh."
+                    }
+                }
+                try {
+                    val access = context.access()
+                    val volumes = if (Build.VERSION.SDK_INT >= 29) MediaStore.getExternalVolumeNames(context)
+                        else setOf("external")
+                    for (volume in volumes) {
+                        for (video in listOf(false, true)) {
+                            if (if (video) !access.video && !access.partial else !access.audio) continue
+                            val key = "store:$volume:$video"
+                            val partial = video && access.partial
+                            attempt(key) {
+                                indexVolume(key, volume, video, partial, force, change)
+                            }
+                        }
+                    }
+                    for (tree in options[Pref.folders]) {
+                        attempt(tree) {
+                            if (resolver.persistedUriPermissions.none { it.isReadPermission && it.uri.toString() == tree }) {
+                                throw SecurityException()
+                            }
+                            if (force || tree !in scannedTrees || (change && tree in dirtyTrees)) {
+                                dirtyTrees.remove(tree)
+                                indexTree(tree)
+                                scannedTrees.add(tree)
+                            }
+                        }
+                    }
+                    (dao.sources() - sources).forEach {
+                        dao.disconnect(it)
+                        scannedTrees.remove(it)
+                    }
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (error: Exception) {
+                    issue = "Couldn't refresh the library. Try again when storage is available."
+                } finally {
+                    status.value = Scan(problem = issue, complete = true)
+                }
+            }
+        }
+
+    private suspend fun indexVolume(
+        key: String, volume: String, video: Boolean, partial: Boolean, force: Boolean, change: Boolean,
+    ) {
+        val base = if (video) MediaStore.Video.Media.getContentUri(volume) else MediaStore.Audio.Media.getContentUri(volume)
+        val old = dao.checkpoint(key)
+        val version: String
+        val generation: Long
+        if (Build.VERSION.SDK_INT >= 30) {
+            version = MediaStore.getVersion(context, volume) + ":$partial"
+            generation = MediaStore.getGeneration(context, volume)
+            if (!force && !partial && old?.version == version && old.generation == generation) return
+        } else {
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (!force && !change && now - (legacyUpdates[key] ?: -60_000L) < 60_000L) return
+            version = "legacy"
+            generation = 0
+        }
+        val previous = dao.files(key).associateBy { it.uri }
+        val incremental = Build.VERSION.SDK_INT >= 30 && !force && !partial && old != null &&
+            old.version == version && old.generation <= generation
+        val projection = buildList {
+            addAll(listOf(Columns._ID, Columns.DISPLAY_NAME, Columns.MIME_TYPE, Columns.SIZE,
+                Columns.DATE_ADDED, Columns.DATE_MODIFIED, Columns.TITLE, "duration", "artist", "album"))
+            if (video) addAll(listOf(Columns.WIDTH, Columns.HEIGHT)) else add(Audio.TRACK)
+            if (Build.VERSION.SDK_INT >= 29) add(Columns.RELATIVE_PATH) else add(Columns.DATA)
+            if (Build.VERSION.SDK_INT >= 30) {
+                add(Columns.BITRATE)
+                if (!video) add(Audio.GENRE)
+            }
+        }.toTypedArray()
+
+        val alive = hashSetOf<String>()
+        val changes = arrayListOf<Media>()
+        val where = if (incremental && Build.VERSION.SDK_INT >= 30) Columns.GENERATION_MODIFIED + " > ?" else null
+        val args = if (where != null) arrayOf(old!!.generation.toString()) else null
+        val cursor = resolver.query(base, projection, where, args, null) ?: error("No media cursor")
+        cursor.use { c ->
+            val columns = c.columnNames.withIndex().associate { it.value to it.index }
+            fun str(name: String): String = columns[name]?.let { c.getString(it) }.orEmpty()
+                .takeUnless { it == "<unknown>" }.orEmpty()
+            fun num(name: String): Long = columns[name]?.let { c.getLong(it) } ?: 0
+            while (c.moveToNext()) {
+                currentCoroutineContext().ensureActive()
+                val uri = ContentUris.withAppendedId(base, num(Columns._ID)).toString()
+                alive.add(uri)
+                val file = str(Columns.DISPLAY_NAME).ifBlank { "Untitled" }
+                val folder = if (Build.VERSION.SDK_INT >= 29) str(Columns.RELATIVE_PATH).trimEnd('/')
+                    else str(Columns.DATA).substringBeforeLast('/').removePrefix("/storage/emulated/0/")
+                val row = Media(
+                    uri, key, file, folder, video, str(Columns.TITLE).ifBlank { file.substringBeforeLast('.') },
+                    str("artist"), str("album"), if (Build.VERSION.SDK_INT >= 30) str(Audio.GENRE) else "",
+                    num("duration"), num(Columns.SIZE), num(Columns.DATE_ADDED), num(Columns.DATE_MODIFIED),
+                    num(Columns.WIDTH).toInt(), num(Columns.HEIGHT).toInt(),
+                    if (Build.VERSION.SDK_INT >= 30) num(Columns.BITRATE).toInt() else 0,
+                    str(Columns.MIME_TYPE), num(Audio.TRACK).toInt(),
+                )
+                if (row != previous[uri]) changes.add(row)
+            }
+        }
+        // Generation queries omit deletions. Reconcile only IDs on a changed volume.
+        if (incremental) {
+            alive.clear()
+            val ids = resolver.query(base, arrayOf(Columns._ID), null, null, null) ?: error("No IDs")
+            ids.use { while (it.moveToNext()) alive.add(ContentUris.withAppendedId(base, it.getLong(0)).toString()) }
+        }
+        dao.applyScan(changes.filter { it.uri in alive }, previous.keys.filterNot(alive::contains),
+            ScanPoint(key, version, generation))
+        legacyUpdates[key] = android.os.SystemClock.elapsedRealtime()
+    }
+
+    private suspend fun indexTree(key: String) {
+        val tree = Uri.parse(key)
+        val root = DocumentsContract.getTreeDocumentId(tree)
+        val dirs = ArrayDeque(listOf(root to root.substringAfter(':').trim('/')))
+        val visited = hashSetOf<String>()
+        val old = dao.files(key).associateBy { it.uri }
+        val found = hashSetOf<String>()
+        val changes = arrayListOf<Media>()
+        val projection = arrayOf(Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME,
+            Document.COLUMN_MIME_TYPE, Document.COLUMN_SIZE, Document.COLUMN_LAST_MODIFIED)
+        while (dirs.isNotEmpty()) {
+            currentCoroutineContext().ensureActive()
+            val (parent, folder) = dirs.removeFirst()
+            if (!visited.add(parent)) continue
+            val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parent)
+            val cursor: Cursor = resolver.query(children, projection, null, null, null) ?: error("Missing tree")
+            cursor.use {
+                while (it.moveToNext()) {
+                    currentCoroutineContext().ensureActive()
+                    val id = it.getString(0) ?: continue
+                    val name = it.getString(1) ?: continue
+                    val mime = it.getString(2).orEmpty()
+                    if (mime == Document.MIME_TYPE_DIR) {
+                        dirs.add(id to "$folder/$name".trim('/'))
+                        continue
+                    }
+                    val type = supportedType(name, mime) ?: continue
+                    val uri = DocumentsContract.buildDocumentUriUsingTree(tree, id).toString()
+                    if (!found.add(uri)) continue
+                    val bytes = it.getLong(3)
+                    val modified = it.getLong(4)
+                    val cached = old[uri]
+                    if (cached != null && cached.modified == modified && cached.size == bytes &&
+                        cached.file == name && cached.folder == folder && modified > 0) continue
+                    val item = Media(uri, key, name, folder, type.startsWith("video/"), size = bytes,
+                        added = modified / 1000, modified = modified, mime = type)
+                    changes.add(enrich(item))
+                }
+            }
+        }
+        dao.applyScan(changes, old.keys.filterNot(found::contains), ScanPoint(key, "tree", 0))
+    }
+
+    private fun enrich(item: Media): Media {
+        val retriever = MediaMetadataRetriever()
+        return try {
+            retriever.setDataSource(context, Uri.parse(item.uri))
+            fun meta(key: Int) = retriever.extractMetadata(key).orEmpty()
+            item.copy(
+                    title = meta(MediaMetadataRetriever.METADATA_KEY_TITLE).ifBlank { item.title },
+                    artist = meta(MediaMetadataRetriever.METADATA_KEY_ARTIST),
+                    album = meta(MediaMetadataRetriever.METADATA_KEY_ALBUM),
+                    genre = meta(MediaMetadataRetriever.METADATA_KEY_GENRE),
+                    duration = meta(MediaMetadataRetriever.METADATA_KEY_DURATION).toLongOrNull() ?: 0,
+                    width = meta(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH).toIntOrNull() ?: 0,
+                    height = meta(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT).toIntOrNull() ?: 0,
+                    bitrate = meta(MediaMetadataRetriever.METADATA_KEY_BITRATE).toIntOrNull() ?: 0,
+            )
+        } catch (error: RuntimeException) {
+            item // Unknown or corrupt container. Keep the file discoverable and report playback errors.
+        } finally {
+            retriever.release()
+        }
+    }
+}
+
+internal fun supportedType(name: String, mime: String): String? {
+    if (mime.startsWith("audio/") || mime.startsWith("video/")) return mime
+    val ext = name.substringAfterLast('.', "").lowercase()
+    return when (ext) {
+        "mp3", "flac", "aac", "m4a", "ogg", "opus", "wav", "alac", "wma", "aiff", "mka" ->
+            MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "audio/$ext"
+        "mp4", "mkv", "webm", "avi", "mov", "mpeg", "mpg", "m4v", "3gp", "ts" ->
+            MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "video/$ext"
+        else -> null
+    }
+}

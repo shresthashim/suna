@@ -1,0 +1,164 @@
+package com.suna.player.data
+
+import android.content.Context
+import android.database.ContentObserver
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.provider.MediaStore
+import androidx.room.withTransaction
+import com.suna.player.domain.isHidden
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
+import java.time.LocalDate
+import java.util.UUID
+
+data class Filters(val hidden: Boolean, val duration: Int, val excluded: Set<String>, val merge: Boolean) {
+    constructor(options: Options) : this(options[Pref.hidden], options[Pref.minDuration],
+        options[Pref.excluded], options[Pref.duplicates])
+}
+
+data class Library(
+    val items: List<Item> = emptyList(),
+    val duplicateCandidates: List<Item> = emptyList(),
+    val hidden: List<Item> = emptyList(),
+    val byId: Map<String, Item> = items.associateBy(Item::uri),
+    val ready: Boolean = false,
+)
+
+internal fun buildLibrary(files: List<Media>, marks: List<Mark>, filter: Filters): Library {
+    val personal = marks.associateBy(Mark::uri)
+    val visible = ArrayList<Item>(files.size)
+    val hidden = mutableListOf<Item>()
+    val candidates = linkedSetOf<Item>()
+    val seen = hashMapOf<Pair<String, Long>, Item>()
+    for (file in files) {
+        val item = Item(file, personal[file.uri] ?: Mark(file.uri))
+        if (item.mark.hidden) {
+            hidden.add(item)
+            continue
+        }
+        if (!filter.hidden && isHidden(file.folder, file.file)) continue
+        if (file.duration in 1L until filter.duration * 1000L) continue
+        if (filter.excluded.any { file.folder == it || file.folder.startsWith("$it/") }) continue
+        if (file.size > 0) {
+            val other = seen.putIfAbsent(file.file.lowercase() to file.size, item)
+            if (other != null) {
+                candidates.add(other)
+                candidates.add(item)
+                if (filter.merge && other.media.folder == file.folder &&
+                    other.media.source.startsWith("store:") != file.source.startsWith("store:")) continue
+            }
+        }
+        visible.add(item)
+    }
+    return Library(visible, candidates.toList(), hidden, ready = true)
+}
+
+class Catalog(
+    private val context: Context,
+    val db: SunaDatabase,
+    val settings: Settings,
+    private val scope: CoroutineScope,
+) {
+    val dao = db.library()
+    val indexer = Indexer(context, dao)
+    val messages = MutableSharedFlow<String>(extraBufferCapacity = 16)
+    private val filters = settings.values.filterNotNull().map(::Filters).distinctUntilChanged()
+    val library = combine(dao.library(), dao.marks(), filters, ::buildLibrary)
+        .flowOn(Dispatchers.Default).stateIn(scope, SharingStarted.WhileSubscribed(5000), Library())
+    private val changes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    private val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
+        override fun onChange(selfChange: Boolean, uri: Uri?) {
+            settings.values.value?.get(Pref.folders)?.forEach { key ->
+                if (uri == null || uri.authority == Uri.parse(key).authority) indexer.treeChanged(key)
+            }
+            changes.tryEmit(Unit)
+        }
+    }
+    private var observation: Job? = null
+    private var scheduled: Job? = null
+
+    fun report(text: String) { messages.tryEmit(text) }
+
+    fun task(failure: String = "Couldn't save that change", block: suspend () -> Unit): Job =
+        scope.launch(Dispatchers.IO) {
+            try {
+                block()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                android.util.Log.w("Suna", "Local operation failed (" + error.javaClass.simpleName + ")")
+                report(failure)
+            }
+        }
+
+    fun scan(force: Boolean = false, change: Boolean = false) {
+        if (scheduled?.isActive == true && !force && !change) return
+        scheduled = task("Couldn't read the library") { indexer.scan(settings.read(), force, change) }
+    }
+
+    fun setVisible(visible: Boolean) {
+        observation?.cancel()
+        if (!visible) return
+        observation = scope.launch {
+            settings.values.filterNotNull().map { it[Pref.observe] to it[Pref.folders] }
+                .distinctUntilChanged().collectLatest { (observe, trees) ->
+                    if (!observe) return@collectLatest
+                    val resolver = context.contentResolver
+                    try {
+                        val roots = listOf(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                            MediaStore.Video.Media.EXTERNAL_CONTENT_URI) + trees.map(Uri::parse)
+                        roots.forEach {
+                            try {
+                                resolver.registerContentObserver(it, true, observer)
+                            } catch (_: SecurityException) {
+                                report("Some folders need access again")
+                            }
+                        }
+                        changes.collectLatest {
+                            delay(750)
+                            scan(change = true)
+                        }
+                    } finally {
+                        resolver.unregisterContentObserver(observer)
+                    }
+                }
+        }
+    }
+
+    suspend fun update(uri: String, edit: (Mark) -> Mark) = db.withTransaction {
+        dao.save(edit(dao.mark(uri) ?: Mark(uri)))
+    }
+
+    suspend fun record(uri: String, played: Boolean, seconds: Long) = db.withTransaction {
+        if (played) {
+            val mark = dao.mark(uri) ?: Mark(uri)
+            dao.save(mark.copy(plays = mark.plays + 1, lastPlayed = System.currentTimeMillis()))
+        }
+        if (seconds > 0) {
+            val day = LocalDate.now().toString()
+            dao.save(Daily(day, (dao.seconds(day) ?: 0) + seconds))
+        }
+    }
+
+    suspend fun create(name: String, items: List<String>): Mix {
+        val mix = Mix(UUID.randomUUID().toString(), name.trim().take(120))
+        require(mix.name.isNotBlank())
+        db.withTransaction {
+            dao.save(mix)
+            dao.add(mix.id, items)
+        }
+        return mix
+    }
+
+    suspend fun delete(mix: Mix) = db.withTransaction {
+        dao.clearMix(mix.id)
+        dao.deleteMix(mix.id)
+    }
+
+    suspend fun clearHistory() = db.withTransaction {
+        dao.clearDays()
+        dao.clearPlays()
+    }
+}
