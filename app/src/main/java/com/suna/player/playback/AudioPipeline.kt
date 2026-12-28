@@ -78,11 +78,15 @@ class AudioPipeline : BaseAudioProcessor() {
                 .build()
             return object : ForwardingAudioSink(sink) {
                 override fun configure(audioSinkConfig: AudioSink.AudioSinkConfig) {
+                    // Float output and encoded passthrough can bypass the entire PCM16 chain.
+                    nextFormat = AudioProcessor.AudioFormat.NOT_SET
+                    supported = false
+                    level = 0f
                     pendingId = audioSinkConfig.timeline.windowFor(audioSinkConfig.mediaPeriodId?.periodUid)
                         ?.mediaItem?.mediaId
                     super.configure(audioSinkConfig)
                 }
             }
         }
-    }.setEnableDecoderFallback(true)
+    }.setEnableDecoderFallback(true).setEnableAudioFloatOutput(true)
 }
