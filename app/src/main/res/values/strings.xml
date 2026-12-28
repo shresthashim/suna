@@ -3,4 +3,7 @@
     <string name="wordmark">suna.</string>
     <string name="nepali">सुन</string>
     <string name="tagline">Just listen.</string>
+    <string name="shortcut_search">Search</string>
+    <string name="shortcut_favorites">Favorites</string>
+    <string name="shortcut_library">Library</string>
 </resources>
