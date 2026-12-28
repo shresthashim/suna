@@ -89,3 +89,21 @@ An inbound call through the emulator console gave the Android telecom service tr
 Android's output switcher displayed This phone and Connect a device. The audio test confirmed an actual AudioTrack route while playing. The unit tests cover mixed outputs, speaker selection overriding a headset prediction and unknown or idle routes. The virtual headphone insertion command produced no wired output on this emulator. Physical headphone and Bluetooth transitions, an actual call and listening quality remain open.
 
 The complete run passed 40 JVM tests and 21 Android tests with no failures or skips. Video, playback recovery and both song overlap paths ran with the new routing observer.
+
+## Format checks
+
+The [codec test](../app/src/androidTest/java/com/suna/player/CodecTest.kt) ran 16 short synthetic files through Suna's playback service on Android 15. It records selected tracks, a first video frame and Media3's audio position callback separately. A progress indicator alone can advance without any output. These observations apply to this device and these specific encodings.
+
+| Samples | Android 15 result |
+| --- | --- |
+| MP3, PCM WAV, 16-bit FLAC, 24-bit 96 kHz FLAC | Audio advanced on all four |
+| AAC in ADTS and M4A, Ogg Vorbis, Ogg Opus | Audio advanced on all four |
+| H.264 and AAC in MP4, MKV and MOV | Audio and picture on all three |
+| VP9 and Opus in WebM, MPEG-4 Visual and MP3 in AVI | Audio and picture on both |
+| ALAC in M4A, WMA v2, MPEG-2 video with MP2 in a program stream | No usable output. Stopped at zero and continued to a playable MP3 when queued |
+
+The first ALAC and MPEG program stream runs showed an advancing clock even with no decoder selected. The engine now checks supported tracks after Media3 is ready. WMA failed at the container parser. Each unavailable sample produced an explanation, then the queue recovery check played the next item. A 96 kHz source playing through the emulator does not establish the output sample rate or bit depth.
+
+The tagged FLAC and MP3 both yielded embedded lyrics and a track gain of −3.5 dB, ahead of album gain at −4 dB. The MP4 header check read H.264 at 192 × 108 and mono 44.1 kHz AAC without changing the current item. During manual playback of Amber Light, File details for Sajha showed H.264 at 960 × 540, AAC stereo and an English timed-text track. The mini player returned from the equalizer to one player screen and then back to File details.
+
+The run passed all 40 JVM and 22 connected tests. Regenerate the decoder samples with `python3 tools/make_codec_samples.py` and FFmpeg with the encoders named in the script. The [artifact verifier](../tools/verify_artifacts.py) checks the installable archives for accidental sample files.

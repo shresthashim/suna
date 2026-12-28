@@ -89,3 +89,9 @@
 - Tested temporary focus loss, manual pause and a simulated Android Telecom call. Corrected the transport action during pending resume.
 - Changed headphone profile selection to follow the actual AudioTrack. Tested the route on Android 15 and checked mixed outputs with unit tests. A wired headset could not be attached to this emulator.
 - All 40 JVM and 21 connected tests passed.
+
+## 2026-12-28 · Format and metadata review
+
+- Checked output for 16 audio and video samples on Android 15. Fixed a silent advancing clock on unsupported ALAC and MPEG sources. Verified the next playable item after each unsupported sample.
+- Read source stream details independently of playback. Verified header inspection, embedded lyrics and ReplayGain tags. Extended the mini player to the tools and detail screens.
+- Added the [sample results](TEST_REPORT.md#format-checks) and updated the gallery. All 40 JVM and 22 connected tests passed.
