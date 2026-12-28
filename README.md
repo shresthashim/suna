@@ -27,7 +27,7 @@ Follow the clock from 0:12 to 0:21. This silent recording comes from a single ru
 
 </details>
 
-- **Bring your own collection.** Allow Android media access or choose a folder. Search by artist, album, genre, playlist, folder or filename. Mix audio and video in the same queue.
+- **Bring your own collection.** Allow Android media access or choose a folder. Search by artist, album, genre, playlist, folder or filename. [Build a playlist](docs/GALLERY.md#make-a-collection) from both songs and videos. Change the order while your current queue keeps playing.
 - **Find the moment again.** Tap a timed lyric, bookmark a long recording, repeat a passage between A and B, or fall asleep at the end of a track.
 - **Shape the sound.** Save an EQ preset, overlap compatible songs by up to four seconds, adjust preamp, balance, stereo width, pitch and speed, or leave the audio controls flat. Decoder and output capabilities depend on the device.
 - **Make it yours.** Pick dark, AMOLED, light or adaptive appearance. Set an accent or borrow color from a cover. Choose which sections appear on Home.

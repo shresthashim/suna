@@ -50,6 +50,12 @@ Duplicate suggestions use filename and size. Hiding an overlapping entry additio
 
 A picker request captures its media or playlist identity before leaving Suna. A saved state handle retains the pending result across Android process death. Only the original recording can receive a lyrics file. Subtitles are session-specific, so changing videos cancels attachment. The Android picker receives a local-only hint. Third-party document providers control how they implement the hint.
 
+## Playlist editing
+
+The add screen keeps a draft on the navigation stack in the activity ViewModel. Selections survive filtering, visiting the player and activity recreation. An unsaved draft is discarded on back or process death. Large selections stay out of the system state bundle.
+
+Reordering identifies both endpoints by URI and passes the visible set to Room. One transaction maps the new order onto the same ranks, skipping hidden and unavailable members. This changes only the affected span of the playlist. The playing queue is a separate snapshot.
+
 ## Portable library backup
 
 A version 1 JSON backup contains accessible file identities, personal marks, imported lyrics, bookmark times and ordered playlists. Optional position and day fields allow earlier archives to load. Suna keeps the higher listening total for each day on restore. Recents, grants, covers, settings and recordings stay outside the archive. Backups are plain text. Keep private exports in a trusted location.

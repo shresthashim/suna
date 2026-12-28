@@ -113,3 +113,9 @@ The run passed all 40 JVM and 22 connected tests. Regenerate the decoder samples
 Granted only Music/SunaTest on Android 15, leaving both media permissions denied. Adding a WAV and asking Android to index it initially left the app at 11 files even after the system listed the WAV. Manual refresh raised the count to 12. After the fix, removal and addition changed the count to 11 and 12 automatically. Removed the WAV while Suna was in the background. A hot return showed 11 files again. The permission check still reported both automatic grants denied.
 
 A library test hides an overlapping recording through each access method. It checks the hidden mark, lookup map, a copy in another folder, the same filename on another drive and the unmerged setting. A playback test turns off history and resume, searches, plays, pauses and inspects Room and DataStore. It verifies that the queue has position zero and that the recording gained no search entry, play mark or resume point. Re-enabling the options stores new activity only.
+
+## Mixed playlist editing
+
+On Android 15, created Evening Ride while listening to a different queue. Picked Kathmandu at Dawn, two videos and Northbound across the video filter and a text search. Moved the first recording to the end, paused, force-stopped the app and verified the order on relaunch. The Room test checks both directions, an unavailable file between the endpoints and an unchanged playing queue.
+
+At 320 dp width and 160% text, the title broke mid-word and Shuffle wrapped. Moved the view and order controls below the artwork. Rechecked at 160% and 200%, selected a song, opened the mini player and returned to the same selection. The Compose test also recreates the activity with a selected video hidden by the Songs filter. It verifies the saved URI and the exclusion of that entry on reopening the picker. [See the screens](GALLERY.md#make-a-collection).
