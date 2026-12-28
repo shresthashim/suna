@@ -16,6 +16,12 @@ class TransferTest {
     @Test fun remoteOrUnknownEntriesNeverResolve() {
         assertTrue(parsePlaylist("https://example.org/Suna.mp3\ncontent://foreign/Live.mp4", items).isEmpty())
     }
+    @Test fun identicalPathsOnDifferentVolumesRemainAmbiguous() {
+        val dup = Item(song.media.copy(source = "sd", uri = "content://test/3"))
+        assertTrue(parsePlaylist("Folder/Suna.mp3", items + dup).isEmpty())
+        assertEquals(listOf(song), parsePlaylist(song.uri, items + dup))
+    }
+
     @Test fun ambiguousFileNamesAreNotGuessed() {
         val dup = Item(song.media.copy(folder = "Music", uri = "content://test/3"))
         assertEquals(listOf(dup), parsePlaylist("Suna.mp3\nMusic/Suna.mp3", items + dup))

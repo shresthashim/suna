@@ -134,7 +134,7 @@ abstract class LibraryDao {
     @Query("DELETE FROM Daily") abstract suspend fun clearDays()
     @Query("SELECT * FROM Sidecar WHERE uri = :uri")
     abstract suspend fun lyrics(uri: String): Sidecar?
-    @Query("SELECT * FROM Sidecar") abstract suspend fun sidecars(): List<Sidecar>
+    @Query("SELECT uri FROM Sidecar") abstract suspend fun sidecarIds(): List<String>
     @Query("SELECT * FROM Sidecar WHERE uri = :uri")
     abstract fun observeLyrics(uri: String): Flow<Sidecar?>
     @Upsert abstract suspend fun save(sidecar: Sidecar)
@@ -145,6 +145,8 @@ abstract class LibraryDao {
 
     @Query("SELECT * FROM Mix ORDER BY name COLLATE NOCASE")
     abstract fun mixes(): Flow<List<Mix>>
+    @Query("SELECT * FROM Mix WHERE id = :id")
+    abstract suspend fun mix(id: String): Mix?
     @Query("SELECT * FROM Entry ORDER BY rank")
     abstract fun entries(): Flow<List<Entry>>
     @Query("SELECT * FROM Entry WHERE mix = :id ORDER BY rank")

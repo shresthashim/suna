@@ -49,6 +49,10 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         model.foreground(true)
     }
+    override fun onResume() {
+        super.onResume()
+        model.refreshAccess()
+    }
     override fun onStop() {
         model.foreground(false)
         super.onStop()

@@ -44,6 +44,7 @@ data class Scan(val busy: Boolean = false, val problem: String? = null, val comp
 
 class Indexer(private val context: Context, private val dao: LibraryDao) {
     val status = MutableStateFlow(Scan())
+    internal val grants = MutableStateFlow<Grants?>(null)
     private val resolver = context.contentResolver
     private val lock = Mutex()
     private val dirtyTrees = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
@@ -64,6 +65,7 @@ class Indexer(private val context: Context, private val dao: LibraryDao) {
                     } catch (error: CancellationException) {
                         throw error
                     } catch (error: SecurityException) {
+                        grants.value = grants.value?.without(source)
                         dao.disconnect(source)
                         scannedTrees.remove(source)
                         issue = "Storage access changed. Review folders and permissions in Settings."
@@ -72,14 +74,14 @@ class Indexer(private val context: Context, private val dao: LibraryDao) {
                     }
                 }
                 try {
-                    val access = context.access()
-                    val volumes = if (Build.VERSION.SDK_INT >= 29) MediaStore.getExternalVolumeNames(context)
-                        else setOf("external")
+                    val volumes = context.volumes()
+                    val allowed = context.grants(options, volumes)
+                    grants.value = allowed
                     for (volume in volumes) {
                         for (video in listOf(false, true)) {
-                            if (if (video) !access.video && !access.partial else !access.audio) continue
                             val key = "store:$volume:$video"
-                            val partial = video && access.partial
+                            if (key !in allowed.sources) continue
+                            val partial = video && allowed.selectedVideos != null
                             attempt(key) {
                                 indexVolume(key, volume, video, partial, force, change)
                             }
@@ -87,9 +89,7 @@ class Indexer(private val context: Context, private val dao: LibraryDao) {
                     }
                     for (tree in options[Pref.folders]) {
                         attempt(tree) {
-                            if (resolver.persistedUriPermissions.none { it.isReadPermission && it.uri.toString() == tree }) {
-                                throw SecurityException()
-                            }
+                            if (tree !in allowed.sources) throw SecurityException()
                             if (force || tree !in scannedTrees || (change && tree in dirtyTrees)) {
                                 dirtyTrees.remove(tree)
                                 indexTree(tree)
@@ -104,6 +104,7 @@ class Indexer(private val context: Context, private val dao: LibraryDao) {
                 } catch (error: CancellationException) {
                     throw error
                 } catch (error: Exception) {
+                    grants.value = Grants(emptySet())
                     issue = "Couldn't refresh the library. Try again when storage is available."
                 } finally {
                     status.value = Scan(problem = issue, complete = true)
@@ -124,7 +125,7 @@ class Indexer(private val context: Context, private val dao: LibraryDao) {
             if (!force && !partial && old?.version == version && old.generation == generation) return
         } else {
             val now = android.os.SystemClock.elapsedRealtime()
-            if (!force && !change && now - (legacyUpdates[key] ?: -60_000L) < 60_000L) return
+            if (!force && !change && old != null && now - (legacyUpdates[key] ?: -60_000L) < 60_000L) return
             version = "legacy"
             generation = 0
         }

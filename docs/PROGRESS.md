@@ -69,3 +69,9 @@
 - Replaced periodic paused-state polling with event-driven timing. Restricted metering to visible owners. Moved playlist mapping off the main thread, coalesced pending writes and avoided full queue enumeration for metadata notifications.
 - Fixed recovery after a damaged item to honor a subsequent Pause. Added an explicit fallback for silent video and improved search work cancellation and cache reuse.
 - Verified 29 JVM tests and three successive 15-test Android runs. The 2,000-entry playback stress test retained the current recording. Logged one Android framework window warning for follow-up.
+
+## 2026-12-28 · Access and portability review
+
+- Gated cached media, queue restoration and backup on current permissions. Preserved playlist identifiers when two access methods point at the same recording.
+- Reproduced video revocation, selected-only access and process death during a folder grant. Verified overlap with both automatic and folder-based discovery.
+- Bound file selection to the original destination, capped backup output and made restore transactional through the end of the document. Passed 34 JVM and 18 Android tests with no skips.

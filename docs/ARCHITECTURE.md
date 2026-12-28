@@ -41,3 +41,17 @@ On Android 12L and later, Suna opts into Android's spatial audio behavior only w
 Playback time advances on the service looper. When paused with no deadline, the progress coroutine waits for an event. Playing uses 300 ms foreground and 1,000 ms background or saver intervals. A fade or approaching loop end temporarily requests a shorter interval. Media3 retains control of audio focus and decoder timing. A failed item's delayed skip checks the same error, selection and play intent before continuing.
 
 A playlist-change reason invalidates the queue view. Metadata-only updates avoid scanning the timeline. The application-scoped writer coalesces pending saves, keeping the latest immutable queue reference and one resume position per changed URI. It maps rows and transacts off the main thread. Reordering preserves the current Media3 item even if two queue entries share the same URI.
+
+## Scope changes and document results
+
+Access comes from current Android grants. On resume, Suna checks active volumes, persisted tree grants and Android's selected-video set. The last case needs an ID query even on otherwise unchanged volumes. An in-memory filter sits in front of cached UI rows. Service restore, playlist export and backup independently recheck access. Losing a source removes its entries from a running queue. Personal marks and playlist membership stay in Room.
+
+Duplicate suggestions use filename and size. Hiding an overlapping entry additionally requires a known local volume, exact folder, filename and byte count. Both original identifiers still resolve for playlists and queues. Ambiguous paths across drives stay separate and an M3U import cannot choose between them.
+
+A picker request captures its media or playlist identity before leaving Suna. A saved state handle retains the pending result across Android process death. Only the original recording can receive a lyrics file. Subtitles are session-specific, so changing videos cancels attachment. The Android picker receives a local-only hint. Third-party document providers control how they implement the hint.
+
+## Portable library backup
+
+A version 1 JSON backup contains accessible file identities, personal marks, imported lyrics, bookmark times and ordered playlists. Optional position and day fields allow earlier archives to load. Suna keeps the higher listening total for each day on restore. Recents, grants, covers, settings and recordings stay outside the archive. Backups are plain text. Keep private exports in a trusted location.
+
+The writer enforces a 16 MiB UTF-8 limit. The reader accepts the known fields in any order. It matches a stored URI only when the folder, filename and size still agree, then tries a unique local path and size. It never opens a URI supplied by the archive. The user confirms the restore before a single Room transaction processes all records and verifies the document end. Unmatched files are skipped. Restoring creates new playlists, so repeating a restore can create multiple playlists with the same name.

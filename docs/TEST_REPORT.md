@@ -55,3 +55,11 @@ All 29 JVM and 15 Android tests passed. Three successive full Android runs compl
 New cases cover 40 rapid replacements, deliberate repeated URIs, a 2,000-entry queue, A–B repeat, an immediate deadline while paused, end-of-track sleep, damaged bytes, a deleted content URI, canceling automatic recovery with Pause and a video-only MP4 without sound. The first Android search over 10,000 records measured 241, 242 and 235 ms, compared with 511 ms before the change. Typo matching measured 50, 50 and 48 ms. [Initial and follow-up timings](PERFORMANCE.md) are diagnostic measurements.
 
 StrictMode recorded one leaked-closable warning from `android.view.SurfaceControl.finalize` with callsite `InsetsSourceControl` during the normal-animation navigation run. The logged stack contained framework frames only. It did not recur in the next full suite. Keep checking window and video lifetimes on other Android versions. No StrictMode detection was turned off.
+
+## Permissions, document selection and storage recovery
+
+On Android 15 with the synthetic library, full audio and video access yielded 11 items. Played a video, paused it and revoked video access. The next cold start showed 9 audio files with no video mini player. The system's limited access picker granted Cloud Atlas alone. The library then contained 10 files and the Videos tab listed exactly that one video.
+
+With those grants, opened the system document tree picker and ended the Suna process before confirming the folder. Android returned a single result to a new process. The library showed all 11 recordings, 21 source entries when merging was disabled and 11 again after enabling it. Tests also cover selections with the same filename, folder and size on separate volumes. This uses synthetic source identities, so a real removable drive is still a hardware check.
+
+Three Room cases exercise the current and previous forms of version 1 backups, remapping a changed URI, unmatched records, an unmounted volume, Nepali text, bookmarks, listening totals and resume positions. The invalid cases include truncated data, trailing data, a repeated field, an unsupported version and excessive nesting. Each must leave the original user data intact.

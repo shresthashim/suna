@@ -27,6 +27,36 @@ data class Library(
     val ready: Boolean = false,
 )
 
+private const val EXTERNAL_TREE = "content://com.android.externalstorage.documents/tree/"
+
+private fun volume(source: String) = when {
+    source.startsWith("store:") -> when (val name = source.substringAfter(':').substringBefore(':')) {
+        "external", "external_primary" -> "primary"
+        else -> name.lowercase()
+    }
+    source.startsWith(EXTERNAL_TREE) -> source.removePrefix(EXTERNAL_TREE)
+        .lowercase().replace("%3a", ":").substringBefore(':')
+    else -> null
+}
+
+private data class Location(val volume: String, val folder: String, val name: String, val bytes: Long)
+
+/** A filename and size are only a hint. Merge when the provider identifies the same path and drive. */
+private fun overlaps(candidates: Set<Item>, personal: Map<String, Mark>): Set<String> {
+    if (candidates.none { it.media.source.startsWith(EXTERNAL_TREE) }) return emptySet()
+    val places = candidates.groupBy { item ->
+        val file = item.media
+        volume(file.source)?.let { Location(it, file.folder, file.file, file.size) }
+    }
+    val skip = mutableSetOf<String>()
+    for ((path, group) in places) {
+        if (path == null || group.size < 2 || group.count { it.media.source.startsWith("store:") } > 1) continue
+        val chosen = group.maxWith(compareBy<Item> { it.uri in personal }.thenBy { it.media.source.startsWith("store:") })
+        for (item in group) if (item !== chosen) skip += item.uri
+    }
+    return skip
+}
+
 internal fun buildLibrary(
     files: List<Media>, marks: List<Mark>, filter: Filters, previous: Map<String, Item> = emptyMap(),
 ): Library {
@@ -53,17 +83,18 @@ internal fun buildLibrary(
             if (other != null) {
                 candidates.add(other)
                 candidates.add(item)
-                if (filter.merge && other.media.folder == file.folder &&
-                    other.media.source.startsWith("store:") != file.source.startsWith("store:")) continue
             }
         }
         visible.add(item)
     }
-    return Library(visible, candidates.toList(), hidden, ready = true)
+    // Playlists, edits and saved queues keep resolving the exact URI used before a folder overlapped.
+    val skip = if (filter.merge) overlaps(candidates, personal) else emptySet()
+    val shown = if (skip.isEmpty()) visible else visible.filterNot { it.uri in skip }
+    return Library(shown, candidates.toList(), hidden, visible.associateBy(Item::uri), ready = true)
 }
 
 class Catalog(
-    private val context: Context,
+    internal val context: Context,
     val db: SunaDatabase,
     val settings: Settings,
     private val scope: CoroutineScope,
@@ -72,10 +103,20 @@ class Catalog(
     val indexer = Indexer(context, dao)
     val messages = MutableSharedFlow<String>(extraBufferCapacity = 16)
     private val filters = settings.values.filterNotNull().map(::Filters).distinctUntilChanged()
-    val library = combine(dao.library(), dao.marks(), filters, ::Triple)
+    private val readable = combine(dao.library(), indexer.grants.filterNotNull()) { rows, grants ->
+        rows.filter { grants.allows(it) }
+    }
+    val library = combine(readable, dao.marks(), filters, ::Triple)
         .runningFold(Library()) { old, (files, marks, filter) -> buildLibrary(files, marks, filter, old.byId) }
         .drop(1)
         .flowOn(Dispatchers.Default).stateIn(scope, SharingStarted.WhileSubscribed(5000), Library())
+    internal suspend fun snapshot(settingsSnapshot: Options? = null): Library = withContext(Dispatchers.IO) {
+        val options = settingsSnapshot ?: settings.read()
+        val allowed = currentGrants(options)
+        val rows = dao.library().first().filter(allowed::allows)
+        buildLibrary(rows, dao.marks().first(), Filters(options))
+    }
+
     private val changes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     private val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
         override fun onChange(selfChange: Boolean, uri: Uri?) {
@@ -161,9 +202,33 @@ class Catalog(
         return mix
     }
 
-    suspend fun delete(mix: Mix) = db.withTransaction {
-        dao.clearMix(mix.id)
-        dao.deleteMix(mix.id)
+    private suspend fun releaseCover(uri: String?) {
+        if (uri == null || dao.mixes().first().any { it.cover == uri } || uri in settings.read()[Pref.folders]) return
+        try {
+            context.contentResolver.releasePersistableUriPermission(uri.toUri(), android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        } catch (_: SecurityException) {
+            // Android already revoked this grant.
+        }
+    }
+
+    suspend fun setCover(id: String, uri: Uri) {
+        val previous = db.withTransaction {
+            val mix = checkNotNull(dao.mix(id))
+            context.contentResolver.takePersistableUriPermission(uri, android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            dao.save(mix.copy(cover = uri.toString()))
+            mix.cover
+        }
+        releaseCover(previous)
+    }
+
+    suspend fun delete(mix: Mix) {
+        val cover = db.withTransaction {
+            val saved = dao.mix(mix.id)
+            dao.clearMix(mix.id)
+            dao.deleteMix(mix.id)
+            saved?.cover
+        }
+        releaseCover(cover)
     }
 
     suspend fun clearHistory() = db.withTransaction {
