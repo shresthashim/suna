@@ -15,7 +15,9 @@ internal fun MacrobenchmarkScope.enterLibrary() {
     val start = requireNode(By.text(java.util.regex.Pattern.compile("Skip for now|Library")))
     if (start.text == "Skip for now") start.click()
     requireNode(By.text("Library")).click()
+    requireNode(By.desc("Refresh"))
     requireNode(By.textStartsWith(PREFIX))
+    device.waitForIdle(1_500)
 }
 
 internal fun MacrobenchmarkScope.scrollLibrary() {
