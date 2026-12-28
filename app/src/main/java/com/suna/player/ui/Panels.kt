@@ -1,0 +1,261 @@
+package com.suna.player.ui
+
+import android.os.SystemClock
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import androidx.media3.common.C
+import androidx.room.withTransaction
+import com.suna.player.R
+import com.suna.player.data.*
+import com.suna.player.design.*
+import com.suna.player.design.Dimensions.edge
+import com.suna.player.domain.formatTime
+import com.suna.player.playback.Sound
+import kotlinx.coroutines.delay
+
+@Composable
+fun SwitchLine(title: String, value: Boolean, hint: String? = null, action: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().toggleable(value, role = Role.Switch, onValueChange = action)
+        .padding(horizontal = edge, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(title, style = type.titleMedium)
+            if (!hint.isNullOrBlank()) Text(hint, style = type.bodyMedium, color = colors.onSurfaceVariant)
+        }
+        Switch(checked = value, onCheckedChange = null)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun Panels() {
+    val model = ui
+    val engine = model.engine
+    val panel = model.panel ?: return
+    val selected = model.pickedItem
+    val item = selected?.let { model.library.byId[it.uri] ?: it }
+    fun close() { model.panel = null }
+    ModalBottomSheet(onDismissRequest = ::close, containerColor = colors.surfaceContainer,
+        tonalElevation = Dimensions.modalElevation, sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))) {
+        key(panel) {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 28.dp)) {
+                when (panel) {
+                    Panel.Track -> if (item != null) {
+                        TrackRow(item, tail = {
+                            Action(if (item.mark.favorite) R.drawable.ic_liked else R.drawable.ic_heart, "Favorite",
+                                active = item.mark.favorite) { model.favorite(item) }
+                        }) { model.go(Page.Info, key = item.uri) }
+                        RowAction("Play next", R.drawable.ic_next) { engine?.enqueue(listOf(item), true); close() }
+                        RowAction("Add to queue", R.drawable.ic_queue) { engine?.enqueue(listOf(item)); close() }
+                        RowAction("Add to playlist", R.drawable.ic_plus) { model.addTo(listOf(item)) }
+                        if (item.video) {
+                            RowAction("Listen as audio", R.drawable.ic_headphones) {
+                                if (model.current?.uri == item.uri) {
+                                    engine?.listen(true)
+                                    if (model.route.page != Page.Player) model.go(Page.Player)
+                                    close()
+                                } else model.play(listOf(item), listen = true)
+                            }
+                            SwitchLine("Music video", item.musicVideo) { on -> model.mark(item) { it.copy(musicVideo = on) } }
+                        }
+                        RowAction("Go to artist", R.drawable.ic_music, item.artist) { model.go(Page.Collection, "Artists", item.artist) }
+                        RowAction("Go to album", R.drawable.ic_library, item.album) { model.go(Page.Collection, "Albums", item.album) }
+                        RowAction("File details", R.drawable.ic_info) { model.go(Page.Info, key = item.uri) }
+                        if (model.route.title == "Playlist") {
+                            val id = model.route.key
+                            RowAction("Remove from playlist", R.drawable.ic_minus) {
+                                close()
+                                model.request = Request("Remove from playlist?", item.title, button = "Remove") {
+                                    model.catalog.task { model.dao.removeEntries(id, listOf(item.uri)) }
+                                }
+                            }
+                        }
+                    }
+                    Panel.Playlist -> model.pickedMix?.let { mix ->
+                        Section(mix.name)
+                        RowAction("Rename", R.drawable.ic_edit) {
+                            close()
+                            model.request = Request("Rename playlist", "Name", mix.name) {
+                                model.catalog.task { model.dao.save(mix.copy(name = it)) }
+                            }
+                        }
+                        RowAction("Choose artwork", R.drawable.ic_folder) { close(); model.fileAction = FileAction.Cover }
+                        RowAction("Add to queue", R.drawable.ic_queue) { close(); engine?.enqueue(model.playlistItems(mix.id)) }
+                        RowAction("Export M3U8", R.drawable.ic_share) { close(); model.fileAction = FileAction.Export }
+                        RowAction("Delete playlist", R.drawable.ic_remove, destructive = true) {
+                            close()
+                            model.request = Request("Delete playlist?", "Remove “" + mix.name + "” from Suna. Your files will stay on the device.",
+                                button = "Delete") {
+                                if (model.route.key == mix.id) model.back()
+                                model.catalog.task { model.catalog.delete(mix) }
+                            }
+                        }
+                    }
+                    Panel.Add -> {
+                        Section("Add to playlist")
+                        RowAction("New playlist", R.drawable.ic_plus) { model.create(model.pendingItems) }
+                        model.mixes.forEach { mix ->
+                            RowAction(mix.name, R.drawable.ic_lists, model.playlistItems(mix.id).size.toString() + " items") {
+                                val items = model.pendingItems.map(Item::uri)
+                                model.catalog.task {
+                                    model.dao.add(mix.id, items)
+                                    model.catalog.report("Saved to " + mix.name)
+                                }
+                                model.chosen = emptySet()
+                                close()
+                            }
+                        }
+                    }
+                    Panel.Batch -> {
+                        val items = model.pendingItems
+                        Section(items.size.toString() + " selected")
+                        RowAction("Play selection", R.drawable.ic_play) { model.play(items) }
+                        RowAction("Add to queue", R.drawable.ic_queue) {
+                            engine?.enqueue(items); model.chosen = emptySet(); close()
+                        }
+                        RowAction("Favorite selection", R.drawable.ic_heart) {
+                            model.catalog.task {
+                                model.catalog.db.withTransaction {
+                                    items.forEach { item -> model.catalog.update(item.uri) { it.copy(favorite = true) } }
+                                }
+                            }
+                            model.chosen = emptySet(); close()
+                        }
+                        model.pickedMix?.let { mix ->
+                            RowAction("Remove from this playlist", R.drawable.ic_minus) {
+                                close()
+                                model.request = Request("Remove selection?", "This keeps all source files.", button = "Remove") {
+                                    model.catalog.task {
+                                        items.chunked(400).forEach { chunk -> model.dao.removeEntries(mix.id, chunk.map(Item::uri)) }
+                                    }
+                                    model.chosen = emptySet()
+                                }
+                            }
+                        }
+                    }
+                    Panel.Sort -> {
+                        Section("Sort by")
+                        sortOptions.forEach { name ->
+                            RowAction(name, if (model.options[Pref.sort] == name) R.drawable.ic_tick else null) {
+                                model.set(Pref.sort, name); close()
+                            }
+                        }
+                    }
+                    Panel.Presets -> {
+                        Section("Your presets")
+                        RowAction("Save current settings", R.drawable.ic_plus) {
+                            savePreset(model, engine?.pipeline?.sound ?: Sound.parse(model.options[Pref.sound]))
+                        }
+                        model.options[Pref.profiles].forEach { entry ->
+                            RowAction(entry.substringBefore('|'), trailing = {
+                                Action(R.drawable.ic_remove, "Delete preset") {
+                                    model.request = Request("Delete preset?", entry.substringBefore('|'), button = "Delete") {
+                                        model.toggle(Pref.profiles, entry)
+                                    }
+                                }
+                            })
+                        }
+                    }
+                    Panel.Timer -> {
+                        Section("Sleep timer")
+                        var fade by remember { mutableStateOf(model.state.fadeSleep) }
+                        val deadline = model.state.sleepUntil
+                        if (deadline != null || model.state.endOfTrack) {
+                            var left by remember { mutableLongStateOf(0L) }
+                            LaunchedEffect(deadline) {
+                                if (deadline != null) while (true) { left = deadline - SystemClock.elapsedRealtime(); delay(1000) }
+                            }
+                            RowAction("Cancel timer", R.drawable.ic_close,
+                                if (deadline == null) "End of track" else formatTime(left) + " left") { engine?.sleep(null); close() }
+                        }
+                        SwitchLine("Fade out", fade, "Lower the volume over the final 10 seconds") { fade = it }
+                        listOf(5, 10, 15, 30, 45, 60, 90).forEach { minutes ->
+                            RowAction("$minutes minutes", R.drawable.ic_moon) { engine?.sleep(minutes, fade = fade); close() }
+                        }
+                        RowAction("End of track", R.drawable.ic_next) { engine?.sleep(null, end = true, fade = fade); close() }
+                    }
+                    Panel.Speed -> {
+                        Section("Speed and pitch")
+                        Adjust("Speed", model.options[Pref.speed], 50..250, "%") { value, end ->
+                            if (end) model.set(Pref.speed, value)
+                        }
+                        Adjust("Pitch", model.options[Pref.pitch], 60..160, "%") { value, end ->
+                            if (end) model.set(Pref.pitch, value)
+                        }
+                        RowAction("Reset to original", R.drawable.ic_refresh) {
+                            model.set(Pref.speed, 100); model.set(Pref.pitch, 100)
+                        }
+                    }
+                    Panel.Advanced -> if (engine != null) {
+                        val state = model.state
+                        Section("Playback controls")
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                            val step = model.options[Pref.skip].toString() + " s"
+                            OutlinedButton({ engine.skip(-1) }) { Text("Back $step") }
+                            OutlinedButton({ engine.skip(1) }) { Text("Forward $step") }
+                        }
+                        RowAction("Speed and pitch", R.drawable.ic_wave, speedLabel(model.options[Pref.speed])) {
+                            model.panel = Panel.Speed
+                        }
+                        val a = state.loopA
+                        val b = state.loopB
+                        RowAction(when { a == null -> "Set loop start"; b == null -> "Set loop end"; else -> "Clear A–B loop" },
+                            R.drawable.ic_repeat, if (a == null) "Repeat a section of this track"
+                            else formatTime(a) + " – " + (b?.let(::formatTime) ?: "…")) { engine.loop() }
+                        val current = model.current ?: return@Column
+                        RowAction("Bookmark position", R.drawable.ic_bookmark) {
+                            val at = engine.player.currentPosition
+                            model.catalog.task { model.dao.save(Bookmark(current.uri, at, formatTime(at))) }
+                        }
+                        model.bookmarks.filter { it.uri == current.uri }.forEach { bookmark ->
+                            RowAction(bookmark.label, R.drawable.ic_bookmark, trailing = {
+                                Action(R.drawable.ic_remove, "Delete bookmark") {
+                                    model.request = Request("Remove bookmark?", bookmark.label, button = "Remove") {
+                                        model.catalog.task { model.dao.remove(bookmark) }
+                                    }
+                                }
+                            }) { engine.seek(bookmark.position); close() }
+                        }
+                        if (current.video) RowAction("Audio and subtitles", R.drawable.ic_video) { model.panel = Panel.Tracks }
+                    }
+                    Panel.Tracks -> TrackPanel()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TrackPanel() {
+    val model = ui
+    val engine = model.engine ?: return
+    val revision = model.state.trackRevision
+    val groups = remember(revision) { engine.player.currentTracks.groups }
+    for (type in listOf(C.TRACK_TYPE_AUDIO, C.TRACK_TYPE_TEXT)) {
+        val audio = type == C.TRACK_TYPE_AUDIO
+        Section(if (audio) "Audio tracks" else "Subtitles")
+        if (!audio) SwitchLine("Show subtitles", model.options[Pref.subtitles]) { model.set(Pref.subtitles, it) }
+        groups.filter { it.type == type }.forEachIndexed { g, group ->
+            for (i in 0 until group.length) {
+                if (!group.isTrackSupported(i)) continue
+                val format = group.getTrackFormat(i)
+                val label = listOfNotNull(format.label, format.language, format.sampleMimeType).joinToString(" · ")
+                RowAction(label.ifBlank { "Track " + (g + i + 1) }, if (group.isTrackSelected(i)) R.drawable.ic_tick else null) {
+                    if (!audio) model.set(Pref.subtitles, true)
+                    engine.selectTrack(type, group, i)
+                    model.panel = null
+                }
+            }
+        }
+    }
+    RowAction("Choose subtitle file", R.drawable.ic_folder, "SRT, VTT, ASS or SSA") {
+        model.panel = null
+        model.fileAction = FileAction.Subtitle
+    }
+}

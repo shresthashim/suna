@@ -1,0 +1,279 @@
+package com.suna.player.ui
+
+import androidx.compose.ui.res.stringResource
+import android.content.Intent
+import androidx.core.net.toUri
+import android.provider.Settings
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts.*
+import androidx.compose.animation.*
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.layout.ContentScale
+import androidx.activity.compose.LocalActivity
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
+import com.suna.player.MainActivity
+import com.suna.player.R
+import com.suna.player.data.*
+import com.suna.player.design.*
+import kotlinx.coroutines.flow.collectLatest
+
+@Composable
+fun SunaScreen(model: Model) {
+    CompositionLocalProvider(LocalModel provides model) {
+        SunaTheme(model.options) {
+            val view = LocalView.current
+            val activity = LocalActivity.current as MainActivity
+            val lightBars = !LocalDark.current && model.loaded && model.options[Pref.welcomed] &&
+                model.route.page != Page.Video
+            SideEffect {
+                WindowCompat.getInsetsController(activity.window, view).apply {
+                    isAppearanceLightStatusBars = lightBars
+                    isAppearanceLightNavigationBars = lightBars
+                }
+            }
+            val snackbar = remember { SnackbarHostState() }
+            LaunchedEffect(model) {
+                model.catalog.messages.collectLatest {
+                    snackbar.showSnackbar(it, duration = SnackbarDuration.Short)
+                }
+            }
+            FileRequests()
+            BackHandler(enabled = model.canBack || model.chosen.isNotEmpty()) { model.back() }
+            Surface(Modifier.fillMaxSize(), color = colors.background, contentColor = colors.onBackground) {
+                Box(Modifier.fillMaxSize()) {
+                    when {
+                        !model.loaded -> Box(Modifier.fillMaxSize().background(Ink))
+                        !model.options[Pref.welcomed] -> Welcome()
+                        else -> MainContent()
+                    }
+                    if (model.panel != null) Panels()
+                    model.request?.let { Prompt(it) }
+                    SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
+                        .padding(bottom = if (model.route.page in primaryPages) 148.dp else 12.dp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Welcome() {
+    val model = ui
+    BoxWithConstraints(Modifier.fillMaxSize().background(Ink)) {
+        val wide = maxWidth > maxHeight && maxWidth > 580.dp
+        val artHeight = if (wide) maxHeight else minOf(maxHeight * .62f, maxWidth * 1.16f)
+        val artWidth = if (wide) maxWidth / 2 else maxWidth
+        Box(Modifier.size(artWidth, artHeight)) {
+            Image(painterResource(R.drawable.horizon), null, Modifier.fillMaxSize(),
+                alignment = Alignment.Center, contentScale = ContentScale.Crop)
+            Box(Modifier.fillMaxSize().background(if (wide) Brush.horizontalGradient(
+                0f to Color.Transparent, .78f to Color.Transparent, 1f to Ink) else Brush.verticalGradient(
+                0f to Color.Transparent, .64f to Color.Transparent, 1f to Ink)))
+        }
+        val height = maxHeight
+        Column(Modifier.align(if (wide) Alignment.CenterEnd else Alignment.BottomCenter)
+            .width(if (wide) maxWidth/2 else minOf(520.dp,maxWidth))
+            .heightIn(max = height).verticalScroll(rememberScrollState())
+            .windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 28.dp)
+            .padding(top = 20.dp, bottom = 16.dp), horizontalAlignment = Alignment.Start) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Image(painterResource(R.drawable.wordmark), stringResource(R.string.wordmark), Modifier.width(142.dp).aspectRatio(171f/42))
+                Text(stringResource(R.string.nepali), Modifier.widthIn(min = 64.dp), color = Ember, style = type.headlineSmall, softWrap = false)
+            }
+            Spacer(Modifier.height(16.dp))
+            Text(stringResource(R.string.tagline), style = type.displaySmall, color = Paper)
+            Spacer(Modifier.height(8.dp))
+            Text("Play music and videos on your device. Allow media access to find your files, or choose a folder yourself.",
+                style = type.bodyLarge, color = Color(0xffccc7bf))
+            Spacer(Modifier.height(24.dp))
+            Button(onClick = { model.fileAction = FileAction.Permissions },
+                Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Ember, contentColor = Ink)) {
+                Text("Allow media access", style = type.labelLarge)
+            }
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = { model.fileAction = FileAction.Folder },
+                Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                border = BorderStroke(1.dp, Color(0xff57514b)), colors = ButtonDefaults.outlinedButtonColors(contentColor = Paper)) {
+                Glyph(R.drawable.ic_folder, size = 20.dp)
+                Spacer(Modifier.width(12.dp))
+                Text("Choose a folder", style = type.labelLarge)
+            }
+            TextButton(onClick = { model.welcome() }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text("Skip for now", style = type.titleSmall, color = Color(0xffc3beb6))
+            }
+        }
+    }
+}
+
+private val primaryPages = linkedMapOf(
+    Page.Home to R.drawable.ic_home, Page.Search to R.drawable.ic_search,
+    Page.Library to R.drawable.ic_library, Page.Playlists to R.drawable.ic_lists,
+)
+
+@Composable
+private fun MainContent() {
+    val model = ui
+    val route = model.route
+    val full = route.page in listOf(Page.Player, Page.Video)
+    val holder = rememberSaveableStateHolder()
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val rail = maxWidth >= 700.dp
+        val player = route.page == Page.Player
+        val nav = !full && route.page in primaryPages.keys + Page.Collection
+        val showMini = nav && model.current != null && model.chosen.isEmpty()
+        Row(Modifier.fillMaxSize().then(if (full) Modifier else Modifier.windowInsetsPadding(WindowInsets.safeDrawing))) {
+            if (rail && nav) Navigation(true)
+            Column(Modifier.weight(1f)) {
+                Box(Modifier.weight(1f)) {
+                    val duration = if (LocalMotion.current && !model.pip) 230 else 0
+                    AnimatedContent(route, transitionSpec = {
+                        val expanding = targetState.page == Page.Player
+                        val shrinking = initialState.page == Page.Player
+                        val enter = if (expanding) slideInVertically(tween(duration)) { it/5 } else EnterTransition.None
+                        val exit = if (shrinking) slideOutVertically(tween(duration)) { it/5 } else ExitTransition.None
+                        (fadeIn(tween(duration)) + enter) togetherWith (fadeOut(tween(duration/2)) + exit)
+                    }, label = "destination") { target ->
+                        val key = target.page.name + "/" + target.title + "/" + target.key
+                        holder.SaveableStateProvider(key) {
+                            when (target.page) {
+                                Page.Home -> Home()
+                                Page.Library, Page.Collection, Page.Search, Page.Playlists -> Browser(target)
+                                Page.Player -> NowPlaying()
+                                Page.Video -> VideoPlayer()
+                                Page.Queue -> QueueScreen()
+                                Page.Lyrics -> LyricsScreen()
+                                Page.Sound -> SoundScreen()
+                                Page.Stats -> Statistics()
+                                Page.Info -> InfoScreen(target.key)
+                                else -> SettingsScreen(target.page)
+                            }
+                        }
+                    }
+                    if (model.scan.busy && nav && !player) {
+                        LinearProgressIndicator(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(2.dp))
+                    }
+                }
+                if (showMini) MiniPlayer()
+                if (!rail && nav) Navigation(false)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Navigation(rail: Boolean) {
+    val model = ui
+    @Composable fun NavItem(page: Page, icon: Int, modifier: Modifier) {
+        val selected = model.root == page
+        val tint by animateColorAsState(if (selected) colors.primary else colors.onSurfaceVariant,
+            tween(if (LocalMotion.current) 120 else 0), label = "selected tab")
+        Column(modifier.clip(MaterialTheme.shapes.medium).clickable(role = Role.Tab) { model.home(page) }
+            .semantics(mergeDescendants = true) { this.selected = selected }
+            .padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically)) {
+            val labels = LocalLabels.current
+            Glyph(icon, if (labels) null else page.name, tint = tint)
+            if (labels) Text(page.name, color = tint, style = type.labelSmall, textAlign = TextAlign.Center)
+        }
+    }
+    if (rail) {
+        Column(Modifier.width(92.dp).fillMaxHeight().verticalScroll(rememberScrollState()),
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            Image(painterResource(R.drawable.suna), "Suna", Modifier.size(76.dp))
+            primaryPages.forEach { (page, icon) -> NavItem(page, icon, Modifier.fillMaxWidth()) }
+        }
+    } else Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+        primaryPages.forEach { (page, icon) -> NavItem(page, icon, Modifier.weight(1f)) }
+    }
+}
+
+@Composable
+internal fun FileRequests() {
+    val model = ui
+    val context = LocalContext.current
+    val activity = LocalActivity.current
+    val permission = rememberLauncherForActivityResult(RequestMultiplePermissions()) {
+        model.welcome()
+        if (!model.access.any) model.catalog.report("No files shared. Choose a folder any time in Settings.")
+        model.fileAction = null
+    }
+    val tree = rememberLauncherForActivityResult(OpenDocumentTree()) { uri ->
+        if (uri != null) model.useDocument(uri, FileAction.Folder)
+        model.fileAction = null
+    }
+    val open = rememberLauncherForActivityResult(OpenDocument()) { uri ->
+        if (uri != null) model.fileAction?.let { model.readDocument(uri, it) }
+        model.fileAction = null
+    }
+    val save = rememberLauncherForActivityResult(CreateDocument("application/octet-stream")) { uri ->
+        if (uri != null) model.fileAction?.let { model.writeDocument(uri, it) }
+        model.fileAction = null
+    }
+    LaunchedEffect(model.fileAction) {
+        try {
+            when (model.fileAction) {
+                FileAction.Permissions -> {
+                    val requested = permissions()
+                    val denied = requested.filter { context.checkSelfPermission(it) != android.content.pm.PackageManager.PERMISSION_GRANTED }
+                    if ((model.access.audio && model.access.video) ||
+                        (model.options[Pref.welcomed] && !model.access.partial && denied.isNotEmpty() &&
+                        denied.none { activity?.shouldShowRequestPermissionRationale(it) == true } &&
+                        model.options[Pref.asked])) {
+                        context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, ("package:" + context.packageName).toUri()))
+                        model.fileAction = null
+                    } else {
+                        model.set(Pref.asked, true)
+                        permission.launch(requested)
+                    }
+                }
+                FileAction.Folder -> tree.launch(null)
+                FileAction.Cover -> open.launch(arrayOf("image/*"))
+                FileAction.Lyrics, FileAction.Subtitle, FileAction.Import, FileAction.Restore -> open.launch(arrayOf("*/*"))
+                FileAction.Backup -> save.launch("suna-library.json")
+                FileAction.Export -> save.launch((model.pickedMix?.name ?: "Playlist") + ".m3u8")
+                null -> Unit
+            }
+        } catch (_: android.content.ActivityNotFoundException) {
+            model.catalog.report("This device has no document picker")
+            model.fileAction = null
+        }
+    }
+}
+
+@Composable
+fun Prompt(prompt: Request) {
+    val model = ui
+    var text by remember(prompt) { mutableStateOf(prompt.value.orEmpty()) }
+    AlertDialog(onDismissRequest = { model.request = null },
+        title = { Text(prompt.title, style = type.headlineSmall) },
+        text = {
+            if (prompt.value == null) Text(prompt.hint)
+            else OutlinedTextField(text, { text = it.take(140) }, singleLine = true,
+                label = { Text(prompt.hint) }, modifier = Modifier.fillMaxWidth())
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                model.request = null
+                prompt.confirmed(text.trim())
+            }, enabled = prompt.value == null || text.isNotBlank()) { Text(prompt.button) }
+        },
+        dismissButton = { TextButton({ model.request = null }) { Text("Cancel") } })
+}

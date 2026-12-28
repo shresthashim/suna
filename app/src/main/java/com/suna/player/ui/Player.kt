@@ -1,0 +1,249 @@
+package com.suna.player.ui
+
+import android.content.Context
+import android.content.Intent
+import android.media.MediaRouter2
+import android.os.Build
+import android.provider.Settings
+import androidx.compose.animation.*
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.*
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.suna.player.R
+import com.suna.player.data.*
+import com.suna.player.design.*
+import com.suna.player.domain.formatTime
+import com.suna.player.playback.Engine
+import kotlin.math.abs
+
+private fun Modifier.transportSwipes(model: Model, expand: Boolean): Modifier {
+    if (!model.options[Pref.gestures]) return this
+    return pointerInput(model.engine, expand) {
+        var drag = Offset.Zero
+        detectDragGestures(onDragStart = { drag = Offset.Zero }, onDragEnd = {
+            val minimum = 44.dp.toPx()
+            if (abs(drag.x) > abs(drag.y) && abs(drag.x) > minimum) {
+                if (drag.x > 0) model.engine?.previous() else model.engine?.next()
+            } else if (expand && drag.y < -minimum) model.go(Page.Player)
+            else if (!expand && drag.y > minimum) model.back()
+        }) { event, delta -> drag += delta; event.consume() }
+    }
+}
+
+@Composable
+fun MiniPlayer() {
+    val model = ui
+    val engine = model.engine ?: return
+    val item = model.current ?: return
+    val art = rememberArt(item, 192)
+    val tint = if (model.options[Pref.tint]) art.tint else null
+    val background by animateColorAsState(lerp(colors.surfaceContainer, tint ?: colors.surfaceContainer, .18f),
+        tween(if (LocalMotion.current) 360 else 0), label = "cover tint")
+    Surface(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+        shape = RoundedCornerShape(16.dp), color = background, contentColor = colors.onSurface,
+        shadowElevation = Dimensions.miniElevation) {
+        Column(Modifier.transportSwipes(model, true).clickable(role = Role.Button, onClickLabel = "Open player") {
+            model.go(Page.Player)
+        }) {
+            Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Cover(item, Modifier.size(44.dp), 8.dp, art = art)
+                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                    Line(item.title, style = type.titleSmall)
+                    Line(item.credit, style = type.bodySmall, color = colors.onSurface.copy(alpha = .76f))
+                }
+                Action(if (model.state.playing || model.state.loading) R.drawable.ic_pause else R.drawable.ic_play,
+                    if (model.state.playing || model.state.loading) "Pause" else "Play", click = engine::toggle)
+                Action(R.drawable.ic_next, "Next", click = engine::next)
+            }
+            val progress by engine.clock.collectAsStateWithLifecycle()
+            LinearProgressIndicator(progress = { if (progress.duration == 0L) 0f else
+                (progress.position.toFloat() / progress.duration).coerceIn(0f, 1f) },
+                modifier = Modifier.fillMaxWidth().height(3.dp), color = colors.primary,
+                trackColor = colors.onSurface.copy(alpha = .12f), drawStopIndicator = {})
+        }
+    }
+}
+
+@Composable
+fun NowPlaying() {
+    val model = ui
+    val item = model.current ?: return
+    val engine = model.engine ?: return
+    val art = rememberArt(item, 1024)
+    val tint = if (model.options[Pref.tint] && model.options[Pref.theme] != "AMOLED") art.tint ?: colors.primary else colors.background
+    val top by animateColorAsState(lerp(colors.background, tint, if (LocalDark.current) .42f else .23f),
+        tween(if (LocalMotion.current) 360 else 0), label = "album lighting")
+    BoxWithConstraints(Modifier.fillMaxSize().background(Brush.verticalGradient(
+        0f to top, .76f to colors.background)).windowInsetsPadding(WindowInsets.safeDrawing)) {
+        val side = maxWidth >= 680.dp || (maxWidth > maxHeight && maxHeight < 520.dp)
+        val width = maxWidth
+        val height = maxHeight
+        Column(Modifier.fillMaxSize()) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).heightIn(min = 56.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Action(R.drawable.ic_down, "Minimize player", click = model::back)
+                Spacer(Modifier.weight(1f))
+                if (item.video) {
+                    Pill("Listen", model.state.listen, R.drawable.ic_headphones) { engine.listen(true) }
+                    Spacer(Modifier.width(4.dp))
+                    Pill("Watch", !model.state.listen, R.drawable.ic_video) { engine.listen(false) }
+                } else {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(5f)) {
+                        Line("Now playing", style = type.labelMedium)
+                        Line(item.album, style = type.bodySmall, color = colors.onSurface.copy(alpha = .72f))
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+                Action(R.drawable.ic_more, "Track options") { model.track(item) }
+            }
+            if (side) {
+                Row(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 24.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+                    ArtStage(item, art, Modifier.weight(1f).heightIn(max = (height - 76.dp).coerceAtLeast(128.dp)))
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { ControlDeck(item, engine) }
+                }
+            } else {
+                val maxCover = minOf(width - 48.dp, (height - 370.dp).coerceAtLeast(206.dp), 520.dp)
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    Spacer(Modifier.height(12.dp))
+                    ArtStage(item, art, Modifier.width(maxCover).height(maxCover))
+                    Spacer(Modifier.height(16.dp))
+                    ControlDeck(item, engine)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ArtStage(item: Item, art: Art, modifier: Modifier) {
+    val model = ui
+    Box(modifier.transportSwipes(model, false), contentAlignment = Alignment.Center) {
+        if (item.video && !model.state.listen) {
+            Box(Modifier.fillMaxWidth().aspectRatio(16/9f).clip(RoundedCornerShape(16.dp)).background(Color.Black)) {
+                VideoSurface(Modifier.fillMaxSize(), 0)
+                Box(Modifier.fillMaxSize().clickable(onClickLabel = "Fullscreen video") { model.go(Page.Video) })
+                Action(R.drawable.ic_expand, "Fullscreen", Modifier.align(Alignment.BottomEnd)
+                    .background(Ink.copy(alpha = .6f), CircleShape), tint = Paper) { model.go(Page.Video) }
+            }
+        } else {
+            Crossfade(item.uri, animationSpec = tween(if (LocalMotion.current) 260 else 0), label = "sleeve") { id ->
+                val cover = if (id == item.uri) item else model.library.byId[id]
+                Cover(cover, Modifier.aspectRatio(1f).fillMaxWidth(), 20.dp, 1024,
+                    art = if (id == item.uri) art else null)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ControlDeck(item: Item, engine: Engine) {
+    val model = ui
+    val state = model.state
+    val context = LocalContext.current
+    Column(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Line(item.title, style = type.headlineMedium)
+                Line(item.credit, style = type.bodyLarge, color = colors.onSurfaceVariant)
+            }
+            Action(if (item.mark.favorite) R.drawable.ic_liked else R.drawable.ic_heart,
+                if (item.mark.favorite) "Remove favorite" else "Favorite", active = item.mark.favorite,
+                size = 28.dp) { model.favorite(item) }
+        }
+        state.error?.let { Text(it, color = colors.error, style = type.bodyMedium) }
+        if (model.options[Pref.visualizer] && !model.options[Pref.powerSave]) Meter()
+        SeekBar(engine)
+        Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically) {
+            Action(R.drawable.ic_shuffle, "Shuffle", active = state.shuffle, click = engine::shuffle)
+            Action(R.drawable.ic_previous, "Previous", size = 32.dp, click = engine::previous)
+            PlayButton(state.playing, 72.dp, state.loading, click = engine::toggle)
+            Action(R.drawable.ic_next, "Next", size = 32.dp, click = engine::next)
+            Action(if (state.repeat == 1) R.drawable.ic_one else R.drawable.ic_repeat,
+                when (state.repeat) { 1 -> "Repeat one"; 2 -> "Repeat all"; else -> "Repeat off" },
+                active = state.repeat != 0, click = engine::repeat)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Action(R.drawable.ic_lyrics, "Lyrics") { model.go(Page.Lyrics) }
+            Action(R.drawable.ic_eq, "Equalizer") { model.go(Page.Sound) }
+            Action(R.drawable.ic_moon, "Sleep timer", active = state.sleepUntil != null || state.endOfTrack) {
+                model.panel = Panel.Timer
+            }
+            Action(R.drawable.ic_settings, "Advanced controls", active = state.loopA != null) {
+                model.panel = Panel.Advanced
+            }
+            Action(R.drawable.ic_queue, "Queue") { model.go(Page.Queue) }
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            TextButton({ output(context) }, Modifier.weight(1f)) {
+                Glyph(R.drawable.ic_headphones, size = 18.dp, tint = colors.onSurfaceVariant)
+                Spacer(Modifier.width(8.dp))
+                Line(state.route, style = type.labelMedium, color = colors.onSurfaceVariant)
+            }
+            TextButton({ model.panel = Panel.Speed }) {
+                Text(speedLabel(model.options[Pref.speed]), style = type.labelMedium)
+            }
+        }
+    }
+}
+
+internal fun speedLabel(percent: Int) = (percent / 100f).toString().removeSuffix(".0") + "×"
+
+fun output(context: Context) {
+    val shown = Build.VERSION.SDK_INT >= 34 && runCatching {
+        MediaRouter2.getInstance(context).showSystemOutputSwitcher()
+    }.getOrDefault(false)
+    if (!shown) {
+        val action = if (Build.VERSION.SDK_INT >= 29) Settings.Panel.ACTION_VOLUME else Settings.ACTION_SOUND_SETTINGS
+        context.startActivity(Intent(action))
+    }
+}
+
+@Composable
+fun SeekBar(engine: Engine, video: Boolean = false) {
+    val clock by engine.clock.collectAsStateWithLifecycle()
+    var thumb by remember { mutableStateOf<Float?>(null) }
+    val duration = clock.duration.coerceAtLeast(0)
+    val progress = thumb ?: if (duration == 0L) 0f else (clock.position.toFloat() / duration).coerceIn(0f, 1f)
+    val tint = if (video) Paper else colors.primary
+    val inactive = (if (video) Paper else colors.onSurface).copy(alpha = .22f)
+    val slider = remember { SliderState(progress) }
+    LaunchedEffect(progress) { slider.value = progress }
+    Slider(state = slider, onValueChange = { thumb = it },
+        modifier = Modifier.fillMaxWidth().semantics {
+            contentDescription = "Playback position"
+            stateDescription = formatTime(clock.position) + " of " + formatTime(duration)
+        }, enabled = duration > 0,
+        onValueChangeFinished = { thumb?.let { engine.seek((it * duration).toLong()) }; thumb = null },
+        thumb = { Box(Modifier.size(if (thumb != null) 20.dp else 14.dp).background(tint, CircleShape)) },
+        track = {
+            Canvas(Modifier.fillMaxWidth().height(5.dp)) {
+                val y = size.height / 2
+                drawLine(inactive, Offset(0f, y), Offset(size.width, y), size.height, StrokeCap.Round)
+                drawLine(tint, Offset(0f, y), Offset(progress * size.width, y), size.height, StrokeCap.Round)
+            }
+        })
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        val color = if (video) Paper else colors.onSurfaceVariant
+        val style = type.bodySmall.copy(fontFeatureSettings = "tnum")
+        Text(formatTime(thumb?.let { (duration * it).toLong() } ?: clock.position), style = style, color = color)
+        Text(formatTime(duration), style = style, color = color)
+    }
+}

@@ -72,7 +72,7 @@ class Engine(private val app: Suna) : Player.Listener {
     private val state get() = transport.value
     private val snapshots = Channel<Snapshot>(Channel.UNLIMITED)
     private var settings = Options()
-    private var videoVisible = false
+    private val surfaces = mutableSetOf<Any>()
     private var foreground = false
     private var initialized = false
     private var selection = 0
@@ -154,8 +154,9 @@ class Engine(private val app: Suna) : Player.Listener {
 
     private fun onRoute() {
         val outputs = audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
-        val external = outputs.firstOrNull { it.type in listOf(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
-            AudioDeviceInfo.TYPE_BLE_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+        val external = outputs.firstOrNull {
+            (android.os.Build.VERSION.SDK_INT >= 31 && it.type == AudioDeviceInfo.TYPE_BLE_HEADSET) ||
+            it.type in listOf(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
             AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_USB_DEVICE) }
         routeHeadset = external != null
         transport.value = state.copy(route = external?.productName?.toString()?.ifBlank { "Headphones" } ?: "Device")
@@ -175,14 +176,14 @@ class Engine(private val app: Suna) : Player.Listener {
     fun visible(value: Boolean) {
         foreground = value
         if (!value) {
-            videoVisible = false
             checkpoint()
         }
         applySettings()
     }
 
-    fun videoSurface(value: Boolean) {
-        videoVisible = value
+    fun videoSurface(value: Boolean, owner: Any = this) {
+        // Animated destinations can overlap. Releasing the old preview must leave the next one active.
+        if (value) surfaces.add(owner) else surfaces.remove(owner)
         updateVideo()
     }
 
@@ -193,7 +194,7 @@ class Engine(private val app: Suna) : Player.Listener {
     }
 
     private fun updateVideo() {
-        val disabled = state.listen || !videoVisible
+        val disabled = state.listen || !foreground || surfaces.isEmpty()
         val params = player.trackSelectionParameters.buildUpon()
             .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, disabled)
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, disabled || !settings[Pref.subtitles])

@@ -22,9 +22,13 @@ import java.nio.ByteOrder
 @RunWith(AndroidJUnit4::class)
 class IndexTest {
     @Test fun permissionsMatchAndroidVersions() {
-        assertArrayEquals(arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE), permissions(32))
-        assertEquals(2, permissions(33).size)
-        assertEquals(Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED, permissions(34).last())
+        val expected = when {
+            Build.VERSION.SDK_INT >= 34 -> listOf(Manifest.permission.READ_MEDIA_AUDIO,
+                Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
+            Build.VERSION.SDK_INT >= 33 -> listOf(Manifest.permission.READ_MEDIA_AUDIO, Manifest.permission.READ_MEDIA_VIDEO)
+            else -> listOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+        }
+        assertEquals(expected, permissions().toList())
         assertFalse(permissions().contains(Manifest.permission.INTERNET))
     }
 
