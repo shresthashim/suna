@@ -2,10 +2,13 @@ package com.suna.player
 
 import android.Manifest
 import android.content.ContentValues
+import android.graphics.Bitmap
+import android.graphics.Color
 import android.os.Build
 import android.provider.MediaStore
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.suna.player.data.*
@@ -27,6 +30,32 @@ class NavigationTest {
         } catch (failure: ComposeTimeoutException) {
             screen.onRoot().printToLog("SunaScreen")
             throw failure
+        }
+    }
+
+    // AndroidView and SurfaceView pixels aren't part of a Compose semantics screenshot.
+    // Sample the red mountains of our fixture away from transport icons and subtitles.
+    private fun expectVideoFrame() {
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val start = android.os.SystemClock.elapsedRealtime()
+        screen.waitUntil(4_000) {
+            if (android.os.SystemClock.elapsedRealtime() - start < 420) return@waitUntil false
+            val frame = screen.onAllNodesWithTag("video-frame", useUnmergedTree = true)
+                .fetchSemanticsNodes().singleOrNull()?.boundsInWindow ?: return@waitUntil false
+            if (frame.width < 1 || frame.height < 1) return@waitUntil false
+            val raw = automation.takeScreenshot() ?: return@waitUntil false
+            val pixels = if (raw.config == Bitmap.Config.HARDWARE)
+                raw.copy(Bitmap.Config.ARGB_8888, false).also { raw.recycle() } else raw
+            try {
+                (14..86 step 4).count { fraction ->
+                    val x = (frame.left + frame.width * fraction / 100).toInt().coerceIn(0, pixels.width - 1)
+                    val y = frame.center.y.toInt().coerceIn(0, pixels.height - 1)
+                    val c = pixels.getPixel(x, y)
+                    Color.red(c) > Color.green(c) + 18 && Color.red(c) > Color.blue(c) + 10
+                } >= 5
+            } finally {
+                pixels.recycle()
+            }
         }
     }
 
@@ -59,8 +88,21 @@ class NavigationTest {
             waitFor(hasText(name))
             screen.onNodeWithText(name).performClick()
             waitFor(hasContentDescription("Fullscreen"))
+            expectVideoFrame()
+            screen.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+            screen.waitUntil(3_000) { !screen.activityRule.scenario.state.isAtLeast(Lifecycle.State.STARTED) }
+            screen.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+            waitFor(hasContentDescription("Fullscreen"))
+            expectVideoFrame()
             screen.onNodeWithContentDescription("Fullscreen").performClick()
             waitFor(hasContentDescription("Listen only"))
+            expectVideoFrame()
+            screen.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            waitFor(hasContentDescription("Fullscreen"))
+            expectVideoFrame()
+            screen.onNodeWithContentDescription("Fullscreen").performClick()
+            waitFor(hasContentDescription("Listen only"))
+            expectVideoFrame()
             screen.onNodeWithContentDescription("Listen only").performClick()
             waitFor(hasContentDescription("Minimize player"))
             screen.onNodeWithContentDescription("Minimize player").performClick()

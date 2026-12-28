@@ -149,7 +149,10 @@ private fun MainContent() {
                         val shrinking = initialState.page == Page.Player
                         val enter = if (expanding) slideInVertically(tween(duration)) { it/5 } else EnterTransition.None
                         val exit = if (shrinking) slideOutVertically(tween(duration)) { it/5 } else ExitTransition.None
-                        (fadeIn(tween(duration)) + enter) togetherWith (fadeOut(tween(duration/2)) + exit)
+                        // SurfaceView is composited separately. Avoid applying destination alpha to it.
+                        if (targetState.page == Page.Video || initialState.page == Page.Video)
+                            EnterTransition.None togetherWith ExitTransition.None
+                        else (fadeIn(tween(duration)) + enter) togetherWith (fadeOut(tween(duration/2)) + exit)
                     }, label = "destination") { target ->
                         val key = target.page.name + "/" + target.title + "/" + target.key
                         holder.SaveableStateProvider(key) {

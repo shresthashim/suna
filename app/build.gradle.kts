@@ -49,6 +49,7 @@ dependencies {
     implementation(libs.media.player)
     implementation(libs.media.session)
     implementation(libs.media.ui)
+    implementation(libs.media.compose)
     implementation(libs.room.runtime)
     ksp(libs.room.compiler)
     implementation(libs.datastore)

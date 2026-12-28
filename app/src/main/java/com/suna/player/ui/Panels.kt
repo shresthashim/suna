@@ -8,6 +8,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.C
@@ -237,22 +238,45 @@ private fun TrackPanel() {
     val engine = model.engine ?: return
     val revision = model.state.trackRevision
     val groups = remember(revision) { engine.player.currentTracks.groups }
+    val locale = LocalLocale.current.platformLocale
     for (type in listOf(C.TRACK_TYPE_AUDIO, C.TRACK_TYPE_TEXT)) {
         val audio = type == C.TRACK_TYPE_AUDIO
         Section(if (audio) "Audio tracks" else "Subtitles")
         if (!audio) SwitchLine("Show subtitles", model.options[Pref.subtitles]) { model.set(Pref.subtitles, it) }
-        groups.filter { it.type == type }.forEachIndexed { g, group ->
+        var track = 0
+        groups.filter { it.type == type }.forEach { group ->
             for (i in 0 until group.length) {
                 if (!group.isTrackSupported(i)) continue
                 val format = group.getTrackFormat(i)
-                val label = listOfNotNull(format.label, format.language, format.sampleMimeType).joinToString(" · ")
-                RowAction(label.ifBlank { "Track " + (g + i + 1) }, if (group.isTrackSelected(i)) R.drawable.ic_tick else null) {
+                track++
+                val language = format.language?.takeUnless { it == "und" }?.let {
+                    java.util.Locale.forLanguageTag(it).getDisplayName(locale).takeIf(String::isNotBlank)
+                }
+                val label = format.label?.takeIf(String::isNotBlank) ?: language ?:
+                    (if (audio) "Audio " else "Subtitles ") + track
+                val encoding = if (audio) when (format.sampleMimeType) {
+                    "audio/mp4a-latm" -> "AAC"
+                    "audio/mpeg" -> "MP3"
+                    "audio/raw" -> "PCM"
+                    else -> format.sampleMimeType?.substringAfter('/')?.uppercase(java.util.Locale.ROOT)
+                } else null
+                val channels = if (audio) when (format.channelCount) {
+                    1 -> "Mono"
+                    2 -> "Stereo"
+                    in 3..32 -> format.channelCount.toString() + " channels"
+                    else -> null
+                } else null
+                val detail = listOfNotNull(language?.takeUnless { it == label }, encoding, channels)
+                    .joinToString(" · ").takeIf(String::isNotBlank)
+                RowAction(label, if (group.isTrackSelected(i)) R.drawable.ic_tick else null, detail) {
                     if (!audio) model.set(Pref.subtitles, true)
                     engine.selectTrack(type, group, i)
                     model.panel = null
                 }
             }
         }
+        if (track == 0) Small(if (audio) "No supported audio tracks" else "No embedded subtitles",
+            Modifier.padding(horizontal = edge, vertical = 8.dp))
     }
     RowAction("Choose subtitle file", R.drawable.ic_folder, "SRT, VTT, ASS or SSA") {
         model.panel = null
