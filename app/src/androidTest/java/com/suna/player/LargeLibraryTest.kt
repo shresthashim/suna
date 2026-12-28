@@ -27,7 +27,7 @@ class LargeLibraryTest {
         return block().also { timings[label] = (SystemClock.elapsedRealtimeNanos() - start) / 1_000_000L }
     }
 
-    @Test fun indexesSearchesAndReconcilesTenThousandRows() = runBlocking {
+    @Test fun indexesSearchesAndReconcilesTenThousandRows() = runBlocking<Unit> {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val db = Room.inMemoryDatabaseBuilder(context, SunaDatabase::class.java).build()
         try {
