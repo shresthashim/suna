@@ -23,3 +23,9 @@ The folder-only path was also tested with a persisted grant to Music and no broa
 ## Gallery review
 
 Inspected the live welcome, empty and populated library, home, grid and list, artist, album, playlist, search, mixed queue, player, lyric viewer, video, equalizer, statistics and settings screens. Compared dark and light modes. Saving the queue created an eleven-item playlist. Choosing a line in Amber Light.lrc moved the active lyric. Importing Trail.m3u8 resolved all three items in order including the video. Reviewed the [gallery](GALLERY.md) and checked its relative links. Single-item labels in albums and statistics need a grammar correction.
+
+## Android launcher
+
+18 JVM and 8 Android 15 tests passed. The launcher tests check the three registered intents, non-polling provider metadata and actual RemoteViews inflation. The playback test uses immutable widget pending intents to play and pause with the activity in the background.
+
+On the emulator launcher, tapping Add player widget and confirming left playback paused. Tested play, next, pause, app process death and a widget-initiated cold resume. A completed video initially resumed at the end. After correction, repeating process death and tapping Play gave PLAYING at 0 ms and visible video at five seconds. Switching rapidly into fullscreen can still show black video during uninterrupted audio. This is tracked for a dedicated rendering test.

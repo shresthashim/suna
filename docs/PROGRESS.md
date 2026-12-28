@@ -42,3 +42,8 @@
 
 - Captured fifteen screens from the Android app with original synthetic recordings, including the same MP4 one second apart in Watch and Listen.
 - Wrote the setup guide, reproduced the sample playlist import and validated all local documentation targets. Found single-item label errors during the screenshot review.
+
+## 2026-12-28 · Launcher controls
+
+- Added generic launcher shortcuts and a resizable, non-polling widget with compact and tall layouts. Corrected completed-track restoration.
+- 18 JVM tests and eight Android tests passed. A rapid switch from preview to fullscreen reproduced a black picture after widget-initiated playback. The next review will verify decoded pixels through the transition.

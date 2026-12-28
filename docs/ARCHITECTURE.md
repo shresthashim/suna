@@ -17,3 +17,7 @@ The engine disables video and subtitle tracks whenever a surface is unavailable 
 ## Audio
 
 The custom AudioSink stage accepts mono or stereo PCM16. Inert processing copies samples unchanged. A level meter can observe decoded samples without a system recording permission. Peaking filters have independent channel history, gain and stereo controls ramp, and a soft knee bounds boosted output. Track-level ReplayGain takes precedence over album gain. Without tags the level follower only attenuates. Unsupported PCM layouts bypass processing. Output quality and decoder selection depend on the device and route.
+
+## Launcher integration
+
+The three shortcuts are generic actions. The widget's non-exported receiver only accepts explicit, immutable pending intents created by Suna. The widget updates as the session changes, with periodic updates disabled. Host processes get a small cover copy for an active queue, never a URI grant. A user gesture can bind and wait for a cold restore. Placing or resizing the widget does not start a session. The launcher can keep showing its most recent view until Android requests a refresh.
