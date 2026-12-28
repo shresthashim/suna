@@ -8,8 +8,8 @@
 | P0 | Single playback service, queue, audio-only video and resume | Implemented and core path tested |
 | P0 | Onboarding, home, library, search, playlists, video, player, settings | Implemented, UI navigation tested |
 | P1 | Original brand, design system and adaptable layouts | Implemented, phone review started |
-| P1 | Sound shaping, sleep, loops, bookmarks, lyrics and output | Implemented, wider verification pending |
+| P1 | Sound shaping, sleep, loops, bookmarks, lyrics and output | Implemented, transition tests passed, hardware checks pending |
 | P1 | Recommendations, local backup, shortcuts and widgets | Implemented, shortcut and widget tests passed |
-| P0 | Device tests, three refinement reviews, accessibility and performance | Planned |
-| P0 | Build verification, screenshots and handoff | Planned |
+| P0 | Device tests, three refinement reviews, accessibility and performance | In progress |
+| P0 | Build verification, screenshots and handoff | In progress |
 | Release | Trademark, signing and physical device matrix | Open |

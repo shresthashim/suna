@@ -52,3 +52,8 @@
 
 - Replaced the embedded PlayerView with a Media3 Compose surface. Enable video only when a real output has dimensions. Added an Android display check to the navigation test.
 - Tested background return, paused handoff, English subtitle selection and portrait and landscape caption placement. Two full connected test runs passed in succession after removing stale test surface ownership.
+
+## 2026-12-28 · Sound and transitions
+
+- Implemented optional song crossfade in one audio sink and allowed high-resolution float output when available. Added a capability check for Android spatial audio and a legacy headphone effect for API 26–31.
+- Passed 21 JVM and 10 Android tests. Measured one second of overlap on both WAV and MP3 inputs. The emulator reports no spatial audio support. Started the first release build.

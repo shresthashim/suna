@@ -20,7 +20,7 @@ The first two images are consecutive captures of **Sajha (Live Session)** in the
 
 - **Bring your own collection.** Allow Android media access or choose a folder. Search by artist, album, genre, playlist, folder or filename. Mix audio and video in the same queue.
 - **Find the moment again.** Tap a timed lyric, bookmark a long recording, repeat a passage between A and B, or fall asleep at the end of a track.
-- **Shape the sound.** Save an EQ preset, adjust preamp, balance, stereo width, pitch and speed, or leave the audio controls flat. Decoder and output capabilities depend on the device.
+- **Shape the sound.** Save an EQ preset, overlap compatible songs by up to four seconds, adjust preamp, balance, stereo width, pitch and speed, or leave the audio controls flat. Decoder and output capabilities depend on the device.
 - **Make it yours.** Pick dark, AMOLED, light or adaptive appearance. Set an accent or borrow color from a cover. Choose which sections appear on Home.
 
 [![Landscape player showing a local music video with transport and subtitle controls](docs/screenshots/fullscreen.webp)](docs/GALLERY.md)

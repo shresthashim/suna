@@ -25,3 +25,13 @@ The three shortcuts are generic actions. The widget's non-exported receiver only
 ## Video presentation
 
 The clipped and scrolling preview uses a Media3 Compose PlayerSurface with a TextureView. Fullscreen and PiP use a SurfaceView for direct composition. Track selection requires an active foreground owner and a nonzero Android surface size. A departing owner releases its output, and only the last owner can clear the player surface. The fullscreen transition avoids animating the surface's alpha. A separate SubtitleView follows the player's cues and system caption style, with space for the transport controls.
+
+## Song transitions
+
+Crossfade is off initially. A single Media3 AudioSink receives a configuration for the next song before draining a compatible gapless stream. The custom processor retains at most the requested one to four seconds plus a quarter-second tolerance from the outgoing PCM. When the queued identity, sample rate and channel layout match the next configuration, the processor combines that tail with the opening frames of the next song. Complementary smoothstep weights sum to one. No second player, audio focus request or background decoder is involved.
+
+A missing or incompatible successor drains the tail normally. A seek discards obsolete audio. An overlap requires known song lengths, mono or stereo PCM16 at 8–48 kHz, normal speed and pitch, different media identities and sufficient duration. Short clips, videos, single-track repeat, loops, timers, battery saver and volume fades exclude the effect. Media3 may use float output for eligible high-resolution input, bypassing the PCM16 processor. Android and the output route determine the final precision.
+
+## Spatial output
+
+On Android 12L and later, Suna opts into Android's spatial audio behavior only when the listener enables it. The operating system determines support for a recording and output route. Android 8 through 12 can expose a legacy headphone virtualizer on the player's audio session. Querying and applying effects happens off the main thread. Changes to the route, enabled state or session release the previous effect.
