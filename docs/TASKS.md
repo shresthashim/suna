@@ -1,0 +1,15 @@
+# Implementation ledger
+
+| Priority | Deliverable | State |
+| --- | --- | --- |
+| P0 | Inspect workspace, SDK, naming and library choices | Initial review complete |
+| P0 | Native Android project, Gradle wrapper and toolchain | In progress |
+| P0 | MediaStore, folder grants, indexing and durable library | Planned |
+| P0 | Single playback service, queue, audio-only video and resume | Planned |
+| P0 | Onboarding, home, library, search, playlists, video, player, settings | Planned |
+| P1 | Original brand, design system and adaptable layouts | In progress |
+| P1 | Sound shaping, sleep, loops, bookmarks, lyrics and output | Planned |
+| P1 | Recommendations, local backup, shortcuts and widgets | Planned |
+| P0 | Device tests, three refinement reviews, accessibility and performance | Planned |
+| P0 | Build verification, screenshots and handoff | Planned |
+| Release | Trademark, signing and physical device matrix | Open |
