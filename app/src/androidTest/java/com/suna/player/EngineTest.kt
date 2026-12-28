@@ -52,6 +52,7 @@ class EngineTest {
             ActivityScenario.launch(ComponentActivity::class.java).use { activity ->
                 runBlocking {
                     val link = withContext(Dispatchers.Main) { SessionLink(app) }
+                    val owner = Any()
                     try {
                         val engine = withTimeout(10000) { app.engine.filterNotNull().first() }
                         val player = engine.player
@@ -59,7 +60,7 @@ class EngineTest {
                         val controller = link.future.get()
                         withContext(Dispatchers.Main) {
                             engine.visible(true)
-                            engine.videoSurface(true)
+                            engine.videoSurface(true, owner)
                             engine.play(listOf(item, item), 0, listen = true, start = 0)
                         }
                         until { player.isPlaying && player.currentPosition > 350 }
@@ -72,6 +73,7 @@ class EngineTest {
                         val before = withContext(Dispatchers.Main) {
                             assertTrue(player.currentPosition >= 300)
                             engine.listen(true)
+                            engine.videoSurface(false, owner)
                             engine.visible(false)
                             player.currentPosition
                         }
@@ -93,7 +95,14 @@ class EngineTest {
                         until { !player.isPlaying }
                         withContext(Dispatchers.Main) { player.clearMediaItems() }
                     } finally {
-                        withContext(Dispatchers.Main) { app.engine.value?.player?.pause(); link.close() }
+                        withContext(Dispatchers.Main) {
+                            app.engine.value?.run {
+                                player.pause()
+                                videoSurface(false, owner, dispose = true)
+                                visible(false)
+                            }
+                            link.close()
+                        }
                     }
                 }
             }

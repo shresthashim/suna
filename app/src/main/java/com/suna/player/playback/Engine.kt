@@ -186,7 +186,7 @@ class Engine(private val app: Suna) : Player.Listener {
         applySettings()
     }
 
-    fun videoSurface(value: Boolean, owner: Any = this, dispose: Boolean = false) {
+    fun videoSurface(value: Boolean, owner: Any, dispose: Boolean = false) {
         // Animated destinations can overlap. Releasing the old preview must leave the next one active.
         if (value) surfaces.add(owner) else surfaces.remove(owner)
         if (dispose && surfaces.isEmpty()) player.clearVideoSurface()
