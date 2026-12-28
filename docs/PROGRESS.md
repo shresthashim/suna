@@ -18,3 +18,9 @@
 - Regenerated the wrapper with Gradle 9.6.0. Compose UI required minor SDK 37.1, so installed that platform and confirmed AAR compatibility.
 - Added the versioned Room schema, DataStore settings, per-volume generation reconciliation, persisted document-tree traversal, local matching and filtering.
 - Corrected a second deletion in test cleanup. Passed nine JVM and four Android 15 emulator tests. The core debug APK compiles. It is an intermediate library build without a launcher activity yet.
+
+## 2026-12-28 · Service and audio
+
+- Added a MediaSessionService, controller binding, track mode management, timed pause, queue persistence, optional nine-band DSP and a fixture generator.
+- An instrumented AAC decode exposed a shared zero-length Media3 buffer. Fixed the processor to return early on empty input. Two subsequent connected runs passed.
+- Latest checkpoint has 13 passing JVM tests and 5 connected tests. The emulator used a real synthetic MP4. The UI binding is next.
