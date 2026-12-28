@@ -53,7 +53,7 @@ internal fun collection(items: List<Item>, name: String, key: String = ""): List
 }
 
 @Composable
-fun Home() {
+fun Home(twoColumns: Boolean) {
     val model = ui
     val items = model.library.items
     val stored by model.dao.positionsRemembered()
@@ -63,6 +63,8 @@ fun Home() {
             homeSections.dropLast(2).filterNot(available::contains).associateWith { collection(items, it).take(10) }
         }
     }
+    val splitFeature = twoColumns && "Recently added" !in available
+    val shelves = sections.entries.filter { it.value.isNotEmpty() && (!splitFeature || it.key != "Recently added") }
     val current = model.current
     val feature = current ?: sections["Recently played"]?.firstOrNull() ?: items.firstOrNull()
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
@@ -87,21 +89,32 @@ fun Home() {
             }
         } else {
             if (feature != null) item("feature") {
-                Featured(feature, stored[feature.uri] ?: 0L, current != null, items)
+                if (splitFeature) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f)) {
+                            Featured(feature, stored[feature.uri] ?: 0L, current != null, items, paired = true)
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Added(items, 3)
+                        }
+                    }
+                } else Featured(feature, stored[feature.uri] ?: 0L, current != null, items)
                 Spacer(Modifier.height(12.dp))
             }
-            for ((name, rows) in sections) {
-                if (rows.isEmpty()) continue
-                item("section$name") {
-                    Section(name) { model.go(Page.Collection, name) }
-                    if (name == "Recently added") {
-                        rows.take(4).forEachIndexed { index, item -> TrackRow(item) { model.play(items, index) } }
-                    } else {
-                        LazyRow(contentPadding = PaddingValues(horizontal = edge),
-                            horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                            itemsIndexed(rows, key = { _, item -> item.uri }) { i, item ->
-                                Tile(item, Modifier.width(if (item.video) 204.dp else 146.dp), wide = item.video,
-                                    onLong = { model.track(item) }) { model.play(rows, i) }
+            for (pair in shelves.chunked(if (twoColumns) 2 else 1)) {
+                item("shelf" + pair.first().key) {
+                    Row(Modifier.fillMaxWidth()) {
+                        for ((name, rows) in pair) Column(Modifier.weight(1f)) {
+                            if (name == "Recently added") Added(items, 4)
+                            else {
+                                Section(name) { model.go(Page.Collection, name) }
+                                LazyRow(contentPadding = PaddingValues(horizontal = edge),
+                                    horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                                    itemsIndexed(rows, key = { _, item -> item.uri }) { i, item ->
+                                        Tile(item, Modifier.width(if (item.video) 204.dp else 146.dp), wide = item.video,
+                                            onLong = { model.track(item) }) { model.play(rows, i) }
+                                    }
+                                }
                             }
                         }
                     }
@@ -129,6 +142,13 @@ fun Home() {
 }
 
 @Composable
+private fun Added(items: List<Item>, limit: Int) {
+    val model = ui
+    Section("Recently added") { model.go(Page.Collection, "Recently added") }
+    items.take(limit).forEachIndexed { index, item -> TrackRow(item) { model.play(items, index) } }
+}
+
+@Composable
 private fun LibraryDao.positionsRemembered(): State<Map<String, Long>> {
     val source = remember(this) { positions() }
     val rows by source.collectAsStateWithLifecycle(emptyList())
@@ -136,7 +156,7 @@ private fun LibraryDao.positionsRemembered(): State<Map<String, Long>> {
 }
 
 @Composable
-private fun Featured(item: Item, position: Long, active: Boolean, items: List<Item>) {
+private fun Featured(item: Item, position: Long, active: Boolean, items: List<Item>, paired: Boolean = false) {
     val model = ui
     val art = rememberArt(item, 640)
     val tint = art.tint ?: Ember
@@ -153,7 +173,7 @@ private fun Featured(item: Item, position: Long, active: Boolean, items: List<It
         })) {
         val narrow = maxWidth < 340.dp
         val width = minOf(maxWidth * .44f, 208.dp)
-        val height = maxOf(196.dp, width + 40.dp)
+        val height = maxOf(if (paired) 244.dp else 196.dp, width + 40.dp)
         val strength = if (tint.luminance() > .42f) .31f else .5f
         Box(Modifier.matchParentSize().background(Brush.linearGradient(listOf(
             tint.copy(alpha = .18f), tint.copy(alpha = strength)))))

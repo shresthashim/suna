@@ -148,6 +148,7 @@ private fun MainContent() {
     val holder = rememberSaveableStateHolder()
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val rail = maxWidth >= 700.dp
+        val twoColumns = maxWidth >= (if (largeText) 1100.dp else 880.dp)
         val player = route.page == Page.Player
         val nav = !full && route.page in primaryPages.keys + Page.Collection
         val showMini = nav && model.current != null && model.chosen.isEmpty()
@@ -169,8 +170,8 @@ private fun MainContent() {
                         val key = target.page.name + "/" + target.title + "/" + target.key
                         holder.SaveableStateProvider(key) {
                             when (target.page) {
-                                Page.Home -> Home()
-                                Page.Library, Page.Collection, Page.Search, Page.Playlists -> Browser(target)
+                                Page.Home -> Home(twoColumns)
+                                Page.Library, Page.Collection, Page.Search, Page.Playlists -> Browser(target, twoColumns)
                                 Page.Player -> NowPlaying()
                                 Page.Video -> VideoPlayer()
                                 Page.Queue -> QueueScreen()

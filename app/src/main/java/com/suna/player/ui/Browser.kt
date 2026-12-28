@@ -50,7 +50,7 @@ private fun ordered(rows: List<Item>, sort: String) = when (sort) {
 }
 
 @Composable
-fun Browser(route: Route) {
+fun Browser(route: Route, twoColumns: Boolean) {
     val model = ui
     val search = route.page == Page.Search
     val detail = route.page == Page.Collection
@@ -104,7 +104,11 @@ fun Browser(route: Route) {
     }
     val selecting = model.chosen.isNotEmpty()
     val showRecent = search && text.isBlank() && cat == "All"
-    val columns = if (grid) GridCells.Adaptive(144.dp) else GridCells.Fixed(1)
+    val columns = when {
+        grid -> GridCells.Adaptive(if (largeText) 186.dp else 144.dp)
+        twoColumns -> GridCells.Fixed(2)
+        else -> GridCells.Fixed(1)
+    }
     val state = rememberLazyGridState()
     LaunchedEffect(cat, text, sort) { if (state.firstVisibleItemIndex > 0) state.scrollToItem(0) }
     Column(Modifier.fillMaxSize()) {
