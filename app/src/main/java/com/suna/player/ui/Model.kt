@@ -127,7 +127,11 @@ class Model(application: Application, savedState: SavedStateHandle) : AndroidVie
     fun go(page: Page, title: String = "", key: String = "") {
         panel = null
         val to = Route(page, title, key)
-        if (route != to) stack.add(to)
+        // Returning through the mini player closes tools opened over the same player.
+        val player = if (page == Page.Player) stack.indexOfLast { it.page == Page.Player } else -1
+        if (player >= 0) {
+            while (stack.lastIndex > player) stack.removeAt(stack.lastIndex)
+        } else if (route != to) stack.add(to)
     }
 
     fun back() {

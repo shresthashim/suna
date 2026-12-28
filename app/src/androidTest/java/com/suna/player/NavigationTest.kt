@@ -112,6 +112,12 @@ class NavigationTest {
             screen.onNodeWithContentDescription("Listen only").performClick()
             waitFor(hasContentDescription("Minimize player"))
             checkReturnToWatch(app)
+            screen.onNodeWithContentDescription("Equalizer").performClick()
+            waitFor(hasText("Audio processing"))
+            screen.onNode(hasText(name) and hasClickAction()).performClick()
+            waitFor(hasContentDescription("Minimize player"))
+            // The mini player should return to the original player, without another
+            // equalizer page sitting between the player and search.
             screen.onNodeWithContentDescription("Minimize player").performClick()
             waitFor(hasText("Playlists") and hasClickAction())
             screen.onAllNodes(hasText("Playlists") and hasClickAction()).onLast().performClick()
