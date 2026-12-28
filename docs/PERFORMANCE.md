@@ -1,0 +1,59 @@
+# Measuring Suna
+
+## Reproduce a profile
+
+Use a dedicated Android 13 or later test device. The `:benchmark` module installs `com.suna.player.benchmark` and `com.suna.measure`. The target has a separate application ID, uses the SDK's local debug signing configuration and is non-debuggable. It is profileable from the shell. Neither setting changes the normal release manifest.
+
+```sh
+./gradlew :benchmark:connectedProfileAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.class=com.suna.measure.GenerateProfiles
+python3 tools/import_profiles.py
+./gradlew :benchmark:connectedBenchmarkAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.class=com.suna.measure.MeasureSuna
+```
+
+The unminified capture variant keeps class names intact. The first journey records startup and access to Home. The second selects a local recording, pauses it, opens the queue, uses system Back, scrolls and searches. The importer merges ART flags by descriptor, limits additions to Suna classes and writes startup and baseline rules into `app/src/main/baselineProfiles`. Libraries can contribute their own rules separately. R8 rewrites the profiles for the minified target. Regenerate them after changing the main journeys.
+
+The fixture inserts 48 silent twelve-second WAVs, grants read access to audio for the benchmark install and removes the URIs it created at teardown. Use a clean test library to keep results comparable. A host interruption can prevent teardown. Check the owner package and identifier before removing any residual test items.
+
+## What the numbers mean
+
+- `StartupTimingMetric` measures time to initial and fully drawn frames. `ReportDrawnWhen` waits for settings and a usable snapshot of the local database or the welcome screen. Background reconciliation can still discover new media after that point.
+- `CompilationMode.Partial()` requires the packaged profile. The cold control uses `CompilationMode.None()`. Warm launch keeps the process and recreates the activity. Each test records five measured iterations.
+- `FrameTimingMetric` measures repeated up and down library swipes. Check both CPU frame duration and how far frames miss their deadlines. Averages can hide slow outliers.
+- `LargeLibraryTest` writes 10,000 synthetic rows into in-memory Room, reads and filters them, searches with and without a typo, shuffles, saves the queue and reconciles 2,101 removals. `CollectionScaleTest` is a separate JVM test using 50,000 records before exclusions. Neither measures disk throughput for scanning 50,000 media files.
+
+Find generated logs and Perfetto traces under `benchmark/build/outputs/connected_android_test_additional_output`. Only share traces from synthetic libraries. Inspect versioned APK profiles and packaged permission boundaries with [the build verifier](../tools/verify_artifacts.py).
+
+## Initial capture · 28 December 2026
+
+Android 15 AOSP x86_64 ran both journeys. Launch stabilized at the fifteenth iteration. The playback recording reached the 15-iteration cap with two matching final iterations, short of the three consecutive matches for strict convergence. The AndroidX collector emitted a valid profile. Initial attempts caught a tap during a fling, a tap on moving controls and a host emulator shutdown. The finished run waited for the actual row, checked play and pause state, used Back and completed all iterations. The temporary fixture count returned to zero.
+
+The importer produced 1,155 startup rules and 1,622 combined rules for Suna classes. The release inventory and dependency-contributed profiles are separate. The two journeys can also be run individually with `#launch` and `#listen` instrumentation method filters. If using AndroidJUnitRunner directly, copy the two untimestamped `*-prof.txt` outputs from `/sdcard/Android/media/com.suna.measure/` into a directory and pass that directory to `tools/import_profiles.py`.
+
+## Library workload before search changes
+
+One debug run on Android 15 x86_64 loaded 10,000 synthetic records in memory. One JVM run measured 50,000 candidate records, including 1,000 excluded by folder. Times are milliseconds. The inputs and runtimes differ so compare subsequent runs within the same row.
+
+| Workload | Build library | First search | Repeated search | Typo |
+| --- | ---: | ---: | ---: | ---: |
+| Android · 10,000 | 102 | 511 | 11 | 259 |
+| Desktop JVM · 50,000 | 214 | 396 | 22 | 146 |
+
+On Android, writing the 10,000 Room records took 362 ms, reading them took 100 ms, smart shuffle took 40 ms, saving the 10,000-entry queue took 61 ms and bulk removal took 8 ms. The JVM also ran a Nepali query in 24 ms and a two-term search in 40 ms. These observations motivated removing per-word temporary strings and preserving normalized search text across unrelated updates.
+
+## Minified emulator measurement · 28 December 2026
+
+The [raw timing samples](measurements/api35-initial.json) retain AndroidX metrics and iteration counts without host paths or traces. AndroidJUnitRunner completed all four Macrobenchmark cases on the Android 15 AOSP x86_64 emulator, 900 × 1950, 360 dpi, SwiftShader, default animation scales and a synthetic library. The fixture granted audio only, with 48 WAVs and nine existing songs. The app variant was minified and non-debuggable. R8 metadata marked the first DEX for startup. The first attempt had merged baseline rules but no startup rules, which required moving both files under `src/main/baselineProfiles`.
+
+| Start mode | First frame, median | Fully drawn, median | Fully drawn, min–max |
+| --- | ---: | ---: | ---: |
+| Cold without compilation | 292.6 ms | 1,406.4 ms | 1,330.4–1,468.4 ms |
+| Cold with profile | 258.9 ms | 1,329.6 ms | 1,276.8–1,366.0 ms |
+| Warm with profile | 88.0 ms | 88.0 ms | 71.8–95.7 ms |
+
+The five pairs of library swipes recorded 387 frames. CPU frame duration measured 6.5 ms at the median, 9.5 ms at P95 and 11.1 ms at P99. P99 frame overrun was −3.2 ms. Negative overrun means the frame finished before its deadline. This sample cannot establish sustained frame rates, battery impact or real device performance.
+
+In the median profiled cold-start trace, Perfetto showed four main-thread `postAndWait` calls totaling 878.8 ms during the first 1.35 seconds of the process. Twelve render-thread `shader_compile` slices took 736.0 ms during the same interval. These durations overlap. Cold-start testing clears shader caches. Retest on a real GPU before attributing this delay to the library or changing the artwork.
+
+The development run used `-e androidx.benchmark.suppressErrors EMULATOR` on the instrumentation command line to permit diagnostic measurement on a virtual device. AndroidX marked these results with an emulator warning. The project does not set that option by default. Run on an unplugged, cool, representative phone without the override before making performance claims. Also test a lower-memory device with real large covers, high-resolution files and a full mixed collection.

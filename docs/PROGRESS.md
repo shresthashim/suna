@@ -57,3 +57,9 @@
 
 - Implemented optional song crossfade in one audio sink and allowed high-resolution float output when available. Added a capability check for Android spatial audio and a legacy headphone effect for API 26–31.
 - Passed 21 JVM and 10 Android tests. Measured one second of overlap on both WAV and MP3 inputs. The emulator reports no spatial audio support. Started the first release build.
+
+## 2026-12-28 · Packaging and performance tools
+
+- Produced an early unsigned APK and App Bundle. Checked release lint, permissions, exported components and 16 KB alignment. The debug manifest had an unnecessary exported test activity. Replaced it with a private host.
+- Added AndroidX Macrobenchmark, isolated the profiling application ID and generated startup and library journeys on Android 15. An interrupted run was discarded and its 48 owned fixture rows were removed. Captured profiles through repeated launch, playback, queue and search paths.
+- Validated 22 JVM and 11 Android tests, including 10k and 50k library workloads. Added a release dependency inventory and the Protocol Buffers license to Settings.

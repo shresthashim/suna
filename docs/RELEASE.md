@@ -16,3 +16,25 @@
 - [ ] Check data safety answers against the merged release manifest and all dependencies.
 - [ ] Test signed builds on real hardware, including audio focus changes, Bluetooth and removable storage.
 - [ ] Use a maintainer-controlled signing key and verify install, update and restoration. Keep secrets outside the repository.
+
+## Build and inspect locally
+
+Use the SDK and JDK from [the setup guide](../README.md#build-and-install). Add the Android command-line tools, platform tools and Build Tools 36.0.0 directories to `PATH`, plus Python 3 and GNU readelf. Obtain [Google bundletool 1.18.3](https://github.com/google/bundletool/releases/tag/1.18.3), verify its published digest and set `BUNDLETOOL` to the path of its all-in-one JAR.
+
+```sh
+./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
+./gradlew :app:connectedDebugAndroidTest
+./gradlew :app:assembleRelease :app:bundleRelease :app:lintRelease
+python3 tools/verify_artifacts.py --bundletool "$BUNDLETOOL"
+python3 tools/license_inventory.py
+```
+
+Run connected tests on a dedicated Android device. The normal connected task installs and uninstalls the application. The independent [benchmark module](PERFORMANCE.md) uses a separate application ID. Never distribute a profile, benchmark or test APK.
+
+The verifier checks both APKs and the AAB for permission changes, exported components, packaged media fixtures, ZIP integrity and native library alignment. It checks the debug APK signature, release profiles, startup DEX layout and bundletool validation. The [Android 16 KB page guide](https://developer.android.com/guide/practices/page-sizes) also calls for runtime testing on a compatible system.
+
+## Signing and staged testing
+
+The release build type intentionally has no signing configuration. Archive the mapping from `app/build/outputs/mapping/release` privately with the matching version and checksums. Never check in signing keys, passwords or local signing files.
+
+After the release gates are met, use **Build → Generate Signed Bundle / APK** in Android Studio with the maintainer's existing upload or distribution key. Follow [Android app signing](https://developer.android.com/studio/publish/app-signing) and [bundletool guidance](https://developer.android.com/tools/bundletool). Sign a bundle with the appropriate upload key for Play App Signing. Use `apksigner verify --verbose --print-certs` on a signed APK and compare its certificate to the expected identity. Verify an AAB signature with `jarsigner -verify`. Test a clean install and an in-place upgrade with the same distribution certificate before any rollout.

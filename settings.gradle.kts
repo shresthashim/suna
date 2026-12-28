@@ -27,4 +27,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "suna-android"
-include(":app")
+include(":app", ":benchmark")

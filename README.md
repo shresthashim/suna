@@ -22,6 +22,7 @@ The first two images are consecutive captures of **Sajha (Live Session)** in the
 - **Find the moment again.** Tap a timed lyric, bookmark a long recording, repeat a passage between A and B, or fall asleep at the end of a track.
 - **Shape the sound.** Save an EQ preset, overlap compatible songs by up to four seconds, adjust preamp, balance, stereo width, pitch and speed, or leave the audio controls flat. Decoder and output capabilities depend on the device.
 - **Make it yours.** Pick dark, AMOLED, light or adaptive appearance. Set an accent or borrow color from a cover. Choose which sections appear on Home.
+- **Play from the launcher.** Pin the resizable player widget or long-press Suna for Search, Library, and Favorites.
 
 [![Landscape player showing a local music video with transport and subtitle controls](docs/screenshots/fullscreen.webp)](docs/GALLERY.md)
 
@@ -68,6 +69,8 @@ Run connected tests on a dedicated emulator or test device. Android's test runne
 
 A release needs the maintainer's signing key. Keep credentials outside the repository. See [release preparation](docs/RELEASE.md).
 
+The [performance guide](docs/PERFORMANCE.md) covers profile generation and Android Macrobenchmark. The benchmark app uses a separate package. Its test audio and benchmark tools stay out of the installable player.
+
 </details>
 
 ## Try the sample library
@@ -88,8 +91,8 @@ Use **Choose a folder** and select **Music → SunaTest**. Import `Trail.m3u8` f
 | --- | --- |
 | [Product](docs/PRODUCT_SPEC.md) · [Design system](docs/DESIGN_SYSTEM.md) | The listening journey, three identity studies, artwork and design tokens |
 | [Architecture](docs/ARCHITECTURE.md) · [Stack](docs/TECH_STACK.md) | Storage, queue ownership, audio processing and Android compatibility |
-| [Research](docs/RESEARCH.md) · [Versions](gradle/libs.versions.toml) | Source references, tradeoffs and pinned dependencies |
-| [Tests](docs/TEST_REPORT.md) · [Known issues](docs/KNOWN_ISSUES.md) | Checks performed on the emulator and device-specific limits |
+| [Research](docs/RESEARCH.md) · [Versions](gradle/libs.versions.toml) · [Licenses](docs/DEPENDENCIES.md) | Source references, pinned dependencies and license inventory |
+| [Tests](docs/TEST_REPORT.md) · [Performance](docs/PERFORMANCE.md) · [Known issues](docs/KNOWN_ISSUES.md) | Checks on Android, launch and search measurements, and hardware limits |
 | [Progress](docs/PROGRESS.md) · [Tasks](docs/TASKS.md) · [Changes](CHANGELOG.md) | Completed work and outstanding release gates |
 
 [![Suna contour mark](brand/suna.svg)](docs/DESIGN_SYSTEM.md)

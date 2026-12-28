@@ -5,6 +5,7 @@ import android.content.Intent
 import androidx.core.net.toUri
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.ReportDrawnWhen
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.*
 import androidx.compose.animation.*
@@ -36,6 +37,8 @@ import kotlinx.coroutines.flow.collectLatest
 
 @Composable
 fun SunaScreen(model: Model) {
+    // Report time to the welcome screen or the first usable local library snapshot.
+    ReportDrawnWhen { model.loaded && (!model.options[Pref.welcomed] || model.library.ready) }
     CompositionLocalProvider(LocalModel provides model) {
         SunaTheme(model.options) {
             val view = LocalView.current
