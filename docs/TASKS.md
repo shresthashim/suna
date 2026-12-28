@@ -7,9 +7,10 @@
 | P0 | MediaStore, folder grants, indexing and durable library | Tested full, partial, revoked and overlapping access on Android 15 |
 | P0 | Single playback service, queue, audio-only video and resume | Implemented and core path tested |
 | P0 | Onboarding, home, library, search, playlists, video, player, settings | Implemented, UI navigation tested |
-| P1 | Original brand, design system and adaptable layouts | Implemented, phone review started |
+| P1 | Original brand, design system and adaptable layouts | Reviewed phone, tablet, large-text and high-contrast cases |
 | P1 | Sound shaping, sleep, loops, bookmarks, lyrics and output | Implemented, transition tests passed, hardware checks pending |
 | P1 | Recommendations, local backup, shortcuts and widgets | Implemented, backup rollback and launcher tests passed |
-| P0 | Device tests, three refinement reviews, accessibility and performance | In progress |
+| P0 | Visual, engineering and usability reviews | Completed the three passes on Android 15, including adaptive and large-text review |
+| P1 | Battery Saver, focus interruptions and compatibility | In progress |
 | P0 | Build verification, screenshots and handoff | In progress |
 | Release | Trademark, signing and physical device matrix | Open |

@@ -10,6 +10,8 @@ These are Android 15 emulator captures of the running app. Photos, music and vid
 
 ## Watch a recording, then put the screen away
 
+[Play the nine-second screen recording](screenshots/watch-listen.gif) to see how the picture changes while the clock keeps going.
+
 | [Watch at 0:16](screenshots/watch.webp) | [Listen at 0:17](screenshots/listen.webp) | [A song at 0:42](screenshots/now-playing.webp) |
 | --- | --- | --- |
 | ![The video preview for Sajha](screenshots/watch.webp) | ![Sajha in audio-only mode with a square thumbnail](screenshots/listen.webp) | ![Amber Light playing with artwork colors and a saved favorite](screenshots/now-playing.webp) |
@@ -26,10 +28,30 @@ These are Android 15 emulator captures of the running app. Photos, music and vid
 
 | [Synced lyrics](screenshots/lyrics.webp) | [Sound controls](screenshots/equalizer.webp) | [Settings](screenshots/settings.webp) |
 | --- | --- | --- |
-| ![Active line in an imported local LRC file](screenshots/lyrics.webp) | ![Nine frequency bands using the Acoustic preset](screenshots/equalizer.webp) | ![Settings for media, playback, privacy and gestures](screenshots/settings.webp) |
+| ![Active line in an imported local LRC file](screenshots/lyrics.webp) | ![Acoustic preset with scrollable frequency bands](screenshots/equalizer.webp) | ![Settings for media, playback, privacy and gestures](screenshots/settings.webp) |
 
 | [Appearance](screenshots/appearance.webp) | [Artist](screenshots/artist.webp) |
 | --- | --- |
 | ![Light theme with Fern accent and accessibility options](screenshots/appearance.webp) | ![Mira artist collection in the light theme](screenshots/artist.webp) |
 
-Phone captures use a 900 × 1950 display at 360 dpi, rotated for fullscreen playback. The captures were encoded as WebP. [Verification notes](TEST_REPORT.md) describe what was exercised on this device.
+## A wider library
+
+[![Tablet Home with a record sleeve beside recent additions and two shelves below](screenshots/tablet-home.webp)](screenshots/tablet-home.webp)
+
+| [Two-column library](screenshots/tablet-library.webp) | [Split player](screenshots/tablet-player.webp) |
+| --- | --- |
+| ![All eleven recordings and a persistent mini player](screenshots/tablet-library.webp) | ![Northbound with the sleeve on the left and playback controls on the right](screenshots/tablet-player.webp) |
+
+## Small screens and larger text
+
+| [Welcome · 160%](screenshots/large-welcome.webp) | [Video · 200%](screenshots/large-player.webp) | [Listening stats · 160%](screenshots/large-stats.webp) |
+| --- | --- | --- |
+| ![Welcome with separate artwork and text](screenshots/large-welcome.webp) | ![Listen, Watch and the track menu still visible at double text size](screenshots/large-player.webp) | ![Seven horizontal bars with full day and time labels](screenshots/large-stats.webp) |
+
+## Quick controls
+
+| [Move a track](screenshots/queue-move.webp) | [Track activity](screenshots/statistics.webp) | [Android widget](screenshots/widget.webp) |
+| --- | --- | --- |
+| ![Queue menu offering move, play next and jump to either end](screenshots/queue-move.webp) | ![Listening time and most played songs](screenshots/statistics.webp) | ![Resizable Suna widget on the Android launcher](screenshots/widget.webp) |
+
+Phone captures use a 900 × 1950 display at 360 dpi, rotated for fullscreen playback. The narrow layout uses 720 × 1480 at 360 dpi and the tablet layout uses 1760 × 1280 at 280 dpi. The captures were encoded as WebP. [Verification notes](TEST_REPORT.md) describe what was exercised on this device.

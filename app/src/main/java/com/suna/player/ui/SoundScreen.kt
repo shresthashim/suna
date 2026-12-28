@@ -13,7 +13,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.input.key.*
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -26,6 +28,7 @@ import com.suna.player.design.*
 import com.suna.player.design.Dimensions.edge
 import com.suna.player.playback.*
 import kotlinx.coroutines.delay
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 @Composable
@@ -109,13 +112,28 @@ fun SoundScreen() {
             Spacer(Modifier.height(12.dp))
             BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 12.dp)
                 .clip(RoundedCornerShape(24.dp)).background(colors.surfaceContainer).padding(vertical = 16.dp)) {
-                val slot = maxOf(36.dp, maxWidth / frequencies.size)
-                Row(Modifier.horizontalScroll(rememberScrollState())) {
+                val minimum = maxOf(48.dp, 32.dp * LocalDensity.current.fontScale)
+                val across = (maxWidth / minimum).toInt().coerceIn(1, frequencies.size)
+                val slot = maxWidth / across
+                val bands = rememberScrollState()
+                val indicator = colors.primary
+                val track = colors.outlineVariant
+                Row(Modifier.horizontalScroll(bands).padding(bottom = if (across < frequencies.size) 16.dp else 0.dp)) {
                     frequencies.forEachIndexed { index, hz ->
                         Band(hz, sound.bands[index], Modifier.width(slot)) { value, done ->
                             apply(sound.copy(enabled = true,
                                 bands = sound.bands.toMutableList().apply { set(index, value) }), done)
                         }
+                    }
+                }
+                if (across < frequencies.size) {
+                    Canvas(Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(horizontal = 24.dp).height(3.dp)) {
+                        val total = bands.maxValue.toFloat().coerceAtLeast(1f)
+                        val visible = bands.viewportSize.toFloat()
+                        val width = size.width * (visible / (total + visible))
+                        val x = (size.width - width) * bands.value / total
+                        drawLine(track, Offset(0f, center.y), Offset(size.width, center.y), size.height, StrokeCap.Round)
+                        drawLine(indicator, Offset(x, center.y), Offset(x + width, center.y), size.height, StrokeCap.Round)
                     }
                 }
             }
@@ -177,8 +195,17 @@ private fun Band(hz: Int, value: Int, modifier: Modifier, edit: (Int, Boolean) -
     val name = if (hz < 1000) hz.toString() else (hz / 1000).toString() + "k"
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(if (value > 0) "+$value" else "$value", color = if (value != 0) active else colors.onSurfaceVariant,
-            style = type.bodySmall)
-        Canvas(Modifier.fillMaxWidth().height(184.dp).semantics {
+            style = type.bodySmall, modifier = Modifier.clearAndSetSemantics {})
+        Canvas(Modifier.fillMaxWidth().height(184.dp).onKeyEvent { event ->
+            if (event.type != KeyEventType.KeyDown) return@onKeyEvent false
+            val increment = when (event.key) {
+                Key.DirectionUp -> 1
+                Key.DirectionDown -> -1
+                else -> return@onKeyEvent false
+            }
+            currentEdit((value + increment).coerceIn(-8, 8), true)
+            true
+        }.focusable().semantics {
             contentDescription = "$hz hertz"
             stateDescription = "$value decibels"
             progressBarRangeInfo = ProgressBarRangeInfo(value.toFloat(), -8f..8f, 15)
@@ -186,20 +213,29 @@ private fun Band(hz: Int, value: Int, modifier: Modifier, edit: (Int, Boolean) -
         }.pointerInput(hz) {
             awaitEachGesture {
                 val down = awaitFirstDown()
-                down.consume()
                 val gap = 16.dp.toPx()
                 fun at(y: Float) = (8 - (y - gap) / (size.height - 2 * gap) * 16).roundToInt().coerceIn(-8,8)
-                var v = at(down.position.y)
-                currentEdit(v, false)
+                var last: Int? = null
                 while (true) {
                     val pointer = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                    if (!pointer.pressed) break
-                    val next = at(pointer.position.y)
-                    if (next != v) currentEdit(next, false)
+                    if (pointer.isConsumed) break
+                    if (!pointer.pressed) {
+                        pointer.consume()
+                        currentEdit(at(pointer.position.y), true)
+                        return@awaitEachGesture
+                    }
+                    if (last == null) {
+                        val delta = pointer.position - down.position
+                        if (delta.getDistance() < viewConfiguration.touchSlop) continue
+                        // Give a horizontal gesture to the band strip before applying any gain.
+                        if (abs(delta.x) >= abs(delta.y)) return@awaitEachGesture
+                    }
                     pointer.consume()
-                    v = next
+                    val next = at(pointer.position.y)
+                    if (next != last) currentEdit(next, false)
+                    last = next
                 }
-                currentEdit(v, true)
+                last?.let { currentEdit(it, true) }
             }
         }) {
             val gap = 16.dp.toPx()
@@ -208,7 +244,7 @@ private fun Band(hz: Int, value: Int, modifier: Modifier, edit: (Int, Boolean) -
             drawLine(active, center, Offset(center.x, y), 4.dp.toPx(), StrokeCap.Round)
             drawCircle(active, 8.dp.toPx(), Offset(center.x, y))
         }
-        Text(name, style = type.bodySmall, color = colors.onSurfaceVariant)
+        Text(name, Modifier.clearAndSetSemantics {}, style = type.bodySmall, color = colors.onSurfaceVariant, maxLines = 1)
     }
 }
 

@@ -8,6 +8,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.suna.player.R
@@ -17,6 +20,16 @@ import com.suna.player.domain.*
 import java.time.LocalDate
 import java.time.format.TextStyle
 import androidx.compose.ui.platform.LocalLocale
+
+internal fun listeningTime(seconds: Long): String = buildList {
+    fun addUnit(number: Long, unit: String) {
+        if (number > 0) add("$number $unit" + if (number == 1L) "" else "s")
+    }
+    addUnit(seconds / 3600, "hour")
+    addUnit(seconds / 60 % 60, "minute")
+    addUnit(seconds % 60, "second")
+    if (isEmpty()) add("0 seconds")
+}.joinToString(" ")
 
 @Composable
 fun Statistics() {
@@ -41,21 +54,14 @@ fun Statistics() {
                     Small("Last seven days")
                     Text(formatTime(values.sum() * 1000), style = type.displaySmall)
                     Spacer(Modifier.height(8.dp))
-                    Small("Today " + formatTime(values.last() * 1000) + "   ·   $streak day streak")
+                    Small("Today " + formatTime(values.last() * 1000) + "   ·   $streak-day streak", max = 2)
                     Spacer(Modifier.height(24.dp))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        week.forEachIndexed { index, day ->
-                            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                                Box(Modifier.height(136.dp).width(22.dp), contentAlignment = Alignment.BottomCenter) {
-                                    Box(Modifier.fillMaxWidth().height(4.dp + 132.dp * (values[index].toFloat() / max))
-                                        .background(if (values[index] == 0L) colors.outlineVariant else colors.primary,
-                                            RoundedCornerShape(6.dp)))
-                                }
-                                Spacer(Modifier.height(8.dp))
-                                Text(day.dayOfWeek.getDisplayName(TextStyle.SHORT, LocalLocale.current.platformLocale),
-                                    style = type.bodySmall, color = colors.onSurfaceVariant)
-                                Text(formatTime(values[index] * 1000), style = type.labelSmall, maxLines = 1)
-                            }
+                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        val stacked = largeText || maxWidth < 340.dp || max >= 3600 && maxWidth < 500.dp
+                        if (stacked) Column {
+                            week.forEachIndexed { index, date -> DayBar(date, values[index], max, Modifier.fillMaxWidth(), false) }
+                        } else Row(Modifier.fillMaxWidth()) {
+                            week.forEachIndexed { index, date -> DayBar(date, values[index], max, Modifier.weight(1f), true) }
                         }
                     }
                 }
@@ -63,8 +69,43 @@ fun Statistics() {
             }
             if (top.isEmpty()) item { Small("Listen to a track to start your history.", Modifier.padding(horizontal = edge), 3) }
             itemsIndexed(top) { index, item ->
-                TrackRow(item, subtitle = item.credit + " · " + item.mark.plays + " plays") { model.play(top, index) }
+                TrackRow(item, subtitle = item.credit + " · " + quantity(R.plurals.plays, item.mark.plays)) { model.play(top, index) }
             }
+        }
+    }
+}
+
+@Composable
+private fun DayBar(date: LocalDate, seconds: Long, max: Long, modifier: Modifier, vertical: Boolean) {
+    val locale = LocalLocale.current.platformLocale
+    val name = date.dayOfWeek.getDisplayName(TextStyle.FULL, locale)
+    val day = date.dayOfWeek.getDisplayName(TextStyle.SHORT, locale)
+    val fraction = seconds.toFloat() / max
+    val text = formatTime(seconds * 1000)
+    val accessible = modifier.clearAndSetSemantics {
+        contentDescription = "$name, " + listeningTime(seconds)
+    }
+    if (vertical) {
+        Column(accessible, horizontalAlignment = Alignment.CenterHorizontally) {
+            Box(Modifier.height(136.dp).width(22.dp), contentAlignment = Alignment.BottomCenter) {
+                Box(Modifier.fillMaxWidth().height(4.dp + 132.dp * fraction)
+                    .background(if (seconds == 0L) colors.outlineVariant else colors.primary,
+                        RoundedCornerShape(6.dp)))
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(day, style = type.bodySmall, color = colors.onSurfaceVariant, maxLines = 1)
+            Text(text, style = type.labelSmall, maxLines = 1)
+        }
+    } else {
+        Row(accessible.heightIn(min = 42.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(day, Modifier.widthIn(min = 52.dp), style = type.bodySmall,
+                color = colors.onSurfaceVariant, maxLines = 1)
+            Box(Modifier.weight(1f).height(9.dp).clip(RoundedCornerShape(5.dp))
+                .background(colors.surfaceContainerHigh)) {
+                Box(Modifier.fillMaxHeight().fillMaxWidth(fraction).background(colors.primary))
+            }
+            Text(text, style = type.labelMedium, maxLines = 1)
         }
     }
 }

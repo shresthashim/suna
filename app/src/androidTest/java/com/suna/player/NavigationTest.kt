@@ -5,6 +5,12 @@ import android.content.ContentValues
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.os.Build
+import android.os.SystemClock
+import androidx.media3.common.C
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.analytics.AnalyticsListener
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 import android.provider.MediaStore
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -105,6 +111,7 @@ class NavigationTest {
             expectVideoFrame()
             screen.onNodeWithContentDescription("Listen only").performClick()
             waitFor(hasContentDescription("Minimize player"))
+            checkReturnToWatch(app)
             screen.onNodeWithContentDescription("Minimize player").performClick()
             waitFor(hasText("Playlists") and hasClickAction())
             screen.onAllNodes(hasText("Playlists") and hasClickAction()).onLast().performClick()
@@ -123,6 +130,63 @@ class NavigationTest {
         } finally {
             screen.runOnUiThread { app.engine.value?.player?.pause() }
             resolver.delete(uri, null, null)
+        }
+    }
+
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+    private fun checkReturnToWatch(app: Suna) {
+        val engine = checkNotNull(app.engine.value)
+        val player = engine.player
+        screen.runOnUiThread {
+            player.seekTo(3900)
+            player.play()
+        }
+        screen.waitUntil(5000) {
+            screen.runOnUiThread {
+                player.isPlaying && player.currentPosition > 4430 &&
+                    !player.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO)
+            }
+        }
+        val underruns = AtomicInteger()
+        val audio = object : AnalyticsListener {
+            override fun onAudioUnderrun(eventTime: AnalyticsListener.EventTime, bufferSize: Int,
+                bufferSizeMs: Long, elapsedSinceLastFeedMs: Long) {
+                underruns.incrementAndGet()
+            }
+        }
+        val rebuffer = AtomicInteger()
+        val firstFrame = AtomicLong()
+        val listener = object : Player.Listener {
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_BUFFERING) rebuffer.incrementAndGet()
+            }
+            override fun onRenderedFirstFrame() {
+                firstFrame.compareAndSet(0, SystemClock.elapsedRealtime())
+            }
+        }
+        val before = screen.runOnUiThread {
+            player.addListener(listener)
+            player.addAnalyticsListener(audio)
+            player.currentPosition to SystemClock.elapsedRealtime()
+        }
+        try {
+            screen.onNodeWithText("Watch").performClick()
+            screen.waitUntil(6000) { firstFrame.get() > 0L }
+            expectVideoFrame()
+            val after = screen.runOnUiThread { player.currentPosition to SystemClock.elapsedRealtime() }
+            val travel = after.first - before.first
+            val elapsed = after.second - before.second
+            val ms = firstFrame.get() - before.second
+            android.util.Log.i("SunaWatch", "firstFrame=$ms ms, clock=$travel ms, elapsed=$elapsed ms, " +
+                "rebuffer=" + rebuffer.get() + ", underruns=" + underruns.get())
+            assertTrue(travel > 0)
+            assertEquals(0, rebuffer.get())
+            assertEquals(0, underruns.get())
+        } finally {
+            screen.runOnUiThread {
+                player.removeListener(listener)
+                player.removeAnalyticsListener(audio)
+            }
         }
     }
 

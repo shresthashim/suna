@@ -6,6 +6,12 @@ import org.junit.Test
 import kotlin.random.Random
 
 class MediaRulesTest {
+    @Test fun accessibleDurationsSpeakOnlyRelevantUnits() {
+        assertEquals("0 seconds", com.suna.player.ui.listeningTime(0))
+        assertEquals("1 hour 1 minute 2 seconds", com.suna.player.ui.listeningTime(3662))
+        assertEquals("15 minutes", com.suna.player.ui.listeningTime(900))
+    }
+
     @Test fun musicVideoRequiresSomeEvidence() {
         assertFalse(likelyMusicVideo("VID_001.mov", "DCIM", 180_000, ""))
         assertFalse(likelyMusicVideo("notes.mp4", "Music", 100, ""))

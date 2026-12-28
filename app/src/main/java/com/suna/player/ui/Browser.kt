@@ -50,7 +50,7 @@ private fun ordered(rows: List<Item>, sort: String) = when (sort) {
 }
 
 @Composable
-fun Browser(route: Route) {
+fun Browser(route: Route, twoColumns: Boolean) {
     val model = ui
     val search = route.page == Page.Search
     val detail = route.page == Page.Collection
@@ -104,7 +104,11 @@ fun Browser(route: Route) {
     }
     val selecting = model.chosen.isNotEmpty()
     val showRecent = search && text.isBlank() && cat == "All"
-    val columns = if (grid) GridCells.Adaptive(144.dp) else GridCells.Fixed(1)
+    val columns = when {
+        grid -> GridCells.Adaptive(if (largeText) 186.dp else 144.dp)
+        twoColumns -> GridCells.Fixed(2)
+        else -> GridCells.Fixed(1)
+    }
     val state = rememberLazyGridState()
     LaunchedEffect(cat, text, sort) { if (state.firstVisibleItemIndex > 0) state.scrollToItem(0) }
     Column(Modifier.fillMaxSize()) {
@@ -195,7 +199,7 @@ fun Browser(route: Route) {
                                 else -> R.drawable.album_sleeve
                             })
                         Spacer(Modifier.height(12.dp))
-                        Small(rows.size.toString() + " items · " + rows.sumOf(Item::duration) / 60000 + " min")
+                        Small(quantity(R.plurals.items, rows.size) + " · " + rows.sumOf(Item::duration) / 60000 + " min")
                     }
                     Row(Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = if (grid) 0.dp else edge),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -211,7 +215,7 @@ fun Browser(route: Route) {
             if (!detail && count > 0 && !selecting) item(span = { GridItemSpan(maxLineSpan) }) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = if (grid) 0.dp else edge),
                     verticalAlignment = Alignment.CenterVertically) {
-                    Small(count.toString() + when { grouped -> " collections"; count == 1 -> " item"; else -> " items" },
+                    Small(quantity(if (grouped) R.plurals.collections else R.plurals.items, count),
                         Modifier.weight(1f))
                     if (!grouped) TextButton({ model.play(rows, shuffle = true) }) {
                         Glyph(R.drawable.ic_shuffle, size = 20.dp); Spacer(Modifier.width(8.dp)); Text("Shuffle")
@@ -225,7 +229,7 @@ fun Browser(route: Route) {
                     else -> R.drawable.album_sleeve
                 }
                 val first = group.rows.firstOrNull()
-                val subtitle = (if (group.mix != null) "Playlist · " else "") + group.rows.size + " items"
+                val subtitle = (if (group.mix != null) "Playlist · " else "") + quantity(R.plurals.items, group.rows.size)
                 val open = {
                     if (search) model.rememberSearch()
                     model.go(Page.Collection, if (group.mix != null) "Playlist" else cat, group.key)

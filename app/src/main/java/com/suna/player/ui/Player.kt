@@ -51,7 +51,7 @@ fun MiniPlayer() {
     val item = model.current ?: return
     val art = rememberArt(item, 192)
     val tint = if (model.options[Pref.tint]) art.tint else null
-    val background by animateColorAsState(lerp(colors.surfaceContainer, tint ?: colors.surfaceContainer, .18f),
+    val background by animateColorAsState(MediaColors.miniBackground(colors.surfaceContainer, tint ?: colors.surfaceContainer),
         tween(if (LocalMotion.current) 360 else 0), label = "cover tint")
     Surface(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
         shape = RoundedCornerShape(16.dp), color = background, contentColor = colors.onSurface,
@@ -64,7 +64,7 @@ fun MiniPlayer() {
                 Cover(item, Modifier.size(44.dp), 8.dp, art = art)
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                     Line(item.title, style = type.titleSmall)
-                    Line(item.credit, style = type.bodySmall, color = colors.onSurface.copy(alpha = .76f))
+                    Line(item.credit, style = type.bodySmall, color = MediaColors.miniLabel(colors.onSurface))
                 }
                 Action(if (model.state.playing || model.state.loading) R.drawable.ic_pause else R.drawable.ic_play,
                     if (model.state.playing || model.state.loading) "Pause" else "Play", click = engine::toggle)
@@ -86,7 +86,7 @@ fun NowPlaying() {
     val engine = model.engine ?: return
     val art = rememberArt(item, 1024)
     val tint = if (model.options[Pref.tint] && model.options[Pref.theme] != "AMOLED") art.tint ?: colors.primary else colors.background
-    val top by animateColorAsState(lerp(colors.background, tint, if (LocalDark.current) .42f else .23f),
+    val top by animateColorAsState(MediaColors.playerTop(colors.background, tint, LocalDark.current),
         tween(if (LocalMotion.current) 360 else 0), label = "album lighting")
     BoxWithConstraints(Modifier.fillMaxSize().background(Brush.verticalGradient(
         0f to top, .76f to colors.background)).windowInsetsPadding(WindowInsets.safeDrawing)) {
@@ -99,13 +99,14 @@ fun NowPlaying() {
                 Action(R.drawable.ic_down, "Minimize player", click = model::back)
                 Spacer(Modifier.weight(1f))
                 if (item.video) {
-                    Pill("Listen", model.state.listen, R.drawable.ic_headphones) { engine.listen(true) }
+                    val compact = width < 360.dp || largeText && width < 460.dp
+                    Pill("Listen", model.state.listen, R.drawable.ic_headphones.takeUnless { compact }, compact) { engine.listen(true) }
                     Spacer(Modifier.width(4.dp))
-                    Pill("Watch", !model.state.listen, R.drawable.ic_video) { engine.listen(false) }
+                    Pill("Watch", !model.state.listen, R.drawable.ic_video.takeUnless { compact }, compact) { engine.listen(false) }
                 } else {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(5f)) {
                         Line("Now playing", style = type.labelMedium)
-                        Line(item.album, style = type.bodySmall, color = colors.onSurface.copy(alpha = .72f))
+                        Line(item.album, style = type.bodySmall, color = MediaColors.albumLabel(colors.onSurface))
                     }
                 }
                 Spacer(Modifier.weight(1f))
@@ -118,11 +119,15 @@ fun NowPlaying() {
                     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { ControlDeck(item, engine) }
                 }
             } else {
-                val maxCover = minOf(width - 48.dp, (height - 370.dp).coerceAtLeast(206.dp), 520.dp)
+                val deck = if (largeText) 436.dp else 370.dp
+                val maxCover = minOf(width - 48.dp, (height - deck).coerceAtLeast(176.dp), 520.dp)
+                val widerPreview = item.video && !model.state.listen && (largeText || width < 360.dp)
+                val stage = if (widerPreview) Modifier.width(minOf(width - 48.dp, 540.dp)).aspectRatio(16 / 9f)
+                    else Modifier.size(maxCover)
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
                     Spacer(Modifier.height(12.dp))
-                    ArtStage(item, art, Modifier.width(maxCover).height(maxCover))
+                    ArtStage(item, art, stage)
                     Spacer(Modifier.height(16.dp))
                     ControlDeck(item, engine)
                 }
@@ -137,7 +142,7 @@ private fun ArtStage(item: Item, art: Art, modifier: Modifier) {
     Box(modifier.transportSwipes(model, false), contentAlignment = Alignment.Center) {
         if (item.video && !model.state.listen) {
             Box(Modifier.fillMaxWidth().aspectRatio(16/9f).clip(RoundedCornerShape(16.dp)).background(Color.Black)) {
-                VideoSurface(Modifier.fillMaxSize(), 0, Page.Player)
+                VideoSurface(Modifier.fillMaxSize(), 0, Page.Player, thumbnail = art)
                 Box(Modifier.fillMaxSize().clickable(onClickLabel = "Fullscreen video") { model.go(Page.Video) })
                 Action(R.drawable.ic_expand, "Fullscreen", Modifier.align(Alignment.BottomEnd)
                     .background(Ink.copy(alpha = .6f), CircleShape), tint = Paper) { model.go(Page.Video) }
@@ -160,7 +165,7 @@ private fun ControlDeck(item: Item, engine: Engine) {
     Column(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Line(item.title, style = type.headlineMedium)
+                Line(item.title, style = type.headlineMedium, max = 2)
                 Line(item.credit, style = type.bodyLarge, color = colors.onSurfaceVariant)
             }
             Action(if (item.mark.favorite) R.drawable.ic_liked else R.drawable.ic_heart,
@@ -225,11 +230,12 @@ fun SeekBar(engine: Engine, video: Boolean = false) {
     val tint = if (video) Paper else colors.primary
     val inactive = (if (video) Paper else colors.onSurface).copy(alpha = .22f)
     val slider = remember { SliderState(progress) }
+    val preview = thumb?.let { (duration * it).toLong() } ?: clock.position
     LaunchedEffect(progress) { slider.value = progress }
     Slider(state = slider, onValueChange = { thumb = it },
         modifier = Modifier.fillMaxWidth().semantics {
             contentDescription = "Playback position"
-            stateDescription = formatTime(clock.position) + " of " + formatTime(duration)
+            stateDescription = listeningTime(preview / 1000) + " of " + listeningTime(duration / 1000)
         }, enabled = duration > 0,
         onValueChangeFinished = { thumb?.let { engine.seek((it * duration).toLong()) }; thumb = null },
         thumb = { Box(Modifier.size(if (thumb != null) 20.dp else 14.dp).background(tint, CircleShape)) },
@@ -243,7 +249,7 @@ fun SeekBar(engine: Engine, video: Boolean = false) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         val color = if (video) Paper else colors.onSurfaceVariant
         val style = type.bodySmall.copy(fontFeatureSettings = "tnum")
-        Text(formatTime(thumb?.let { (duration * it).toLong() } ?: clock.position), style = style, color = color)
+        Text(formatTime(preview), style = style, color = color)
         Text(formatTime(duration), style = style, color = color)
     }
 }

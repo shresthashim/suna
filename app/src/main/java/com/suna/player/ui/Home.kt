@@ -53,7 +53,7 @@ internal fun collection(items: List<Item>, name: String, key: String = ""): List
 }
 
 @Composable
-fun Home() {
+fun Home(twoColumns: Boolean) {
     val model = ui
     val items = model.library.items
     val stored by model.dao.positionsRemembered()
@@ -63,6 +63,8 @@ fun Home() {
             homeSections.dropLast(2).filterNot(available::contains).associateWith { collection(items, it).take(10) }
         }
     }
+    val splitFeature = twoColumns && "Recently added" !in available
+    val shelves = sections.entries.filter { it.value.isNotEmpty() && (!splitFeature || it.key != "Recently added") }
     val current = model.current
     val feature = current ?: sections["Recently played"]?.firstOrNull() ?: items.firstOrNull()
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
@@ -87,21 +89,32 @@ fun Home() {
             }
         } else {
             if (feature != null) item("feature") {
-                Featured(feature, stored[feature.uri] ?: 0L, current != null, items)
+                if (splitFeature) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f)) {
+                            Featured(feature, stored[feature.uri] ?: 0L, current != null, items, paired = true)
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Added(items, 3)
+                        }
+                    }
+                } else Featured(feature, stored[feature.uri] ?: 0L, current != null, items)
                 Spacer(Modifier.height(12.dp))
             }
-            for ((name, rows) in sections) {
-                if (rows.isEmpty()) continue
-                item("section$name") {
-                    Section(name) { model.go(Page.Collection, name) }
-                    if (name == "Recently added") {
-                        rows.take(4).forEachIndexed { index, item -> TrackRow(item) { model.play(items, index) } }
-                    } else {
-                        LazyRow(contentPadding = PaddingValues(horizontal = edge),
-                            horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                            itemsIndexed(rows, key = { _, item -> item.uri }) { i, item ->
-                                Tile(item, Modifier.width(if (item.video) 204.dp else 146.dp), wide = item.video,
-                                    onLong = { model.track(item) }) { model.play(rows, i) }
+            for (pair in shelves.chunked(if (twoColumns) 2 else 1)) {
+                item("shelf" + pair.first().key) {
+                    Row(Modifier.fillMaxWidth()) {
+                        for ((name, rows) in pair) Column(Modifier.weight(1f)) {
+                            if (name == "Recently added") Added(items, 4)
+                            else {
+                                Section(name) { model.go(Page.Collection, name) }
+                                LazyRow(contentPadding = PaddingValues(horizontal = edge),
+                                    horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                                    itemsIndexed(rows, key = { _, item -> item.uri }) { i, item ->
+                                        Tile(item, Modifier.width(if (item.video) 204.dp else 146.dp), wide = item.video,
+                                            onLong = { model.track(item) }) { model.play(rows, i) }
+                                    }
+                                }
                             }
                         }
                     }
@@ -119,16 +132,20 @@ fun Home() {
             }
             if ("Listening stats" !in available) item("stats") {
                 Spacer(Modifier.height(16.dp))
-                val stats = remember(items) {
-                    val video = items.count(Item::video)
-                    val length = items.sumOf(Item::duration) / 60_000
-                    (items.size - video).toString() + " songs · $video videos · " +
-                        if (length >= 60) (length / 60).toString() + " hr of media" else "$length min of media"
-                }
+                val (videos, length) = remember(items) { items.count(Item::video) to items.sumOf(Item::duration) / 60_000 }
+                val stats = quantity(R.plurals.songs, items.size - videos) + " · " + quantity(R.plurals.videos, videos) +
+                    " · " + if (length >= 60) (length / 60).toString() + " hr of media" else "$length min of media"
                 RowAction("Listening stats", R.drawable.ic_stats, stats) { model.go(Page.Stats) }
             }
         }
     }
+}
+
+@Composable
+private fun Added(items: List<Item>, limit: Int) {
+    val model = ui
+    Section("Recently added") { model.go(Page.Collection, "Recently added") }
+    items.take(limit).forEachIndexed { index, item -> TrackRow(item) { model.play(items, index) } }
 }
 
 @Composable
@@ -139,7 +156,7 @@ private fun LibraryDao.positionsRemembered(): State<Map<String, Long>> {
 }
 
 @Composable
-private fun Featured(item: Item, position: Long, active: Boolean, items: List<Item>) {
+private fun Featured(item: Item, position: Long, active: Boolean, items: List<Item>, paired: Boolean = false) {
     val model = ui
     val art = rememberArt(item, 640)
     val tint = art.tint ?: Ember
@@ -150,15 +167,35 @@ private fun Featured(item: Item, position: Long, active: Boolean, items: List<It
         else -> "From your library"
     }
     BoxWithConstraints(Modifier.padding(horizontal = edge).fillMaxWidth()
-        .clip(RoundedCornerShape(24.dp)).background(Color(0xff211e1c))
+        .clip(RoundedCornerShape(24.dp)).background(MediaColors.featureBase)
         .combinedClickable(onLongClick = { model.track(item) }, onClick = {
             if (active) model.go(Page.Player) else model.play(items, items.indexOf(item), start = position)
         })) {
         val narrow = maxWidth < 340.dp
         val width = minOf(maxWidth * .44f, 208.dp)
-        val height = maxOf(196.dp, width + 40.dp)
+        val height = maxOf(if (paired) 244.dp else 196.dp, width + 40.dp)
         Box(Modifier.matchParentSize().background(Brush.linearGradient(listOf(
-            tint.copy(alpha = .18f), tint.copy(alpha = .6f)))))
+            tint.copy(alpha = .18f), MediaColors.featureTint(tint)))))
+        if (maxWidth < 310.dp || largeText && maxWidth < 480.dp) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Cover(item, Modifier.size(78.dp), radius = 10.dp, art = art)
+                    Column(Modifier.weight(1f)) {
+                        Line(title, style = type.bodySmall, color = Paper, max = 2)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            PlayButton(playing, 48.dp, active && model.state.loading, Paper, Ink) {
+                                if (active) model.engine?.toggle()
+                                else model.play(items, items.indexOf(item), start = position, expand = false)
+                            }
+                            Line(formatTime(item.duration), style = type.labelMedium, color = Paper)
+                        }
+                    }
+                }
+                Line(item.title, style = type.titleLarge, color = Paper, max = 2)
+                Line(item.credit, style = type.bodyMedium, color = Paper)
+            }
+            return@BoxWithConstraints
+        }
         Box(Modifier.align(Alignment.CenterEnd).padding(end = if (narrow) 12.dp else 20.dp).size(width)) {
             Canvas(Modifier.fillMaxSize().offset(x = width * .28f)) {
                 val r = size.minDimension / 2f
@@ -175,7 +212,7 @@ private fun Featured(item: Item, position: Long, active: Boolean, items: List<It
             Line(title, style = type.bodySmall, color = Paper.copy(alpha = .84f), max = 2)
             Column(Modifier.padding(vertical = 12.dp)) {
                 Line(item.title, Modifier.fillMaxWidth(), style = if (narrow) type.titleLarge else type.headlineSmall, color = Paper, max = 2)
-                Line(item.credit, style = type.bodyMedium, color = Paper.copy(alpha = .78f))
+                Line(item.credit, style = type.bodyMedium, color = MediaColors.featureCredit)
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 PlayButton(playing, 48.dp, active && model.state.loading, Paper, Ink) {
@@ -214,7 +251,7 @@ fun TrackRow(
             }
         }
         Column(Modifier.padding(horizontal = 12.dp).weight(1f)) {
-            Line(item.title, color = if (playing) colors.primary else colors.onSurface)
+            Line(item.title, color = if (playing) colors.primary else colors.onSurface, max = if (largeText) 2 else 1)
             Small(subtitle)
         }
         if (tail != null) tail()
@@ -224,7 +261,7 @@ fun TrackRow(
                 Glyph(R.drawable.ic_liked, "Favorite", 14.dp, colors.primary)
                 Spacer(Modifier.width(8.dp))
             }
-            Line(formatTime(item.duration), style = type.bodySmall.copy(fontFeatureSettings = "tnum"), color = colors.onSurfaceVariant)
+            if (!largeText) Line(formatTime(item.duration), style = type.bodySmall.copy(fontFeatureSettings = "tnum"), color = colors.onSurfaceVariant)
             Action(R.drawable.ic_more, "Options for " + item.title, size = 20.dp) { model.track(item) }
         }
     }

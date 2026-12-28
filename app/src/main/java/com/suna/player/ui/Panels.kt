@@ -105,7 +105,7 @@ fun Panels() {
                         Section("Add to playlist")
                         RowAction("New playlist", R.drawable.ic_plus) { model.create(model.pendingItems) }
                         model.mixes.forEach { mix ->
-                            RowAction(mix.name, R.drawable.ic_lists, model.playlistItems(mix.id).size.toString() + " items") {
+                            RowAction(mix.name, R.drawable.ic_lists, quantity(R.plurals.items, model.playlistItems(mix.id).size)) {
                                 val items = model.pendingItems.map(Item::uri)
                                 model.catalog.task {
                                     model.dao.add(mix.id, items)
@@ -206,7 +206,9 @@ fun Panels() {
                     Panel.Advanced -> if (engine != null) {
                         val state = model.state
                         Section("Playback controls")
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        FlowRow(Modifier.fillMaxWidth().padding(horizontal = edge),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             val step = model.options[Pref.skip].toString() + " s"
                             OutlinedButton({ engine.skip(-1) }) { Text("Back $step") }
                             OutlinedButton({ engine.skip(1) }) { Text("Forward $step") }

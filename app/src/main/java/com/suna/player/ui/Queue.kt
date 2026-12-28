@@ -1,19 +1,14 @@
 package com.suna.player.ui
 
 import androidx.compose.foundation.*
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.suna.player.R
 import com.suna.player.design.*
@@ -27,8 +22,6 @@ fun QueueScreen() {
     val engine = model.engine ?: return
     val queue = model.state.queue
     val state = rememberLazyListState(model.state.index.coerceAtLeast(0))
-    var dragIndex by remember { mutableIntStateOf(-1) }
-    var translation by remember { mutableFloatStateOf(0f) }
     Column(Modifier.fillMaxSize()) {
         Header("Queue", model::back) {
             if (queue.isNotEmpty()) {
@@ -44,52 +37,11 @@ fun QueueScreen() {
         }
         if (queue.isEmpty()) Empty("The queue is empty", "Play a song or add items from your library.")
         else {
-            Small((model.state.index + 1).toString() + " of " + queue.size + " · Hold the handle to reorder",
-                Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
-            LazyColumn(Modifier.weight(1f), state) {
-                itemsIndexed(queue) { index, item ->
-                    val selected = index == model.state.index
-                    val dragging = dragIndex == index
-                    fun move(delta: Int): Boolean {
-                        val to = index + delta
-                        if (to !in queue.indices) return false
-                        engine.player.moveMediaItem(index, to)
-                        return true
-                    }
-                    Box(Modifier.zIndex(if (dragging) 2f else 0f)
-                        .graphicsLayer { translationY = if (dragging) translation else 0f }
-                        .background(if (dragging) colors.surfaceContainerHigh else if (selected) colors.primaryContainer else colors.background)) {
-                        TrackRow(item, tail = {
-                            Box(Modifier.size(48.dp).semantics {
-                                contentDescription = "Reorder " + item.title
-                                customActions = listOf(CustomAccessibilityAction("Move up") { move(-1) },
-                                    CustomAccessibilityAction("Move down") { move(1) })
-                            }.pointerInput(index, queue) {
-                                detectDragGesturesAfterLongPress(onDragStart = {
-                                    dragIndex = index; translation = 0f
-                                }, onDragEnd = {
-                                    val current = state.layoutInfo.visibleItemsInfo.find { it.index == index }
-                                    if (current != null) {
-                                        val center = current.offset + current.size / 2 + translation
-                                        val nearest = state.layoutInfo.visibleItemsInfo.minByOrNull {
-                                            kotlin.math.abs(it.offset + it.size / 2 - center)
-                                        }
-                                        if (nearest != null) move(nearest.index - index)
-                                    }
-                                    dragIndex = -1
-                                    translation = 0f
-                                }, onDragCancel = { dragIndex = -1 }) { event, delta ->
-                                    event.consume()
-                                    translation += delta.y
-                                }
-                            }, contentAlignment = Alignment.Center) { Glyph(R.drawable.ic_move, size = 20.dp) }
-                            Action(R.drawable.ic_close, "Remove " + item.title, size = 18.dp) {
-                                engine.player.removeMediaItem(index)
-                            }
-                        }) { engine.jump(index) }
-                    }
-                }
-            }
+            val instruction = if (queue.size > 1) " · Tap or hold a handle to move" else ""
+            Small((model.state.index + 1).toString() + " of " + queue.size + instruction,
+                Modifier.padding(horizontal = 20.dp, vertical = 8.dp), max = 3)
+            QueueList(queue, model.state.index, state, Modifier.weight(1f),
+                engine::jump, engine.player::moveMediaItem, engine.player::removeMediaItem)
             if (model.current != null) MiniPlayer()
         }
     }

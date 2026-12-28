@@ -14,4 +14,36 @@
     <string name="widget_pause">Pause</string>
     <string name="widget_open">Open Suna</string>
     <string name="widget_resume">Resume queue</string>
+    <plurals name="items">
+        <item quantity="one">%d item</item>
+        <item quantity="other">%d items</item>
+    </plurals>
+    <plurals name="collections">
+        <item quantity="one">%d collection</item>
+        <item quantity="other">%d collections</item>
+    </plurals>
+    <plurals name="songs">
+        <item quantity="one">%d song</item>
+        <item quantity="other">%d songs</item>
+    </plurals>
+    <plurals name="videos">
+        <item quantity="one">%d video</item>
+        <item quantity="other">%d videos</item>
+    </plurals>
+    <plurals name="plays">
+        <item quantity="one">%d play</item>
+        <item quantity="other">%d plays</item>
+    </plurals>
+    <plurals name="matches">
+        <item quantity="one">%d possible match</item>
+        <item quantity="other">%d possible matches</item>
+    </plurals>
+    <plurals name="imported">
+        <item quantity="one">%d matching file</item>
+        <item quantity="other">%d matching files</item>
+    </plurals>
+    <plurals name="playlists">
+        <item quantity="one">%d playlist</item>
+        <item quantity="other">%d playlists</item>
+    </plurals>
 </resources>
