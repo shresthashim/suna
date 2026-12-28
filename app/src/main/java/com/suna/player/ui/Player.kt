@@ -201,7 +201,7 @@ private fun ControlDeck(item: Item, engine: Engine) {
             TextButton({ output(context) }, Modifier.weight(1f)) {
                 Glyph(R.drawable.ic_headphones, size = 18.dp, tint = colors.onSurfaceVariant)
                 Spacer(Modifier.width(8.dp))
-                Line(state.route, style = type.labelMedium, color = colors.onSurfaceVariant)
+                Line(state.route.label, style = type.labelMedium, color = colors.onSurfaceVariant)
             }
             TextButton({ model.panel = Panel.Speed }) {
                 Text(speedLabel(model.options[Pref.speed]), style = type.labelMedium)

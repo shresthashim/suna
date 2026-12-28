@@ -78,7 +78,7 @@ fun SoundScreen() {
     val options = model.options
     val engine = model.engine
     var sound by remember { mutableStateOf(Sound.parse(options[Pref.sound])) }
-    val headset = options[Pref.headset].isNotEmpty() && model.state.route != "Device"
+    val headset = options[Pref.headset].isNotEmpty() && model.state.route.headphones
     LaunchedEffect(options[Pref.sound], options[Pref.headset], headset) {
         sound = Sound.parse(if (headset) options[Pref.headset] else options[Pref.sound])
     }
@@ -167,7 +167,7 @@ fun SoundScreen() {
             }
             RowAction("Save as preset", R.drawable.ic_plus) { savePreset(model, sound) }
             RowAction(if (options[Pref.headset].isEmpty()) "Save a headphone profile" else "Remove headphone profile",
-                R.drawable.ic_headphones, "Use separate settings while a wired, USB or Bluetooth headset is connected") {
+                R.drawable.ic_headphones, "Apply these settings when playback is routed to headphones or Bluetooth audio") {
                 if (options[Pref.headset].isEmpty()) model.set(Pref.headset, sound.pack())
                 else model.request = Request("Remove headphone profile?", "Suna will use your regular settings on headphones.",
                     button = "Remove") { model.set(Pref.headset, "") }
