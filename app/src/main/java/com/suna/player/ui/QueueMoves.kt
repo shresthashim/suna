@@ -28,7 +28,7 @@ private data class Move(val label: String, val index: Int, val icon: Int)
 private fun moves(index: Int, current: Int, last: Int) = buildList {
     if (index > 0) add(Move("Move up", index - 1, R.drawable.ic_up))
     if (index < last) add(Move("Move down", index + 1, R.drawable.ic_down))
-    if (index != current && index != current + 1)
+    if (current >= 0 && index != current && index != current + 1)
         add(Move("Play next", if (index < current) current else current + 1, R.drawable.ic_next))
     if (index > 1) add(Move("Move to start", 0, R.drawable.ic_previous))
     if (index < last - 1) add(Move("Move to end", last, R.drawable.ic_next))
@@ -42,7 +42,7 @@ private fun LazyListState.closest(y: Float) =
 @Composable
 internal fun QueueList(
     items: List<Item>, current: Int, state: LazyListState, modifier: Modifier,
-    jump: (Int) -> Unit, move: (Int, Int) -> Unit, remove: (Int) -> Unit,
+    jump: (Int) -> Unit, move: (Int, Int) -> Unit, remove: ((Int) -> Unit)?,
 ) {
     var lifted by remember(items) { mutableStateOf<Drag?>(null) }
     val handle = remember { HandlePress() }
@@ -110,7 +110,7 @@ internal fun QueueList(
                                 val choices = remember(index, current, items.size) { moves(index, current, items.lastIndex) }
                                 ReorderHandle(item.title, index, choices, handle) { move(index, it) }
                             }
-                            Action(R.drawable.ic_close, "Remove " + item.title, size = 18.dp) { remove(index) }
+                            if (remove != null) Action(R.drawable.ic_close, "Remove " + item.title, size = 18.dp) { remove(index) }
                         }) { jump(index) }
                     }
                     if (drop == index && from != null && from != index)
@@ -124,7 +124,7 @@ internal fun QueueList(
                 .background(colors.surfaceContainerHigh).clearAndSetSemantics {}) {
                 TrackRow(items[drag.index], tail = {
                     Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { Glyph(R.drawable.ic_move, tint = colors.primary) }
-                    Spacer(Modifier.width(48.dp))
+                    if (remove != null) Spacer(Modifier.width(48.dp))
                 }) {}
             }
         }
@@ -140,7 +140,7 @@ private fun ReorderHandle(title: String, index: Int, choices: List<Move>, handle
             handle.index = index
             handle.time = down.uptimeMillis
         }
-    }.clickable(role = Role.Button, onClickLabel = "Move in queue") { menu = true }
+    }.clickable(role = Role.Button, onClickLabel = "Show move options") { menu = true }
         .semantics {
             contentDescription = "Reorder $title"
             customActions = choices.map { CustomAccessibilityAction(it.label) { move(it.index); true } }

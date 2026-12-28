@@ -50,6 +50,14 @@ private fun ordered(rows: List<Item>, sort: String) = when (sort) {
 }
 
 @Composable
+private fun LayoutToggle(grid: Boolean) {
+    val model = ui
+    Action(if (grid) R.drawable.ic_rows else R.drawable.ic_grid, if (grid) "List view" else "Grid view") {
+        model.set(Pref.grid, !grid)
+    }
+}
+
+@Composable
 fun Browser(route: Route, twoColumns: Boolean) {
     val model = ui
     val search = route.page == Page.Search
@@ -114,8 +122,10 @@ fun Browser(route: Route, twoColumns: Boolean) {
     Column(Modifier.fillMaxSize()) {
         if (selecting) SelectionBar(rows, mix)
         else Header(title, if (detail) model::back else null) {
-            if (cat == "Playlist" && mix != null)
+            if (cat == "Playlist" && mix != null) {
+                Action(R.drawable.ic_plus, "Add to this playlist") { model.go(Page.AddMedia, key = mix.id) }
                 Action(R.drawable.ic_more, "Playlist options") { model.showMix(mix) }
+            }
             if (cat == "Playlists") {
                 Action(R.drawable.ic_download, "Import playlist") { model.choose(FileAction.Import) }
                 Action(R.drawable.ic_plus, "Create playlist") { model.create() }
@@ -127,9 +137,7 @@ fun Browser(route: Route, twoColumns: Boolean) {
                 }
             }
             if (!detail && !grouped && !showRecent) Action(R.drawable.ic_sort, "Sort") { model.panel = Panel.Sort }
-            if (!showRecent) Action(if (grid) R.drawable.ic_rows else R.drawable.ic_grid, if (grid) "List view" else "Grid view") {
-                model.set(Pref.grid, !grid)
-            }
+            if (!showRecent && mix == null) LayoutToggle(grid)
             if (route.page == Page.Library) Action(R.drawable.ic_refresh, "Refresh") { model.catalog.scan(true) }
         }
 
@@ -173,7 +181,7 @@ fun Browser(route: Route, twoColumns: Boolean) {
             contentPadding = PaddingValues(start = if (grid) edge else 0.dp, end = if (grid) edge else 0.dp,
                 top = 8.dp, bottom = 32.dp), horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalArrangement = Arrangement.spacedBy(if (grid) 14.dp else 0.dp)) {
-            if (cat == "Playlists" && !search) {
+            if (cat == "Playlists" && !search && count > 0) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     RowAction("New playlist", R.drawable.ic_plus, "Mix songs and videos") { model.create() }
                 }
@@ -181,9 +189,10 @@ fun Browser(route: Route, twoColumns: Boolean) {
             if (count == 0 && result.groups.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
                 if (!model.scan.busy) when {
                     search -> Empty("No matches", "Try a shorter name or another filter.")
-                    lists || cat == "Playlists" -> Empty("Make your first mix", "Long-press any song or video to add it here.")
-                    mix != null -> Empty("Nothing in this playlist", "Select songs and videos in your library.",
-                        "Browse library") { model.home(Page.Library) }
+                    lists || cat == "Playlists" -> Empty("Make your first mix", "Pick songs and videos, then put them in your own order.",
+                        "New playlist") { model.create() }
+                    mix != null -> Empty("Nothing in this playlist", "Pick songs and videos from your library.",
+                        "Add recordings") { model.go(Page.AddMedia, key = mix.id) }
                     model.library.items.isEmpty() -> Empty("No media here", "Choose folders, permissions or filters.",
                         "Manage library") { model.go(Page.Storage) }
                     else -> Empty("Nothing here yet", "This view fills as you listen and organize your library.")
@@ -198,16 +207,28 @@ fun Browser(route: Route, twoColumns: Boolean) {
                                 "Playlist" -> R.drawable.playlist_sleeve
                                 else -> R.drawable.album_sleeve
                             })
-                        Spacer(Modifier.height(12.dp))
-                        Small(quantity(R.plurals.items, rows.size) + " · " + rows.sumOf(Item::duration) / 60000 + " min")
+                        val summary = quantity(R.plurals.items, rows.size) + " · " + rows.sumOf(Item::duration) / 60000 + " min"
+                        if (mix == null) Small(summary, Modifier.padding(top = 12.dp))
+                        else Row(Modifier.widthIn(max = 480.dp).fillMaxWidth().padding(horizontal = if (grid) 0.dp else 8.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                            if (rows.size > 1) Action(R.drawable.ic_move, "Reorder playlist") {
+                                model.go(Page.OrderPlaylist, key = mix.id)
+                            } else Spacer(Modifier.width(48.dp))
+                            Small(summary, max = 2)
+                            LayoutToggle(grid)
+                        }
                     }
                     Row(Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = if (grid) 0.dp else edge),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Button({ model.play(rows) }, Modifier.weight(1f).heightIn(min = 48.dp)) {
-                            Glyph(R.drawable.ic_play, size = 18.dp); Spacer(Modifier.width(8.dp)); Text("Play")
+                        val padding = PaddingValues(horizontal = 8.dp, vertical = 10.dp)
+                        Button({ model.play(rows) }, Modifier.weight(1f).heightIn(min = 48.dp), contentPadding = padding) {
+                            if (!largeText) { Glyph(R.drawable.ic_play, size = 18.dp); Spacer(Modifier.width(8.dp)) }
+                            Text("Play")
                         }
-                        OutlinedButton({ model.play(rows, shuffle = true) }, Modifier.weight(1f).heightIn(min = 48.dp)) {
-                            Glyph(R.drawable.ic_shuffle, size = 18.dp); Spacer(Modifier.width(8.dp)); Text("Shuffle")
+                        OutlinedButton({ model.play(rows, shuffle = true) }, Modifier.weight(1f).heightIn(min = 48.dp),
+                            contentPadding = padding) {
+                            if (!largeText) { Glyph(R.drawable.ic_shuffle, size = 18.dp); Spacer(Modifier.width(8.dp)) }
+                            Text("Shuffle")
                         }
                     }
                 }

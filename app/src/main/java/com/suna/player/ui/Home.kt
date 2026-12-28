@@ -234,6 +234,7 @@ fun TrackRow(
     val model = ui
     val playing = model.state.current?.uri == item.uri
     Row(Modifier.fillMaxWidth().background(if (selected) colors.primaryContainer else Color.Transparent)
+        .semantics { if (selecting) this.selected = selected }
         .combinedClickable(onLongClickLabel = if (long != null) "Select" else "Track options",
             onLongClick = long ?: { model.track(item) }, onClick = click)
         .padding(start = edge, end = 6.dp, top = 8.dp, bottom = 8.dp),
