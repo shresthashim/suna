@@ -8,6 +8,7 @@ import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.media3.common.*
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import com.suna.player.Suna
 import com.suna.player.data.*
@@ -61,6 +62,12 @@ class Engine(private val app: Suna) : Player.Listener {
     val pipeline = AudioPipeline()
     val tags = MutableStateFlow(Tags())
     val player = ExoPlayer.Builder(app, pipeline.renderers(app))
+        // Preserve the current sync sample in the encoded buffer when it fits. Re-enabling
+        // video can then attach at the audio position without a seek that resets both streams.
+        .setLoadControl(DefaultLoadControl.Builder()
+            .setBackBuffer(0, true)
+            .setPrioritizeTimeOverSizeThresholdsForLocalPlayback(false)
+            .build())
         .setAudioAttributes(mediaAttributes(false), true)
         .setHandleAudioBecomingNoisy(true)
         .setWakeMode(C.WAKE_MODE_LOCAL)
@@ -251,7 +258,9 @@ class Engine(private val app: Suna) : Player.Listener {
 
     fun listen(value: Boolean) {
         transport.value = state.copy(listen = value)
-        updateVideo()
+        // While a preview is still on screen, leave its last picture intact. Switching to
+        // Listen removes that surface, whose disposal disables video in the same UI commit.
+        if (!value || !foreground || surfaces.isEmpty()) updateVideo()
         checkpoint()
     }
 

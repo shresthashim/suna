@@ -142,7 +142,7 @@ private fun ArtStage(item: Item, art: Art, modifier: Modifier) {
     Box(modifier.transportSwipes(model, false), contentAlignment = Alignment.Center) {
         if (item.video && !model.state.listen) {
             Box(Modifier.fillMaxWidth().aspectRatio(16/9f).clip(RoundedCornerShape(16.dp)).background(Color.Black)) {
-                VideoSurface(Modifier.fillMaxSize(), 0, Page.Player)
+                VideoSurface(Modifier.fillMaxSize(), 0, Page.Player, thumbnail = art)
                 Box(Modifier.fillMaxSize().clickable(onClickLabel = "Fullscreen video") { model.go(Page.Video) })
                 Action(R.drawable.ic_expand, "Fullscreen", Modifier.align(Alignment.BottomEnd)
                     .background(Ink.copy(alpha = .6f), CircleShape), tint = Paper) { model.go(Page.Video) }

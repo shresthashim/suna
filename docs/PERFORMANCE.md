@@ -70,3 +70,16 @@ The follow-up removed regex and per-word string splitting from the search loop, 
 One Android test opened a queue with 2,000 entries in 323 ms from request to playing state. It used the same real media URI with different titles, jumped into the queue at entry 1,501, moved it to the front and removed 999 other items. It verified the current recording and the resulting 1,001 persisted rows. This isolates timeline and persistence costs. It does not measure thousands of codec or file opens.
 
 Timing tests for the service cover a suspended clock when paused, a single wait until a pending sleep deadline, slower background checkpoints and short intervals only near a loop or fade. These checks describe scheduling behavior. Measure power usage on hardware for a battery estimate.
+
+## Return to Watch
+
+The Android 15 [navigation test](../app/src/androidTest/java/com/suna/player/NavigationTest.kt) seeks into a short local MP4, plays past 4.43 seconds in Listen, then taps Watch. It checks the display and compares the media clock with elapsed time from before the click to after the display check. These are individual runs under emulator load.
+
+| Configuration | First frame | Media clock advance | Elapsed | Rebuffers |
+| --- | ---: | ---: | ---: | ---: |
+| Initial | 517 ms | 738 ms | 1,225 ms | 1 |
+| Retain sync sample when possible | 723 ms | 1,222 ms | 1,445 ms | 0 |
+| Repeat | 772 ms | 1,268 ms | 1,269 ms | 0 |
+| With thumbnail and underrun check | 556 ms | 1,157 ms | 1,157 ms | 0 |
+
+The last run also logged zero audio underruns. The change aims to preserve audio during the switch. First-frame latency still varies with decoder performance and keyframe placement. See [buffer policy](ARCHITECTURE.md#returning-to-watch).

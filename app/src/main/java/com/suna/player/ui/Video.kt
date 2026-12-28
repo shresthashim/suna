@@ -31,7 +31,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.media3.common.Player
 import androidx.media3.common.text.CueGroup
 import androidx.media3.ui.SubtitleView
-import androidx.media3.common.VideoSize
+import androidx.media3.ui.compose.state.rememberPresentationState
 import androidx.media3.ui.compose.PlayerSurface
 import androidx.media3.ui.compose.modifiers.resizeWithContentScale
 import androidx.media3.ui.compose.SURFACE_TYPE_SURFACE_VIEW
@@ -46,13 +46,13 @@ import kotlin.math.*
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
-fun VideoSurface(modifier: Modifier, ratio: Int, owner: Page, controls: Boolean = false) {
+fun VideoSurface(modifier: Modifier, ratio: Int, owner: Page, controls: Boolean = false, thumbnail: Art? = null) {
     val model = ui
     val engine = model.engine ?: return
     val context = LocalActivity.current as MainActivity
     val page = model.route.page
     val token = remember { Any() }
-    if (owner != page) return
+    if (owner != page || model.state.listen) return
     val life = androidx.lifecycle.compose.LocalLifecycleOwner.current
     DisposableEffect(engine, life) {
         var started = false
@@ -85,21 +85,20 @@ fun VideoSurface(modifier: Modifier, ratio: Int, owner: Page, controls: Boolean 
         if (keep) context.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         onDispose { if (keep) context.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
     }
-    Box(modifier.testTag("video-frame").clipToBounds(), contentAlignment = Alignment.Center) {
-        val player = engine.player
-        var size by remember(player) { mutableStateOf(player.videoSize) }
+    val player = engine.player
+    val presentation = rememberPresentationState(player)
+    val poster = presentation.coverSurface
+    Box(modifier.testTag(if (poster) "video-poster" else "video-frame").clipToBounds(),
+        contentAlignment = Alignment.Center) {
         var captions by remember(player) { mutableStateOf(player.currentCues.cues) }
         DisposableEffect(player) {
             val listener = object : Player.Listener {
-                override fun onVideoSizeChanged(videoSize: VideoSize) { size = videoSize }
                 override fun onCues(cueGroup: CueGroup) { captions = cueGroup.cues }
             }
             player.addListener(listener)
             onDispose { player.removeListener(listener) }
         }
-        val bounds = if (size.width > 0 && size.height > 0)
-            androidx.compose.ui.geometry.Size(size.width * size.pixelWidthHeightRatio, size.height.toFloat())
-        else null
+        val bounds = presentation.videoSizeDp
         val scale = when (ratio) {
             1 -> ContentScale.Crop
             2 -> ContentScale.FillBounds
@@ -111,7 +110,15 @@ fun VideoSurface(modifier: Modifier, ratio: Int, owner: Page, controls: Boolean 
             modifier = Modifier.resizeWithContentScale(scale, bounds),
             surfaceType = if (owner == Page.Video) SURFACE_TYPE_SURFACE_VIEW else SURFACE_TYPE_TEXTURE_VIEW,
         )
-        if (captions.isNotEmpty() && model.options[Pref.subtitles]) {
+        if (poster) {
+            val item = model.current
+            val file = item?.media
+            val preview = if (file != null && file.width > 0 && file.height > 0)
+                androidx.compose.ui.geometry.Size(file.width.toFloat(), file.height.toFloat()) else bounds
+            val artwork = thumbnail ?: rememberArt(item, 1024)
+            if (artwork.bitmap != null) Cover(item, Modifier.resizeWithContentScale(scale, preview), 0.dp, art = artwork)
+        }
+        if (!poster && captions.isNotEmpty() && model.options[Pref.subtitles]) {
             BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 val height = if (bounds != null && scale == ContentScale.Fit)
                     minOf(maxHeight, maxWidth * (bounds.height / bounds.width)) else maxHeight
@@ -131,8 +138,18 @@ fun VideoSurface(modifier: Modifier, ratio: Int, owner: Page, controls: Boolean 
                     })
             }
         }
-        if (model.state.loading && !controls) {
-            androidx.compose.material3.CircularProgressIndicator(color = Paper, modifier = Modifier.size(36.dp))
+        val unsupported = poster && player.playbackState == Player.STATE_READY &&
+            !player.currentTracks.isEmpty && !player.currentTracks.isTypeSupported(androidx.media3.common.C.TRACK_TYPE_VIDEO)
+        if (unsupported) {
+            Text("No supported video track", color = Paper,
+                modifier = Modifier.background(Ink.copy(alpha = .84f), RoundedCornerShape(14.dp)).padding(12.dp))
+        } else if ((model.state.loading || poster) && !controls && model.state.error == null) {
+            var indicate by remember(model.current?.uri) { mutableStateOf(false) }
+            LaunchedEffect(model.current?.uri) {
+                delay(550)
+                indicate = true
+            }
+            if (indicate) androidx.compose.material3.CircularProgressIndicator(color = Paper, modifier = Modifier.size(36.dp))
         }
     }
 }

@@ -55,3 +55,9 @@ A picker request captures its media or playlist identity before leaving Suna. A 
 A version 1 JSON backup contains accessible file identities, personal marks, imported lyrics, bookmark times and ordered playlists. Optional position and day fields allow earlier archives to load. Suna keeps the higher listening total for each day on restore. Recents, grants, covers, settings and recordings stay outside the archive. Backups are plain text. Keep private exports in a trusted location.
 
 The writer enforces a 16 MiB UTF-8 limit. The reader accepts the known fields in any order. It matches a stored URI only when the folder, filename and size still agree, then tries a unique local path and size. It never opens a URI supplied by the archive. The user confirms the restore before a single Room transaction processes all records and verifies the document end. Unmatched files are skipped. Restoring creates new playlists, so repeating a restore can create multiple playlists with the same name.
+
+## Returning to Watch
+
+Enabling a video track can force a seek if Media3 has already discarded the previous keyframe. That seek can stall audio. Suna asks Media3 to keep the current keyframe in the encoded buffer when space permits, with no additional fixed back buffer. Size takes priority for local playback. This retains compressed data only. Listen still drops the surface and disables the video decoder.
+
+The preview releases its output when the replacement artwork enters the composition. On the return trip, a cached thumbnail covers the output until Media3 reports the first picture. A long keyframe interval can still delay the picture. Memory pressure, a seek or a different extractor can require loading the source again.
