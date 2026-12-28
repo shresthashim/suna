@@ -1,0 +1,469 @@
+package com.suna.player.playback
+
+import android.content.Context
+import android.media.AudioDeviceCallback
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
+import android.os.SystemClock
+import androidx.annotation.OptIn
+import androidx.media3.common.*
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
+import com.suna.player.Suna
+import com.suna.player.data.*
+import com.suna.player.domain.resumeAt
+import com.suna.player.domain.smartShuffle
+import kotlinx.coroutines.*
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.*
+import kotlin.math.min
+
+data class Transport(
+    val queue: List<Item> = emptyList(),
+    val index: Int = 0,
+    val playing: Boolean = false,
+    val loading: Boolean = false,
+    val shuffle: Boolean = false,
+    val repeat: Int = 0,
+    val listen: Boolean = false,
+    val error: String? = null,
+    val sleepUntil: Long? = null,
+    val endOfTrack: Boolean = false,
+    val fadeSleep: Boolean = true,
+    val loopA: Long? = null,
+    val loopB: Long? = null,
+    val route: String = "Device",
+    val trackRevision: Int = 0,
+) {
+    val current get() = queue.getOrNull(index)
+}
+
+data class Clock(val position: Long = 0, val duration: Long = 0)
+
+@OptIn(UnstableApi::class)
+fun Item.playable(subtitles: List<MediaItem.SubtitleConfiguration> = emptyList()): MediaItem {
+    require(uri.startsWith("content://"))
+    return MediaItem.Builder().setMediaId(uri).setUri(uri).setTag(this)
+        .setSubtitleConfigurations(subtitles)
+        .setMediaMetadata(MediaMetadata.Builder().setTitle(title).setArtist(artist).setAlbumTitle(album)
+            .setMediaType(if (video) MediaMetadata.MEDIA_TYPE_VIDEO else MediaMetadata.MEDIA_TYPE_MUSIC)
+            .setIsPlayable(true).build()).build()
+}
+
+private data class Snapshot(val rows: List<QueueRow>?, val state: Playback, val resume: Resume?)
+
+/** One instance per service. All player calls are confined to the main application looper. */
+@OptIn(UnstableApi::class)
+class Engine(private val app: Suna) : Player.Listener {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val catalog = app.catalog
+    private val dao = catalog.dao
+    private val audio = app.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+    val pipeline = AudioPipeline()
+    val tags = MutableStateFlow(Tags())
+    val player = ExoPlayer.Builder(app, pipeline.renderers(app))
+        .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA)
+            .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true)
+        .setHandleAudioBecomingNoisy(true)
+        .setWakeMode(C.WAKE_MODE_LOCAL)
+        .build()
+    val transport = MutableStateFlow(Transport())
+    val clock = MutableStateFlow(Clock())
+    private val state get() = transport.value
+    private val snapshots = Channel<Snapshot>(Channel.UNLIMITED)
+    private var settings = Options()
+    private var videoVisible = false
+    private var foreground = false
+    private var initialized = false
+    private var selection = 0
+    private var failures = 0
+    private var counted = false
+    private var playedMs = 0L
+    private var lastTick = 0L
+    private var lastSave = 0L
+    private var fadeStart = 0L
+    private var routeHeadset = false
+    private var operation: Job? = null
+    private val devices = object : AudioDeviceCallback() {
+        override fun onAudioDevicesAdded(added: Array<out AudioDeviceInfo>) = onRoute()
+        override fun onAudioDevicesRemoved(removed: Array<out AudioDeviceInfo>) = onRoute()
+    }
+
+    init {
+        player.addListener(this)
+        audio.registerAudioDeviceCallback(devices, null)
+        // Drain final checkpoints on the application scope even when the service is destroyed.
+        app.scope.launch(Dispatchers.IO) {
+            for (s in snapshots) {
+                try {
+                    dao.snapshot(s.rows, s.state, s.resume)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    catalog.report("Couldn't save the playback queue")
+                }
+            }
+        }
+        scope.launch {
+            app.settings.values.filterNotNull().collect {
+                settings = it
+                applySettings()
+            }
+        }
+        scope.launch {
+            try {
+                restore()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                catalog.report("The last queue couldn't be restored")
+            } finally {
+                initialized = true
+            }
+        }
+        scope.launch {
+            while (isActive) {
+                tick()
+                delay(when {
+                    state.loopB != null || state.sleepUntil != null || player.isPlaying && settings[Pref.fade] > 0 -> 100L
+                    foreground && !settings[Pref.powerSave] -> 300L
+                    else -> 1000L
+                })
+            }
+        }
+    }
+
+    private suspend fun restore() {
+        val options = app.settings.read()
+        val saved = dao.playback() ?: return
+        val items = withContext(Dispatchers.IO) {
+            val library = buildLibrary(dao.library().first(), dao.marks().first(), Filters(options))
+            dao.queue().mapNotNull { row -> library.byId[row.uri]?.let { row.rank to it.playable() } }
+        }
+        if (selection != 0 || items.isEmpty()) return
+        val index = items.indexOfFirst { it.first == saved.current }
+        transport.value = state.copy(listen = saved.listen)
+        player.shuffleModeEnabled = saved.shuffle
+        player.repeatMode = saved.repeatMode
+        player.setMediaItems(items.map { it.second }, index.coerceAtLeast(0),
+            if (index != -1 && options[Pref.remember]) saved.position else 0)
+        refreshQueue()
+        updateVideo()
+        publish()
+    }
+
+    private fun onRoute() {
+        val outputs = audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+        val external = outputs.firstOrNull { it.type in listOf(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+            AudioDeviceInfo.TYPE_BLE_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+            AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_USB_DEVICE) }
+        routeHeadset = external != null
+        transport.value = state.copy(route = external?.productName?.toString()?.ifBlank { "Headphones" } ?: "Device")
+        applySettings()
+    }
+
+    private fun applySettings() {
+        val saved = settings[Pref.headset].takeIf { it.isNotBlank() && routeHeadset } ?: settings[Pref.sound]
+        pipeline.sound = Sound.parse(saved)
+        pipeline.meter = foreground && settings[Pref.visualizer] && !settings[Pref.powerSave]
+        val params = PlaybackParameters(settings[Pref.speed].coerceIn(50, 250) / 100f,
+            settings[Pref.pitch].coerceIn(60, 160) / 100f)
+        if (player.playbackParameters != params) player.playbackParameters = params
+        updateVideo()
+    }
+
+    fun visible(value: Boolean) {
+        foreground = value
+        if (!value) {
+            videoVisible = false
+            checkpoint()
+        }
+        applySettings()
+    }
+
+    fun videoSurface(value: Boolean) {
+        videoVisible = value
+        updateVideo()
+    }
+
+    fun listen(value: Boolean) {
+        transport.value = state.copy(listen = value)
+        updateVideo()
+        checkpoint()
+    }
+
+    private fun updateVideo() {
+        val disabled = state.listen || !videoVisible
+        val params = player.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, disabled)
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, disabled || !settings[Pref.subtitles])
+            .build()
+        if (player.trackSelectionParameters != params) player.trackSelectionParameters = params
+    }
+
+    fun play(items: List<Item>, index: Int, listen: Boolean = settings[Pref.audioOnly],
+        shuffle: Boolean = false, start: Long? = null) {
+        if (index !in items.indices) return
+        selection++
+        failures = 0
+        operation?.cancel()
+        operation = scope.launch {
+            val smart = shuffle && settings[Pref.smart]
+            val ordered = withContext(Dispatchers.Default) {
+                if (smart) smartShuffle(items) { it.artist } else items
+            }
+            val at = if (smart) 0 else if (shuffle) ordered.indices.random() else index
+            val first = ordered[at]
+            val startAt = start ?: if (settings[Pref.remember] && (first.video || first.duration >= 600_000))
+                resumeAt(dao.position(first.uri) ?: 0, first.duration) else 0
+            val playlist = withContext(Dispatchers.Default) { ordered.map { it.playable() } }
+            initialized = true
+            transport.value = state.copy(listen = listen, error = null, loopA = null, loopB = null)
+            player.shuffleModeEnabled = shuffle && !smart
+            updateVideo()
+            player.setMediaItems(playlist, at, startAt)
+            player.prepare()
+            player.play()
+        }
+    }
+
+    fun enqueue(items: List<Item>, next: Boolean = false) {
+        if (items.isEmpty()) return
+        if (player.mediaItemCount == 0) return play(items, 0)
+        val at = if (next) player.currentMediaItemIndex + 1 else player.mediaItemCount
+        player.addMediaItems(at, items.map { it.playable() })
+        catalog.report(if (next) "Playing next" else "Added to queue")
+    }
+
+    fun toggle() {
+        if (player.playWhenReady && player.playbackState != Player.STATE_ENDED) {
+            player.pause()
+        } else if (player.mediaItemCount > 0) {
+            failures = 0
+            transport.value = state.copy(error = null)
+            if (player.playbackState == Player.STATE_ENDED) player.seekToDefaultPosition(0)
+            if (player.playbackState == Player.STATE_IDLE) player.prepare()
+            player.play()
+        }
+    }
+
+    fun jump(index: Int) {
+        if (index !in 0 until player.mediaItemCount) return
+        player.seekToDefaultPosition(index)
+        if (player.playbackState == Player.STATE_IDLE) player.prepare()
+        player.play()
+    }
+
+    fun previous() {
+        if (player.currentPosition > 3000 || !player.hasPreviousMediaItem()) seek(0) else player.seekToPreviousMediaItem()
+    }
+    fun next() {
+        if (player.hasNextMediaItem()) player.seekToNextMediaItem() else if (player.mediaItemCount > 0) player.seekToDefaultPosition(0)
+    }
+    fun seek(ms: Long) {
+        val duration = player.duration.takeIf { it > 0 } ?: Long.MAX_VALUE
+        player.seekTo(ms.coerceIn(0, duration))
+        updateClock()
+    }
+    fun skip(sign: Int) = seek(player.currentPosition + sign * settings[Pref.skip] * 1000L)
+    fun repeat() { player.repeatMode = when (player.repeatMode) {
+        Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+        Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+        else -> Player.REPEAT_MODE_OFF
+    } }
+    fun shuffle() { player.shuffleModeEnabled = !player.shuffleModeEnabled }
+
+    fun loop() {
+        val position = player.currentPosition
+        val a = state.loopA
+        transport.value = when {
+            a == null -> state.copy(loopA = position)
+            state.loopB != null -> state.copy(loopA = null, loopB = null)
+            position > a + 500 -> state.copy(loopB = position)
+            else -> { catalog.report("Choose an end point after A"); state }
+        }
+    }
+
+    fun sleep(minutes: Int?, end: Boolean = false, fade: Boolean = true) {
+        val deadline = minutes?.let { SystemClock.elapsedRealtime() + it * 60_000L }
+        transport.value = state.copy(sleepUntil = deadline, endOfTrack = end, fadeSleep = fade)
+        player.pauseAtEndOfMediaItems = end
+        if (!end && minutes == null) player.volume = 1f
+    }
+
+    fun selectTrack(type: Int, group: Tracks.Group?, index: Int = 0) {
+        val selection = player.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(type, false).clearOverridesOfType(type)
+        if (group != null) selection.setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, index))
+        player.trackSelectionParameters = selection.build()
+    }
+
+    fun subtitles(config: MediaItem.SubtitleConfiguration) {
+        val item = state.current ?: return
+        player.replaceMediaItem(player.currentMediaItemIndex, item.playable(listOf(config)))
+    }
+
+    private fun refreshQueue() {
+        val items = (0 until player.mediaItemCount).mapNotNull { player.getMediaItemAt(it).localConfiguration?.tag as? Item }
+        transport.value = state.copy(queue = items, index = player.currentMediaItemIndex)
+    }
+
+    private fun publish() {
+        transport.value = state.copy(index = player.currentMediaItemIndex, playing = player.isPlaying,
+            loading = player.playbackState == Player.STATE_BUFFERING && player.playWhenReady,
+            shuffle = player.shuffleModeEnabled, repeat = player.repeatMode)
+        updateClock()
+    }
+
+    private fun updateClock() {
+        clock.value = Clock(player.currentPosition.coerceAtLeast(0),
+            player.duration.takeIf { it > 0 } ?: state.current?.duration ?: 0L)
+    }
+
+    private fun checkpoint(queueChanged: Boolean = false) {
+        if (!initialized) return
+        val position = player.currentPosition.coerceAtLeast(0)
+        val rows = if (queueChanged) state.queue.mapIndexed { index, item -> QueueRow(index, item.uri) } else null
+        val saved = Playback(current = player.currentMediaItemIndex, position = position,
+            shuffle = player.shuffleModeEnabled, repeatMode = player.repeatMode, listen = state.listen)
+        snapshots.trySend(Snapshot(rows, saved, player.currentMediaItem?.let { Resume(it.mediaId, position) }))
+        lastSave = SystemClock.elapsedRealtime()
+    }
+
+    private fun record(force: Boolean) {
+        val uri = player.currentMediaItem?.mediaId ?: return
+        val seconds = playedMs / 1000
+        if (settings[Pref.history] && seconds > 0 && (force || seconds >= 15)) {
+            val addPlay = !counted
+            counted = true
+            playedMs %= 1000
+            catalog.task { catalog.record(uri, addPlay, seconds) }
+        } else if (!settings[Pref.history]) playedMs = 0L
+    }
+
+    private fun tick() {
+        val now = SystemClock.elapsedRealtime()
+        val deadline = state.sleepUntil
+        if (deadline != null && now >= deadline) {
+            player.pause()
+            sleep(null)
+        }
+        if (!player.isPlaying) return
+        if (lastTick > 0) playedMs += (now - lastTick).coerceIn(0, 5_000)
+        lastTick = now
+        record(force = false)
+        if (now - lastSave >= 10_000) checkpoint()
+        if (foreground || state.loopB != null) updateClock()
+        state.loopB?.let { if (player.currentPosition >= it) seek(state.loopA ?: 0L) }
+        val fade = settings[Pref.fade] * 1000L
+        val remaining = if (player.duration > 0) player.duration - player.currentPosition else Long.MAX_VALUE
+        var volume = 1f
+        if (fade > 0) volume = min((now - fadeStart).toFloat() / fade, remaining.toFloat() / fade)
+        if (state.fadeSleep) {
+            if (deadline != null) volume = min(volume, (deadline - now) / 10_000f)
+            if (state.endOfTrack) volume = min(volume, remaining / 10_000f)
+        }
+        val target = volume.coerceIn(0f, 1f)
+        if (player.volume != target) player.volume = target
+    }
+
+    override fun onEvents(player: Player, events: Player.Events) {
+        val changed = events.contains(Player.EVENT_TIMELINE_CHANGED) &&
+            (state.queue.size != player.mediaItemCount || events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION) ||
+                state.queue.indices.any { state.queue[it].uri != player.getMediaItemAt(it).mediaId })
+        if (changed) refreshQueue()
+        publish()
+        if (changed || events.containsAny(Player.EVENT_IS_PLAYING_CHANGED, Player.EVENT_POSITION_DISCONTINUITY,
+                Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED, Player.EVENT_REPEAT_MODE_CHANGED,
+                Player.EVENT_MEDIA_ITEM_TRANSITION)) checkpoint(changed)
+    }
+
+    override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
+        val previous = oldPosition.mediaItem?.mediaId ?: return
+        if (previous != newPosition.mediaItem?.mediaId) {
+            val pos = if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) 0 else oldPosition.positionMs
+            catalog.task { dao.save(Resume(previous, pos)) }
+        }
+    }
+
+    override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+        val previous = state.current?.uri
+        val seconds = playedMs / 1000
+        val addPlay = !counted
+        if (previous != null && seconds > 0 && settings[Pref.history]) catalog.task {
+            catalog.record(previous, addPlay, seconds)
+        }
+        counted = false
+        playedMs = 0
+        lastTick = 0L
+        pipeline.replayGain = null
+        transport.value = state.copy(loopA = null, loopB = null, error = null)
+        fadeStart = SystemClock.elapsedRealtime()
+        if (settings[Pref.fade] > 0) player.volume = 0f
+        updateVideo()
+    }
+
+    override fun onTracksChanged(tracks: Tracks) {
+        tags.value = readTags(tracks)
+        pipeline.replayGain = tags.value.gain
+        transport.value = state.copy(trackRevision = state.trackRevision + 1)
+        if (tracks.groups.isNotEmpty() && !tracks.isTypeSupported(C.TRACK_TYPE_AUDIO) &&
+            player.trackSelectionParameters.disabledTrackTypes.contains(C.TRACK_TYPE_VIDEO)) {
+            catalog.report("This file has no playable audio track")
+        }
+    }
+
+    override fun onIsPlayingChanged(isPlaying: Boolean) {
+        if (isPlaying) {
+            failures = 0
+            lastTick = SystemClock.elapsedRealtime()
+            fadeStart = lastTick
+            if (settings[Pref.fade] > 0) player.volume = 0f
+        } else {
+            record(force = true)
+            lastTick = 0
+        }
+    }
+
+    override fun onPlaybackSuppressionReasonChanged(playbackSuppressionReason: Int) {
+        if (settings[Pref.pauseOnLoss] &&
+            playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS) player.pause()
+    }
+
+    override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+        if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM &&
+            state.endOfTrack) sleep(null)
+    }
+
+    override fun onPlayerError(error: PlaybackException) {
+        val message = when (error.errorCode) {
+            PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND, PlaybackException.ERROR_CODE_IO_NO_PERMISSION ->
+                "Can't access this file. Check the folder or media permission."
+            else -> "This file is damaged or its format isn't supported."
+        }
+        transport.value = state.copy(error = message)
+        catalog.report(message)
+        failures++
+        if (failures < min(4, player.mediaItemCount) && player.hasNextMediaItem()) {
+            val captured = selection
+            scope.launch {
+                delay(450)
+                if (captured == selection && player.playerError != null && player.hasNextMediaItem()) {
+                    player.seekToNextMediaItem()
+                    player.prepare()
+                    player.play()
+                }
+            }
+        } else player.pause()
+    }
+
+    fun close() {
+        record(force = true)
+        checkpoint()
+        audio.unregisterAudioDeviceCallback(devices)
+        snapshots.close()
+        scope.cancel()
+        player.removeListener(this)
+        player.release()
+    }
+}

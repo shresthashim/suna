@@ -1,0 +1,57 @@
+package com.suna.player.playback
+
+import android.app.PendingIntent
+import androidx.annotation.OptIn
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.session.DefaultMediaNotificationProvider
+import androidx.media3.session.MediaSession
+import androidx.media3.session.MediaSessionService
+import com.suna.player.R
+import com.suna.player.Suna
+
+@OptIn(UnstableApi::class)
+class PlaybackService : MediaSessionService() {
+    private val app get() = application as Suna
+    private lateinit var session: MediaSession
+    private lateinit var engine: Engine
+
+    override fun onCreate() {
+        super.onCreate()
+        val provider = DefaultMediaNotificationProvider.Builder(this).build()
+        provider.setSmallIcon(R.drawable.suna_notification)
+        setMediaNotificationProvider(provider)
+        engine = Engine(app)
+        session = MediaSession.Builder(this, engine.player).apply {
+            packageManager.getLaunchIntentForPackage(packageName)?.let { intent ->
+                setSessionActivity(PendingIntent.getActivity(this@PlaybackService, 90, intent,
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+            }
+            setCallback(object : MediaSession.Callback {
+                override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
+                    if (controller.packageName != packageName && !controller.isTrusted) {
+                        return MediaSession.ConnectionResult.reject()
+                    }
+                    // Controllers may transport the current library, never inject arbitrary URLs.
+                    val commands = MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS.buildUpon()
+                        .remove(Player.COMMAND_CHANGE_MEDIA_ITEMS)
+                        .remove(Player.COMMAND_SET_MEDIA_ITEM)
+                        .remove(Player.COMMAND_SET_TRACK_SELECTION_PARAMETERS)
+                        .build()
+                    return MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
+                        .setAvailablePlayerCommands(commands).build()
+                }
+            })
+        }.build()
+        app.engine.value = engine
+    }
+
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo) = session
+
+    override fun onDestroy() {
+        app.engine.value = null
+        session.release()
+        engine.close()
+        super.onDestroy()
+    }
+}

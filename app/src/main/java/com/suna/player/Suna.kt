@@ -1,0 +1,29 @@
+package com.suna.player
+
+import android.app.Application
+import android.os.StrictMode
+import androidx.room.Room
+import com.suna.player.data.Catalog
+import com.suna.player.data.Settings
+import com.suna.player.data.SunaDatabase
+import com.suna.player.playback.Engine
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.MutableStateFlow
+
+class Suna : Application() {
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    val engine = MutableStateFlow<Engine?>(null)
+    val settings by lazy { Settings(this, scope) }
+    val catalog by lazy {
+        Catalog(this, Room.databaseBuilder(this, SunaDatabase::class.java, "library.db").build(), settings, scope)
+    }
+    override fun onCreate() {
+        super.onCreate()
+        if (BuildConfig.DEBUG) {
+            StrictMode.setThreadPolicy(StrictMode.ThreadPolicy.Builder().detectDiskReads().detectDiskWrites()
+                .detectNetwork().penaltyLog().build())
+            StrictMode.setVmPolicy(StrictMode.VmPolicy.Builder().detectLeakedClosableObjects()
+                .detectLeakedSqlLiteObjects().penaltyLog().build())
+        }
+    }
+}

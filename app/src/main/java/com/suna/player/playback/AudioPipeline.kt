@@ -32,6 +32,8 @@ class AudioPipeline : BaseAudioProcessor() {
     }
 
     override fun queueInput(inputBuffer: ByteBuffer) {
+        // Media3 can poll with its shared empty buffer even after an input drains.
+        if (!inputBuffer.hasRemaining()) return
         val output = replaceOutputBuffer(inputBuffer.remaining())
         val processor = stage
         if (processor == null) output.put(inputBuffer)

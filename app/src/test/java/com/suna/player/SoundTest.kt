@@ -8,6 +8,12 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class SoundTest {
+    @Test fun embeddedLyricsDecodeUtf8AndRejectTruncation() {
+        val data = byteArrayOf(3, 101, 110, 103, 0) + "सुन".toByteArray()
+        assertEquals("सुन", unsynchronizedLyrics(data))
+        assertNull(unsynchronizedLyrics(byteArrayOf(0, 1)))
+        assertNull(unsynchronizedLyrics(byteArrayOf(9, 0, 0, 0, 0)))
+    }
     private fun render(bytes: ByteArray, sound: Sound, meter: Boolean = true): ByteBuffer {
         val out = ByteBuffer.allocate(bytes.size)
         val peak = PcmStage(48000, 2).process(ByteBuffer.wrap(bytes), out, sound, null, meter)
