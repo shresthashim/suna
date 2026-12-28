@@ -63,3 +63,9 @@
 - Produced an early unsigned APK and App Bundle. Checked release lint, permissions, exported components and 16 KB alignment. The debug manifest had an unnecessary exported test activity. Replaced it with a private host.
 - Added AndroidX Macrobenchmark, isolated the profiling application ID and generated startup and library journeys on Android 15. An interrupted run was discarded and its 48 owned fixture rows were removed. Captured profiles through repeated launch, playback, queue and search paths.
 - Validated 22 JVM and 11 Android tests, including 10k and 50k library workloads. Added a release dependency inventory and the Protocol Buffers license to Settings.
+
+## 2026-12-28 · Engineering review
+
+- Replaced periodic paused-state polling with event-driven timing. Restricted metering to visible owners. Moved playlist mapping off the main thread, coalesced pending writes and avoided full queue enumeration for metadata notifications.
+- Fixed recovery after a damaged item to honor a subsequent Pause. Added an explicit fallback for silent video and improved search work cancellation and cache reuse.
+- Verified 29 JVM tests and three successive 15-test Android runs. The 2,000-entry playback stress test retained the current recording. Logged one Android framework window warning for follow-up.

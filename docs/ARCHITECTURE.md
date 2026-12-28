@@ -35,3 +35,9 @@ A missing or incompatible successor drains the tail normally. A seek discards ob
 ## Spatial output
 
 On Android 12L and later, Suna opts into Android's spatial audio behavior only when the listener enables it. The operating system determines support for a recording and output route. Android 8 through 12 can expose a legacy headphone virtualizer on the player's audio session. Querying and applying effects happens off the main thread. Changes to the route, enabled state or session release the previous effect.
+
+## Service scheduling and persistence
+
+Playback time advances on the service looper. When paused with no deadline, the progress coroutine waits for an event. Playing uses 300 ms foreground and 1,000 ms background or saver intervals. A fade or approaching loop end temporarily requests a shorter interval. Media3 retains control of audio focus and decoder timing. A failed item's delayed skip checks the same error, selection and play intent before continuing.
+
+A playlist-change reason invalidates the queue view. Metadata-only updates avoid scanning the timeline. The application-scoped writer coalesces pending saves, keeping the latest immutable queue reference and one resume position per changed URI. It maps rows and transacts off the main thread. Reordering preserves the current Media3 item even if two queue entries share the same URI.
