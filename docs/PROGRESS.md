@@ -24,3 +24,10 @@
 - Added a MediaSessionService, controller binding, track mode management, timed pause, queue persistence, optional nine-band DSP and a fixture generator.
 - An instrumented AAC decode exposed a shared zero-length Media3 buffer. Fixed the processor to return early on empty input. Two subsequent connected runs passed.
 - Latest checkpoint has 13 passing JVM tests and 5 connected tests. The emulator used a real synthetic MP4. The UI binding is next.
+
+## 2026-12-28 · Native interface and first review
+
+- Implemented launch, permissions, home, browsing, search, album/artist/folder details, playlists, player, lyrics, queue, fullscreen, equalizer, timer, settings, statistics and document workflows.
+- Verified the denial path, Settings re-grant, automatic discovery of nine audio files and two videos, seeking and persistent restore. Corrected a wrapped Nepali wordmark, EQ spacing and the surface lifetime race between preview and fullscreen.
+- Observed landscape video and PiP, pause and resume while asleep and a restored video position after an emulator restart. Fixed a transient empty-queue redirect caught by a Compose navigation test.
+- Removed the transitive Media3 network-state permission and confirmed the APK has no network or microphone permissions. Passed 16 JVM tests and 6 Android 15 tests. Lint, release profiling and further review follow.
