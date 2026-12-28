@@ -1,11 +1,13 @@
 package com.suna.player
 
 import android.app.Application
+import android.content.ComponentCallbacks2
 import android.os.StrictMode
 import androidx.room.Room
 import com.suna.player.data.Catalog
 import com.suna.player.data.Settings
 import com.suna.player.data.SunaDatabase
+import com.suna.player.design.Artwork
 import com.suna.player.playback.Engine
 import com.suna.player.launcher.WidgetPublisher
 import kotlinx.coroutines.*
@@ -19,6 +21,12 @@ class Suna : Application() {
     val catalog by lazy {
         Catalog(this, Room.databaseBuilder(this, SunaDatabase::class.java, "library.db").build(), settings, scope)
     }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) Artwork.trim()
+    }
+
     override fun onCreate() {
         super.onCreate()
         if (BuildConfig.DEBUG) {

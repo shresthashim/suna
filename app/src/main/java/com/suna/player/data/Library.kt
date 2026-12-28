@@ -51,7 +51,7 @@ data class Item(val media: Media, val mark: Mark = Mark(media.uri)) {
     val duration get() = media.duration
     val credit get() = if (media.artist.isBlank() && mark.artist == null && video) media.folder.trimEnd('/').substringAfterLast('/') else artist
     val terms by lazy(LazyThreadSafetyMode.PUBLICATION) {
-        searchable(listOf(title, artist, album, media.genre, media.folder, media.file).joinToString(" "))
+        searchable("$title $artist $album " + media.genre + " " + media.folder + " " + media.file)
     }
 }
 
