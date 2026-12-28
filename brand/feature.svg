@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="500" viewBox="0 0 1024 500">
+<rect width="1024" height="500" fill="#131210"/>
+<circle cx="763" cy="202" r="137" fill="#FF7849"/>
+<path fill="#131210" d="M400 300Q590 86 756 220T1050 140V510H400Z"/>
+<path fill="none" stroke="#FF7849" stroke-width="2" d="M440 332C720 -38 774 424 1080 110"/>
+<path fill="none" stroke="#FF7849" stroke-width="2" d="M440 342C720 -28 774 434 1080 120"/>
+<path fill="none" stroke="#FF7849" stroke-width="2" d="M440 352C720 -18 774 444 1080 130"/>
+<path fill="none" stroke="#FF7849" stroke-width="2" d="M440 362C720 -8 774 454 1080 140"/>
+<path fill="none" stroke="#FF7849" stroke-width="2" d="M440 372C720 2 774 464 1080 150"/>
+<path fill="none" stroke="#FF7849" stroke-width="2" d="M440 382C720 12 774 474 1080 160"/>
+<path fill="none" stroke="#FF7849" stroke-width="2" d="M440 392C720 22 774 484 1080 170"/>
+<path fill="none" stroke="#FF7849" stroke-width="2" d="M440 402C720 32 774 494 1080 180"/>
+<path fill="none" stroke="#FF7849" stroke-width="2" d="M440 412C720 42 774 504 1080 190"/>
+<path fill="none" stroke="#FF7849" stroke-width="2" d="M440 422C720 52 774 514 1080 200"/>
+<path fill="none" stroke="#FF7849" stroke-width="2" d="M440 432C720 62 774 524 1080 210"/>
+<path fill="none" stroke="#FF7849" stroke-width="2" d="M440 442C720 72 774 534 1080 220"/>
+<path fill="none" stroke="#FF7849" stroke-width="2" d="M440 452C720 82 774 544 1080 230"/>
+<path fill="none" stroke="#FF7849" stroke-width="2" d="M440 462C720 92 774 554 1080 240"/>
+<path fill="none" stroke="#FF7849" stroke-width="2" d="M440 472C720 102 774 564 1080 250"/>
+<path fill="none" stroke="#FF7849" stroke-width="2" d="M440 482C720 112 774 574 1080 260"/>
+<path fill="none" stroke="#FF7849" stroke-width="2" d="M440 492C720 122 774 584 1080 270"/>
+<path fill="none" stroke="#FF7849" stroke-width="2" d="M440 502C720 132 774 594 1080 280"/>
+<path fill="none" stroke="#FF7849" stroke-width="2" d="M440 512C720 142 774 604 1080 290"/>
+<path fill="none" stroke="#FF7849" stroke-width="2" d="M440 522C720 152 774 614 1080 300"/>
+<path fill="none" stroke="#FF7849" stroke-width="2" d="M440 532C720 162 774 624 1080 310"/>
+<path fill="none" stroke="#FF7849" stroke-width="2" d="M440 542C720 172 774 634 1080 320"/>
+<path fill="none" stroke="#FF7849" stroke-width="2" d="M440 552C720 182 774 644 1080 330"/>
+<path fill="none" stroke="#FF7849" stroke-width="2" d="M440 562C720 192 774 654 1080 340"/>
+<path fill="none" stroke="#FF7849" stroke-width="2" d="M440 572C720 202 774 664 1080 350"/>
+<path fill="none" stroke="#FF7849" stroke-width="2" d="M440 582C720 212 774 674 1080 360"/>
+<path fill="none" stroke="#FF7849" stroke-width="2" d="M440 592C720 222 774 684 1080 370"/>
+<path fill="none" stroke="#FF7849" stroke-width="2" d="M440 602C720 232 774 694 1080 380"/>
+<path fill="none" stroke="#FF7849" stroke-width="2" d="M440 612C720 242 774 704 1080 390"/>
+<path fill="none" stroke="#FF7849" stroke-width="2" d="M440 622C720 252 774 714 1080 400"/>
+<path fill="none" stroke="#FF7849" stroke-width="2" d="M440 632C720 262 774 724 1080 410"/>
+<path fill="none" stroke="#FF7849" stroke-width="2" d="M440 642C720 272 774 734 1080 420"/>
+<path fill="none" stroke="#FF7849" stroke-width="2" d="M440 652C720 282 774 744 1080 430"/>
+<path fill="none" stroke="#FF7849" stroke-width="2" d="M440 662C720 292 774 754 1080 440"/>
+<path fill="none" stroke="#FF7849" stroke-width="2" d="M440 672C720 302 774 764 1080 450"/>
+<path fill="none" stroke="#FF7849" stroke-width="2" d="M440 682C720 312 774 774 1080 460"/>
+<path fill="none" stroke="#FF7849" stroke-width="2" d="M440 692C720 322 774 784 1080 470"/>
+<path fill="none" stroke="#FF7849" stroke-width="2" d="M440 702C720 332 774 794 1080 480"/>
+<path fill="none" stroke="#FF7849" stroke-width="2" d="M440 712C720 342 774 804 1080 490"/>
+<defs><linearGradient id="shade"><stop stop-color="#131210" offset="0.435"/><stop stop-color="#131210" stop-opacity="0" offset="0.64"/></linearGradient></defs>
+<rect fill="url(#shade)" width="1024" height="500"/>
+<g transform="translate(104 174) scale(2.2)">
+  <path fill="none" stroke="#FFF7EA" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" d="M30 12C26 5 8 5 8 14C8 23 30 18 30 28C30 37 12 38 6 30"/>
+  <path fill="none" stroke="#FFF7EA" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" d="M44 8V23C44 39 68 39 68 23V8"/>
+  <path fill="none" stroke="#FFF7EA" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" d="M83 8V34V19C83 3 107 3 107 19V34"/>
+  <path fill="none" stroke="#FFF7EA" stroke-width="8" stroke-linejoin="round" stroke-linecap="round" d="M120.6 21a13.4 13.4 0 1 0 26.8 0a13.4 13.4 0 1 0 -26.8 0M147.4 21V34"/>
+  <path fill="#FF7849" d="M159 33a5 5 0 1 0 10 0a5 5 0 1 0 -10 0"/>
+</g>
+<text x="111" y="332" fill="#FFF7EA" font-family="Plus Jakarta Sans, sans-serif" font-size="34">Just listen.</text></svg>

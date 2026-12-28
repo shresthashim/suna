@@ -1,0 +1,6 @@
+<resources>
+    <style name="Theme.Suna.Start" parent="Theme.Suna">
+        <item name="android:windowSplashScreenBackground">@color/ink</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/suna</item>
+    </style>
+</resources>
