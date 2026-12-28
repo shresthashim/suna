@@ -75,3 +75,10 @@
 - Gated cached media, queue restoration and backup on current permissions. Preserved playlist identifiers when two access methods point at the same recording.
 - Reproduced video revocation, selected-only access and process death during a folder grant. Verified overlap with both automatic and folder-based discovery.
 - Bound file selection to the original destination, capped backup output and made restore transactional through the end of the document. Passed 34 JVM and 18 Android tests with no skips.
+
+## 2026-12-28 · Usability review
+
+- Corrected narrow layouts at 160% and 200% text size and added a wider Home and Library. Reviewed large-screen playback while resizing. Verified menu and drag reordering, including moving a playing item to the end of an eleven-item queue.
+- Separated horizontal EQ scrolling from gain changes, added range and queue actions, adjusted contrast and corrected plurals. Expanded the README with tablet images and a [nine-second recording](screenshots/watch-listen.gif).
+- Reproduced an audio rebuffer on switching to Watch and a brief black preview in both directions. Retained the encoded sync sample where possible and synchronized the picture with actual surface state. Confirmed three clean captures and checked the rendered frame, media clock and audio underruns.
+- The emulator stopped during one connected run. Rebooted it, restored all three animation scales and ran the full suite again. All 36 JVM and 20 connected cases passed with no skips. Hardware and release checks remain.

@@ -19,3 +19,7 @@ Reviewed 28 December 2026. Versions are pinned in the Gradle catalog. These deci
 - The [Android page size guide](https://developer.android.com/guide/practices/page-sizes), [zipalign](https://developer.android.com/tools/zipalign) and [bundletool](https://developer.android.com/tools/bundletool) cover release archive and native alignment checks.
 
 - [Selected video access on resume](https://developer.android.com/about/versions/14/changes/partial-photo-video-access), [activity result lifetimes](https://developer.android.com/training/basics/intents/result) and the [local-only intent extra](https://developer.android.com/reference/android/content/Intent#EXTRA_LOCAL_ONLY) inform access rechecks and local document selection.
+
+- [Android accessibility guidance](https://developer.android.com/guide/topics/ui/accessibility/apps) and [WCAG contrast criteria](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html) inform Suna's 4.5 to 1 target for small text. The [contrast test](../app/src/test/java/com/suna/player/ContrastTest.kt) samples the production palette and artwork overlay colors.
+
+- [Media3 back buffer configuration](https://developer.android.com/reference/androidx/media3/exoplayer/DefaultLoadControl.Builder), [keyframe retention](https://developer.android.com/reference/androidx/media3/exoplayer/LoadControl) and the [first-frame callback](https://developer.android.com/reference/androidx/media3/common/Player.Listener#onRenderedFirstFrame()) informed the Watch handoff. The decoder stays disabled while listening.

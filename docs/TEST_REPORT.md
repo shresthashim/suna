@@ -22,13 +22,13 @@ The folder-only path was also tested with a persisted grant to Music and no broa
 
 ## Gallery review
 
-Inspected the live welcome, empty and populated library, home, grid and list, artist, album, playlist, search, mixed queue, player, lyric viewer, video, equalizer, statistics and settings screens. Compared dark and light modes. Saving the queue created an eleven-item playlist. Choosing a line in Amber Light.lrc moved the active lyric. Importing Trail.m3u8 resolved all three items in order including the video. Reviewed the [gallery](GALLERY.md) and checked its relative links. Single-item labels in albums and statistics need a grammar correction.
+Inspected the live welcome, empty and populated library, home, grid and list, artist, album, playlist, search, mixed queue, player, lyric viewer, video, equalizer, statistics and settings screens. Compared dark and light modes. Saving the queue created an eleven-item playlist. Choosing a line in Amber Light.lrc moved the active lyric. Importing Trail.m3u8 resolved all three items in order including the video. Reviewed the [gallery](GALLERY.md) and checked its relative links. The later usability pass corrected singular labels in albums and statistics.
 
 ## Android launcher
 
 18 JVM and 8 Android 15 tests passed. The launcher tests check the three registered intents, non-polling provider metadata and actual RemoteViews inflation. The playback test uses immutable widget pending intents to play and pause with the activity in the background.
 
-On the emulator launcher, tapping Add player widget and confirming left playback paused. Tested play, next, pause, app process death and a widget-initiated cold resume. A completed video initially resumed at the end. After correction, repeating process death and tapping Play gave PLAYING at 0 ms and visible video at five seconds. Switching rapidly into fullscreen can still show black video during uninterrupted audio. This is tracked for a dedicated rendering test.
+On the emulator launcher, tapping Add player widget and confirming left playback paused. Tested play, next, pause, app process death and a widget-initiated cold resume. A completed video initially resumed at the end. After correction, repeating process death and tapping Play gave PLAYING at 0 ms and visible video at five seconds. At this checkpoint, switching rapidly into fullscreen could show black video during uninterrupted audio. The surface review below covers the correction.
 
 ## Surface transitions and captions
 
@@ -63,3 +63,19 @@ On Android 15 with the synthetic library, full audio and video access yielded 11
 With those grants, opened the system document tree picker and ended the Suna process before confirming the folder. Android returned a single result to a new process. The library showed all 11 recordings, 21 source entries when merging was disabled and 11 again after enabling it. Tests also cover selections with the same filename, folder and size on separate volumes. This uses synthetic source identities, so a real removable drive is still a hardware check.
 
 Three Room cases exercise the current and previous forms of version 1 backups, remapping a changed URI, unmatched records, an unmounted volume, Nepali text, bookmarks, listening totals and resume positions. The invalid cases include truncated data, trailing data, a repeated field, an unsupported version and excessive nesting. Each must leave the original user data intact.
+
+## Usability review · controls and screen sizes
+
+The 320 dp layout used a 720 × 1480 display at 360 dpi with 160% and 200% font scales. The review caught a welcome illustration crossing the title, an awkward track title break and missing space for video options. [Compact and wide captures](GALLERY.md#small-screens-and-larger-text) show the changes. The Android queue and accessibility tests passed together at standard and double text size. A horizontal drag once raised an EQ band by 5 dB. It now scrolls the frequencies without changing gain. A separate test exercises the range actions and a deliberate adjustment.
+
+On a 1760 × 1280 tablet at 280 dpi, Home and Library displayed two columns. Returning to phone width kept Northbound playing from 17,969 to 20,914 ms. A tap moved a playing queue entry to second place, a long drag moved it to fifth and edge scrolling moved it to eleventh. The media session still reported the same recording playing at 27,404 ms.
+
+The first contrast checks measured 3.53 to 1 on album metadata, 4.11 on featured credits and 3.04 on video text. After changing the overlays and label colors, the lowest sampled small-text ratio was 5.05 to 1. White video backgrounds gave 5.40 for text and 3.25 for icons. These automated samples and semantic actions do not establish full TalkBack or Switch Access coverage.
+
+## Usability review · playback
+
+A synthetic MP4 has keyframes about 21 seconds apart. The initial nine-second Watch → Listen → Watch recording had 32 nearly black frames out of 194. A first fix still left flashes as rendering stopped or started. With preview disposal synchronized to the replacement artwork, three more runs showed zero such frames out of 177, 188 and 186. The check used FFmpeg signalstats on a 390 × 162 patch at (88, 306) of each 576 × 1248 capture. This particular red fixture has a mean luma above 49 there. A mean below 26 flags a black output. See the [first clean run](screenshots/watch-listen.gif), converted to 12 fps for the README.
+
+A separate test changes mode during playback, counts rebuffer events and Media3 audio underruns and checks real display pixels after the first rendered frame. See the [timing observations](PERFORMANCE.md#return-to-watch). These tests use the emulator's silent audio sink.
+
+With Android battery level simulated at 10%, Battery Saver enabled and a running-critical trim delivered, Android reported a sleeping screen and the playback clock advanced from 54,037 to 74,747 ms. Restored battery and display defaults after the run. System UI displayed a responsiveness warning during one emulator boot under host load. Suna's process exit history showed no ANR for this session.
