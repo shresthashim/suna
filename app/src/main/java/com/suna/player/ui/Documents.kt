@@ -87,9 +87,9 @@ private fun Model.readDocument(uri: Uri, target: FileRequest) {
                 }
             }
             FileAction.Restore -> {
-                val backup = boundedText(uri, 16_777_216)
+                val backup = boundedText(uri, MAX_BACKUP_BYTES)
                 withContext(Dispatchers.Main) {
-                    request = Request("Restore library?", "This replaces saved details on matching files and adds new playlists. The original media stays untouched.",
+                    request = Request("Restore library?", "Update matching files in Suna and add playlists. Keep the higher listening total for each day. Media files stay untouched.",
                         button = "Restore") {
                         catalog.task("Invalid backup. No changes made.") {
                             val result = catalog.restore(backup)
@@ -140,13 +140,11 @@ private fun Model.readDocument(uri: Uri, target: FileRequest) {
 private fun Model.writeDocument(uri: Uri, target: FileRequest) {
     val action = target.action
     catalog.task("Couldn't save this file") {
-        val data = if (action == FileAction.Backup) catalog.backup() else {
+        val bytes = if (action == FileAction.Backup) catalog.backup() else {
             val byId = catalog.snapshot().byId
             val mix = checkNotNull(dao.mix(target.id))
-            m3u(dao.members(mix.id).mapNotNull { byId[it.uri] })
+            m3u(dao.members(mix.id).mapNotNull { byId[it.uri] }).toByteArray().also { require(it.size <= 4_194_304) }
         }
-        val bytes = data.toByteArray()
-        require(bytes.size <= if (action == FileAction.Backup) 16_777_216 else 4_194_304)
         checkNotNull(app.contentResolver.openOutputStream(uri, "wt")).use { it.write(bytes) }
         catalog.report(if (action == FileAction.Backup) "Library backup saved" else "Playlist exported")
     }

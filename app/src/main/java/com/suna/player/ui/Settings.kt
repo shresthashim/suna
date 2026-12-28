@@ -129,7 +129,7 @@ fun SettingsScreen(page: Page) {
                         }
                     }
                     Section("Local backup")
-                    Text("Back up playlists, favorites, library edits, imported lyrics, play counts and bookmarks for indexed files. Covers, settings and media files are separate.",
+                    Text("Back up playlists, favorites, library edits, imported lyrics, bookmarks, resume points, play counts and daily listening time. Includes accessible files only. Covers, settings, search terms and media files stay separate. Maximum 16 MB.",
                         Modifier.padding(horizontal = edge, vertical = 8.dp), style = type.bodyMedium, color = colors.onSurfaceVariant)
                     RowAction("Save backup", R.drawable.ic_share) { model.choose(FileAction.Backup) }
                     RowAction("Restore backup", R.drawable.ic_download) { model.choose(FileAction.Restore) }
