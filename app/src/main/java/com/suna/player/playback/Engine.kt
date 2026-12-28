@@ -522,6 +522,8 @@ class Engine(private val app: Suna) : Player.Listener {
         val changed = queueChanged
         queueChanged = false
         if (changed) refreshQueue()
+        if (events.containsAny(Player.EVENT_TRACKS_CHANGED, Player.EVENT_PLAYBACK_STATE_CHANGED,
+                Player.EVENT_PLAY_WHEN_READY_CHANGED)) checkOutput()
         publish()
         updateCrossfade()
         if (changed || events.containsAny(Player.EVENT_IS_PLAYING_CHANGED, Player.EVENT_POSITION_DISCONTINUITY,
@@ -562,21 +564,29 @@ class Engine(private val app: Suna) : Player.Listener {
         tags.value = readTags(tracks)
         pipeline.replayGain = tags.value.gain
         transport.value = state.copy(trackRevision = state.trackRevision + 1)
-        checkAudio(tracks)
     }
 
-    private fun checkAudio(tracks: Tracks) {
-        if (tracks.groups.isEmpty() || !player.playWhenReady) return
-        if ((state.listen || !foreground) && !tracks.isTypeSupported(C.TRACK_TYPE_AUDIO) &&
-            player.trackSelectionParameters.disabledTrackTypes.contains(C.TRACK_TYPE_VIDEO)) {
-            player.pause()
-            catalog.report("No playable audio. Choose Watch to view the video.")
+    private fun checkOutput() {
+        // Media3 may advance the clock on a recognized container with no usable decoder.
+        // Wait until track selection is complete. A disabled video track can still be supported.
+        if (!player.playWhenReady || player.playbackState != Player.STATE_READY) return
+        val tracks = player.currentTracks
+        if (tracks.isEmpty || tracks.isTypeSelected(C.TRACK_TYPE_AUDIO) || tracks.isTypeSupported(C.TRACK_TYPE_AUDIO)) return
+        if (tracks.isTypeSelected(C.TRACK_TYPE_VIDEO) || tracks.isTypeSupported(C.TRACK_TYPE_VIDEO)) {
+            if (state.listen || !foreground) {
+                player.pause()
+                catalog.report("No playable audio. Choose Watch to view the video.")
+            }
+            return
         }
+        player.stop()
+        reportFailure("This device can’t decode this recording.", null)
     }
 
     override fun onIsPlayingChanged(isPlaying: Boolean) {
         if (isPlaying) {
-            failures = 0
+            if (player.currentTracks.isTypeSelected(C.TRACK_TYPE_AUDIO) ||
+                player.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO)) failures = 0
             lastTick = SystemClock.elapsedRealtime()
             fadeStart = lastTick
             if (settings[Pref.fade] > 0) player.volume = 0f
@@ -593,7 +603,7 @@ class Engine(private val app: Suna) : Player.Listener {
     }
 
     override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
-        if (!playWhenReady) recovery?.cancel() else checkAudio(player.currentTracks)
+        if (!playWhenReady) recovery?.cancel()
         if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM &&
             state.endOfTrack) sleep(null)
     }
@@ -602,8 +612,14 @@ class Engine(private val app: Suna) : Player.Listener {
         val message = when (error.errorCode) {
             PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND, PlaybackException.ERROR_CODE_IO_NO_PERMISSION ->
                 "Can't access this file. Check the folder or media permission."
+            PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED,
+            PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED -> "This device can’t decode this recording."
             else -> "This file is damaged or its format isn't supported."
         }
+        reportFailure(message, error)
+    }
+
+    private fun reportFailure(message: String, error: PlaybackException?) {
         transport.value = state.copy(error = message)
         catalog.report(message)
         failures++
@@ -613,7 +629,7 @@ class Engine(private val app: Suna) : Player.Listener {
             recovery = scope.launch {
                 delay(450)
                 if (captured == selection && player.playWhenReady && player.playerError === error &&
-                    player.hasNextMediaItem()) {
+                    player.playbackState == Player.STATE_IDLE && state.error == message && player.hasNextMediaItem()) {
                     player.seekToNextMediaItem()
                     player.prepare()
                 }
