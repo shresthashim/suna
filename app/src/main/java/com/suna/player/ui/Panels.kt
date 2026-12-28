@@ -42,7 +42,7 @@ fun Panels() {
     val item = selected?.let { model.library.byId[it.uri] ?: it }
     fun close() { model.panel = null }
     ModalBottomSheet(onDismissRequest = ::close, containerColor = colors.surfaceContainer,
-        tonalElevation = Dimensions.modalElevation, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        tonalElevation = Dimensions.modalElevation, sheetState = rememberBottomSheetState(SheetValue.Hidden, setOf(SheetValue.Hidden, SheetValue.Expanded))) {
         key(panel) {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 28.dp)) {
                 when (panel) {

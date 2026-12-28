@@ -91,7 +91,7 @@ fun SoundScreen() {
             Spacer(Modifier.height(12.dp))
             BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 12.dp)
                 .clip(RoundedCornerShape(24.dp)).background(colors.surfaceContainer).padding(vertical = 16.dp)) {
-                val slot = maxOf(48.dp, maxWidth / frequencies.size)
+                val slot = maxOf(36.dp, maxWidth / frequencies.size)
                 Row(Modifier.horizontalScroll(rememberScrollState())) {
                     frequencies.forEachIndexed { index, hz ->
                         Band(hz, sound.bands[index], Modifier.width(slot)) { value, done ->
@@ -191,11 +191,24 @@ fun Adjust(title: String, value: Int, range: IntRange, suffix: String,
             Line(title, Modifier.weight(1f))
             Line(label(draft ?: value), style = type.titleSmall, color = colors.primary)
         }
-        Slider((draft ?: value).toFloat(), {
+        val slider = remember(range) { SliderState(value.toFloat(), trackRange = range.first.toFloat()..range.last.toFloat()) }
+        LaunchedEffect(draft, value) { slider.value = (draft ?: value).toFloat() }
+        Slider(slider, {
             val v = it.roundToInt()
             if (v != draft) { draft = v; change(v, false) }
-        }, valueRange = range.first.toFloat()..range.last.toFloat(), modifier = Modifier.semantics {
+        }, modifier = Modifier.semantics {
             contentDescription = title; stateDescription = label(draft ?: value)
-        }, onValueChangeFinished = { change(draft ?: value, true); draft = null })
+        }, onValueChangeFinished = { change(draft ?: value, true); draft = null },
+            track = { state ->
+                val tint = colors.primary
+                val line = colors.outlineVariant
+                Canvas(Modifier.fillMaxWidth().height(5.dp)) {
+                    val centerY = center.y
+                    val point = size.width * (state.value - range.first) / (range.last - range.first)
+                    drawLine(line, Offset(0f, centerY), Offset(size.width, centerY), size.height, StrokeCap.Round)
+                    drawLine(tint, Offset(0f, centerY), Offset(point, centerY), size.height, StrokeCap.Round)
+                }
+            },
+            thumb = { Box(Modifier.size(16.dp).background(colors.primary, CircleShape)) })
     }
 }

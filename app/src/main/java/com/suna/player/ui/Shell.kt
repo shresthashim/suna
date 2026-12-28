@@ -94,7 +94,7 @@ private fun Welcome() {
             .padding(top = 20.dp, bottom = 16.dp), horizontalAlignment = Alignment.Start) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Image(painterResource(R.drawable.wordmark), "suna.", Modifier.width(142.dp).aspectRatio(171f/42))
-                Text("सुन", color = Ember, style = type.headlineSmall)
+                Text("सुन", Modifier.widthIn(min = 64.dp), color = Ember, style = type.headlineSmall, softWrap = false)
             }
             Spacer(Modifier.height(16.dp))
             Text("Just listen.", style = type.displaySmall, color = Paper)
