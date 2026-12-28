@@ -27,14 +27,20 @@ data class Library(
     val ready: Boolean = false,
 )
 
-internal fun buildLibrary(files: List<Media>, marks: List<Mark>, filter: Filters): Library {
+internal fun buildLibrary(
+    files: List<Media>, marks: List<Mark>, filter: Filters, previous: Map<String, Item> = emptyMap(),
+): Library {
     val personal = marks.associateBy(Mark::uri)
     val visible = ArrayList<Item>(files.size)
     val hidden = mutableListOf<Item>()
     val candidates = linkedSetOf<Item>()
     val seen = hashMapOf<Pair<String, Long>, Item>()
     for (file in files) {
-        val item = Item(file, personal[file.uri] ?: Mark(file.uri))
+        // A play count or favorite change should not invalidate the search text of every recording.
+        val existing = previous[file.uri]
+        val mark = personal[file.uri] ?: Mark(file.uri)
+        val item = if (existing != null && existing.media == file && existing.mark == mark)
+            existing else Item(file, mark)
         if (item.mark.hidden) {
             hidden.add(item)
             continue
@@ -66,7 +72,9 @@ class Catalog(
     val indexer = Indexer(context, dao)
     val messages = MutableSharedFlow<String>(extraBufferCapacity = 16)
     private val filters = settings.values.filterNotNull().map(::Filters).distinctUntilChanged()
-    val library = combine(dao.library(), dao.marks(), filters, ::buildLibrary)
+    val library = combine(dao.library(), dao.marks(), filters, ::Triple)
+        .runningFold(Library()) { old, (files, marks, filter) -> buildLibrary(files, marks, filter, old.byId) }
+        .drop(1)
         .flowOn(Dispatchers.Default).stateIn(scope, SharingStarted.WhileSubscribed(5000), Library())
     private val changes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     private val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {

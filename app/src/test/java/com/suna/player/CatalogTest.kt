@@ -23,6 +23,15 @@ class CatalogTest {
 
     private val filter = Filters(false, 10, setOf("Voice"), true)
     private val sample = Media("content://one", "store:a:false", "Dawn.mp3", "Tunes", false, size = 400)
+    @Test fun changingOneTitlePreservesOtherSearchEntries() {
+        val files = listOf(sample, sample.copy(uri = "b", file = "Two.mp3"))
+        val initial = buildLibrary(files, emptyList(), filter)
+        val updated = buildLibrary(files, listOf(Mark("b", title = "Sunset")), filter, initial.byId)
+        assertSame(initial.items.first(), updated.items.first())
+        assertNotSame(initial.items.last(), updated.items.last())
+        assertTrue("sunset" in updated.items.last().terms)
+    }
+
     @Test fun duplicateDetectionDoesNotRemoveDistinctFilesOrZeroSize() {
         val files = listOf(sample, sample.copy(uri = "b", source = "tree"), sample.copy(uri = "c", folder = "Other"),
             sample.copy(uri = "d", size = 0), sample.copy(uri = "e", size = 0))

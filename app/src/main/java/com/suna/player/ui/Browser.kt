@@ -79,7 +79,10 @@ fun Browser(route: Route) {
                 grouped -> data.items
                 else -> collection(data.items, cat, route.key)
             }
-            val matches = if (text.isBlank()) rows else rows.filter { query.matches(it.terms) }
+            val matches = if (text.isBlank()) rows else rows.filterIndexed { index, item ->
+                if (index % 128 == 0) ensureActive()
+                query.matches(item.terms)
+            }
             val buckets = when {
                 cat == "Playlists" || search && cat == "All" && text.isNotBlank() -> mixes
                     .filter { query.matches(searchable(it.name)) }.map { playlist ->

@@ -50,8 +50,6 @@ fun Item.playable(subtitles: List<MediaItem.SubtitleConfiguration> = emptyList()
             .setIsPlayable(true).build()).build()
 }
 
-private data class Snapshot(val rows: List<QueueRow>?, val state: Playback, val resume: Resume?)
-
 /** One instance per service. All player calls are confined to the main application looper. */
 @OptIn(UnstableApi::class)
 class Engine(private val app: Suna) : Player.Listener {
@@ -70,9 +68,10 @@ class Engine(private val app: Suna) : Player.Listener {
     val transport = MutableStateFlow(Transport())
     val clock = MutableStateFlow(Clock())
     private val state get() = transport.value
-    private val snapshots = Channel<Snapshot>(Channel.UNLIMITED)
+    private val snapshots = PlaybackWriter(app.scope, catalog)
     private var settings = Options()
     private val surfaces = mutableSetOf<Any>()
+    private val meters = mutableSetOf<Any>()
     private var foreground = false
     private var initialized = false
     private val restored = CompletableDeferred<Unit>()
@@ -85,8 +84,12 @@ class Engine(private val app: Suna) : Player.Listener {
     private var lastTick = 0L
     private var lastSave = 0L
     private var fadeStart = 0L
+    private val timingChanges = Channel<Unit>(Channel.CONFLATED)
+    private var queueChanged = false
     private var routeHeadset = false
     private var operation: Job? = null
+    private var additions: Job? = null
+    private var recovery: Job? = null
     private val devices = object : AudioDeviceCallback() {
         override fun onAudioDevicesAdded(added: Array<out AudioDeviceInfo>) = onRoute()
         override fun onAudioDevicesRemoved(removed: Array<out AudioDeviceInfo>) = onRoute()
@@ -95,18 +98,6 @@ class Engine(private val app: Suna) : Player.Listener {
     init {
         player.addListener(this)
         audio.registerAudioDeviceCallback(devices, null)
-        // Drain final checkpoints on the application scope even when the service is destroyed.
-        app.scope.launch(Dispatchers.IO) {
-            for (s in snapshots) {
-                try {
-                    dao.snapshot(s.rows, s.state, s.resume)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    catalog.report("Couldn't save the playback queue")
-                }
-            }
-        }
         scope.launch {
             app.settings.values.filterNotNull().collect {
                 settings = it
@@ -128,11 +119,11 @@ class Engine(private val app: Suna) : Player.Listener {
         scope.launch {
             while (isActive) {
                 tick()
-                delay(when {
-                    state.loopB != null || state.sleepUntil != null || player.isPlaying && settings[Pref.fade] > 0 -> 100L
-                    foreground && !settings[Pref.powerSave] -> 300L
-                    else -> 1000L
-                })
+                val wait = state.tickInterval(SystemClock.elapsedRealtime(), foreground, settings[Pref.powerSave],
+                    player.currentPosition, player.duration, player.playbackParameters.speed,
+                    settings[Pref.fade] * 1000L, fadeStart)
+                if (wait == null) timingChanges.receive()
+                else withTimeoutOrNull(wait) { timingChanges.receive() }
             }
         }
     }
@@ -171,7 +162,7 @@ class Engine(private val app: Suna) : Player.Listener {
     private fun applySettings() {
         val saved = settings[Pref.headset].takeIf { it.isNotBlank() && routeHeadset } ?: settings[Pref.sound]
         pipeline.sound = Sound.parse(saved)
-        pipeline.meter = foreground && settings[Pref.visualizer] && !settings[Pref.powerSave]
+        updateMeter()
         val params = PlaybackParameters(settings[Pref.speed].coerceIn(50, 250) / 100f,
             settings[Pref.pitch].coerceIn(60, 160) / 100f)
         if (player.playbackParameters != params) player.playbackParameters = params
@@ -180,6 +171,7 @@ class Engine(private val app: Suna) : Player.Listener {
         spatial.update(player.audioSessionId, settings[Pref.spatial], routeHeadset)
         updateVideo()
         updateCrossfade()
+        timingChanges.trySend(Unit)
     }
 
     private fun mediaAttributes(allowSpatial: Boolean) = AudioAttributes.Builder()
@@ -220,6 +212,15 @@ class Engine(private val app: Suna) : Player.Listener {
         updateVideo()
     }
 
+    fun meterVisible(owner: Any, visible: Boolean) {
+        if (visible) meters.add(owner) else meters.remove(owner)
+        updateMeter()
+    }
+
+    private fun updateMeter() {
+        pipeline.meter = foreground && meters.isNotEmpty() && settings[Pref.visualizer] && !settings[Pref.powerSave]
+    }
+
     fun listen(value: Boolean) {
         transport.value = state.copy(listen = value)
         updateVideo()
@@ -235,13 +236,35 @@ class Engine(private val app: Suna) : Player.Listener {
         if (player.trackSelectionParameters != params) player.trackSelectionParameters = params
     }
 
+    private fun requestPlayback(block: suspend CoroutineScope.() -> Unit): Job = scope.launch {
+        try {
+            block()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            val message = "Couldn't open this selection. Refresh your library and try again."
+            if (state.current == null) transport.value = state.copy(error = message)
+            catalog.report(message)
+        }
+    }
+
+    private suspend fun prepareItems(items: List<Item>): List<MediaItem> = withContext(Dispatchers.Default) {
+        items.mapIndexed { i, item ->
+            if (i % 128 == 0) ensureActive()
+            item.playable()
+        }
+    }
+
     fun play(items: List<Item>, index: Int, listen: Boolean = settings[Pref.audioOnly],
         shuffle: Boolean = false, start: Long? = null) {
         if (index !in items.indices) return
         selection++
         failures = 0
         operation?.cancel()
-        operation = scope.launch {
+        additions?.cancel()
+        additions = null
+        recovery?.cancel()
+        operation = requestPlayback {
             val smart = shuffle && settings[Pref.smart]
             val ordered = withContext(Dispatchers.Default) {
                 if (smart) smartShuffle(items) { it.artist } else items
@@ -250,7 +273,7 @@ class Engine(private val app: Suna) : Player.Listener {
             val first = ordered[at]
             val startAt = start ?: if (settings[Pref.remember] && (first.video || first.duration >= 600_000))
                 resumeAt(dao.position(first.uri) ?: 0, first.duration) else 0
-            val playlist = withContext(Dispatchers.Default) { ordered.map { it.playable() } }
+            val playlist = prepareItems(ordered)
             initialized = true
             transport.value = state.copy(listen = listen, error = null, loopA = null, loopB = null)
             player.shuffleModeEnabled = shuffle && !smart
@@ -263,10 +286,18 @@ class Engine(private val app: Suna) : Player.Listener {
 
     fun enqueue(items: List<Item>, next: Boolean = false) {
         if (items.isEmpty()) return
-        if (player.mediaItemCount == 0) return play(items, 0)
-        val at = if (next) player.currentMediaItemIndex + 1 else player.mediaItemCount
-        player.addMediaItems(at, items.map { it.playable() })
-        catalog.report(if (next) "Playing next" else "Added to queue")
+        if (player.mediaItemCount == 0 && operation?.isActive != true) return play(items, 0)
+        val generation = selection
+        val previous = additions ?: operation
+        additions = requestPlayback {
+            previous?.join()
+            if (generation != selection) return@requestPlayback
+            val playlist = prepareItems(items)
+            if (generation != selection || player.mediaItemCount == 0) return@requestPlayback
+            val at = if (next) player.currentMediaItemIndex + 1 else player.mediaItemCount
+            player.addMediaItems(at, playlist)
+            catalog.report(if (next) "Playing next" else "Added to queue")
+        }
     }
 
     fun toggle() {
@@ -283,6 +314,8 @@ class Engine(private val app: Suna) : Player.Listener {
 
     fun jump(index: Int) {
         if (index !in 0 until player.mediaItemCount) return
+        recovery?.cancel()
+        failures = 0
         player.seekToDefaultPosition(index)
         if (player.playbackState == Player.STATE_IDLE) player.prepare()
         player.play()
@@ -317,6 +350,7 @@ class Engine(private val app: Suna) : Player.Listener {
             else -> { catalog.report("Choose an end point after A"); state }
         }
         updateCrossfade()
+        timingChanges.trySend(Unit)
     }
 
     fun sleep(minutes: Int?, end: Boolean = false, fade: Boolean = true) {
@@ -325,6 +359,7 @@ class Engine(private val app: Suna) : Player.Listener {
         player.pauseAtEndOfMediaItems = end
         updateCrossfade()
         if (!end && minutes == null) player.volume = 1f
+        timingChanges.trySend(Unit)
     }
 
     fun selectTrack(type: Int, group: Tracks.Group?, index: Int = 0) {
@@ -359,10 +394,10 @@ class Engine(private val app: Suna) : Player.Listener {
     private fun checkpoint(queueChanged: Boolean = false) {
         if (!initialized) return
         val position = if (player.playbackState == Player.STATE_ENDED) 0 else player.currentPosition.coerceAtLeast(0)
-        val rows = if (queueChanged) state.queue.mapIndexed { index, item -> QueueRow(index, item.uri) } else null
+        val items = if (queueChanged) state.queue else null
         val saved = Playback(current = player.currentMediaItemIndex, position = position,
             shuffle = player.shuffleModeEnabled, repeatMode = player.repeatMode, listen = state.listen)
-        snapshots.trySend(Snapshot(rows, saved, player.currentMediaItem?.let { Resume(it.mediaId, position) }))
+        snapshots.save(items, saved, player.currentMediaItem?.let { Resume(it.mediaId, position) })
         lastSave = SystemClock.elapsedRealtime()
     }
 
@@ -377,6 +412,11 @@ class Engine(private val app: Suna) : Player.Listener {
         } else if (!settings[Pref.history]) playedMs = 0L
     }
 
+    private fun accrue(now: Long = SystemClock.elapsedRealtime()) {
+        if (lastTick > 0 && settings[Pref.history]) playedMs += (now - lastTick).coerceIn(0, 5_000)
+        lastTick = now
+    }
+
     private fun tick() {
         val now = SystemClock.elapsedRealtime()
         val deadline = state.sleepUntil
@@ -385,8 +425,7 @@ class Engine(private val app: Suna) : Player.Listener {
             sleep(null)
         }
         if (!player.isPlaying) return
-        if (lastTick > 0) playedMs += (now - lastTick).coerceIn(0, 5_000)
-        lastTick = now
+        accrue(now)
         record(force = false)
         if (now - lastSave >= 10_000) checkpoint()
         if (foreground || state.loopB != null) updateClock()
@@ -403,13 +442,20 @@ class Engine(private val app: Suna) : Player.Listener {
         if (player.volume != target) player.volume = target
     }
 
+    override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+        // Extractor metadata can change without a playlist mutation. Avoid walking the whole queue.
+        if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) queueChanged = true
+    }
+
     override fun onEvents(player: Player, events: Player.Events) {
-        val changed = events.contains(Player.EVENT_TIMELINE_CHANGED) &&
-            (state.queue.size != player.mediaItemCount || events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION) ||
-                state.queue.indices.any { state.queue[it].uri != player.getMediaItemAt(it).mediaId })
+        val changed = queueChanged
+        queueChanged = false
         if (changed) refreshQueue()
         publish()
         updateCrossfade()
+        if (changed || events.containsAny(Player.EVENT_IS_PLAYING_CHANGED, Player.EVENT_POSITION_DISCONTINUITY,
+                Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_PLAYBACK_PARAMETERS_CHANGED))
+            timingChanges.trySend(Unit)
         if (changed || events.containsAny(Player.EVENT_IS_PLAYING_CHANGED, Player.EVENT_POSITION_DISCONTINUITY,
                 Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED, Player.EVENT_REPEAT_MODE_CHANGED,
                 Player.EVENT_MEDIA_ITEM_TRANSITION)) checkpoint(changed)
@@ -419,12 +465,13 @@ class Engine(private val app: Suna) : Player.Listener {
         val previous = oldPosition.mediaItem?.mediaId ?: return
         if (previous != newPosition.mediaItem?.mediaId) {
             val pos = if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) 0 else oldPosition.positionMs
-            catalog.task { dao.save(Resume(previous, pos)) }
+            snapshots.save(position = Resume(previous, pos.coerceAtLeast(0)))
         }
     }
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
         val previous = state.current?.uri
+        accrue()
         val seconds = playedMs / 1000
         val addPlay = !counted
         if (previous != null && seconds > 0 && settings[Pref.history]) catalog.task {
@@ -432,7 +479,7 @@ class Engine(private val app: Suna) : Player.Listener {
         }
         counted = false
         playedMs = 0
-        lastTick = 0L
+        if (!player.isPlaying) lastTick = 0L
         pipeline.replayGain = null
         transport.value = state.copy(loopA = null, loopB = null, error = null)
         fadeStart = SystemClock.elapsedRealtime()
@@ -444,9 +491,15 @@ class Engine(private val app: Suna) : Player.Listener {
         tags.value = readTags(tracks)
         pipeline.replayGain = tags.value.gain
         transport.value = state.copy(trackRevision = state.trackRevision + 1)
-        if (tracks.groups.isNotEmpty() && !tracks.isTypeSupported(C.TRACK_TYPE_AUDIO) &&
+        checkAudio(tracks)
+    }
+
+    private fun checkAudio(tracks: Tracks) {
+        if (tracks.groups.isEmpty() || !player.playWhenReady) return
+        if ((state.listen || !foreground) && !tracks.isTypeSupported(C.TRACK_TYPE_AUDIO) &&
             player.trackSelectionParameters.disabledTrackTypes.contains(C.TRACK_TYPE_VIDEO)) {
-            catalog.report("This file has no playable audio track")
+            player.pause()
+            catalog.report("No playable audio. Choose Watch to view the video.")
         }
     }
 
@@ -457,6 +510,7 @@ class Engine(private val app: Suna) : Player.Listener {
             fadeStart = lastTick
             if (settings[Pref.fade] > 0) player.volume = 0f
         } else {
+            accrue()
             record(force = true)
             lastTick = 0
         }
@@ -468,6 +522,7 @@ class Engine(private val app: Suna) : Player.Listener {
     }
 
     override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+        if (!playWhenReady) recovery?.cancel() else checkAudio(player.currentTracks)
         if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM &&
             state.endOfTrack) sleep(null)
     }
@@ -481,20 +536,22 @@ class Engine(private val app: Suna) : Player.Listener {
         transport.value = state.copy(error = message)
         catalog.report(message)
         failures++
-        if (failures < min(4, player.mediaItemCount) && player.hasNextMediaItem()) {
+        recovery?.cancel()
+        if (player.playWhenReady && failures < min(4, player.mediaItemCount) && player.hasNextMediaItem()) {
             val captured = selection
-            scope.launch {
+            recovery = scope.launch {
                 delay(450)
-                if (captured == selection && player.playerError != null && player.hasNextMediaItem()) {
+                if (captured == selection && player.playWhenReady && player.playerError === error &&
+                    player.hasNextMediaItem()) {
                     player.seekToNextMediaItem()
                     player.prepare()
-                    player.play()
                 }
             }
         } else player.pause()
     }
 
     fun close() {
+        accrue()
         record(force = true)
         checkpoint()
         audio.unregisterAudioDeviceCallback(devices)

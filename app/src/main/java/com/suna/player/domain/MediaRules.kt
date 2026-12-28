@@ -33,30 +33,63 @@ fun fileSize(bytes: Long): String = when {
     else -> String.format(Locale.ROOT, "%.1f KB", bytes / 1e3)
 }
 
-private val accents = Regex("[\\u0300-\\u036f]")
-private val splitWords = Regex("[^\\p{L}\\p{M}\\p{N}]+")
-fun searchable(value: String) =
-    Normalizer.normalize(value.lowercase(Locale.ROOT), Normalizer.Form.NFD)
-        .replace(accents, "").replace(splitWords, " ").trim()
+/** Normalize once per item. Preserve combining marks in e.g. Devanagari while folding Latin accents. */
+fun searchable(value: String): String {
+    val lower = value.lowercase(Locale.ROOT)
+    val text = if (lower.all { it.code < 128 }) lower else Normalizer.normalize(lower, Normalizer.Form.NFD)
+    return buildString(text.length) {
+        var offset = 0
+        var separator = false
+        while (offset < text.length) {
+            val cp = text.codePointAt(offset)
+            offset += Character.charCount(cp)
+            if (cp in 0x0300..0x036f) continue
+            val word = if (cp < 128) cp in 'a'.code..'z'.code || cp in '0'.code..'9'.code else
+                Character.isLetterOrDigit(cp) || when (Character.getType(cp).toByte()) {
+                    Character.COMBINING_SPACING_MARK, Character.ENCLOSING_MARK, Character.NON_SPACING_MARK,
+                    Character.LETTER_NUMBER, Character.OTHER_NUMBER -> true
+                    else -> false
+                }
+            if (word) {
+                if (separator) append(' ')
+                appendCodePoint(cp)
+                separator = false
+            } else separator = isNotEmpty()
+        }
+    }
+}
 
-/** One insertion, deletion, substitution, or adjacent transposition. */
-internal fun near(a: String, b: String): Boolean {
-    if (a.length > b.length) return near(b, a)
-    if (b.length - a.length > 1 || a.length < 4) return false
+/** One insertion, deletion, substitution, or adjacent transposition in a word slice. */
+internal fun near(a: String, b: String, start: Int = 0, end: Int = b.length): Boolean {
+    val length = end - start
+    val shorter = minOf(a.length, length)
+    if (shorter < 4 || kotlin.math.abs(length - a.length) > 1) return false
     var i = 0
-    while (i < a.length && a[i] == b[i]) i++
-    if (i == a.length) return true
-    if (a.length < b.length) return a.regionMatches(i, b, i + 1, a.length - i)
-    if (a.regionMatches(i + 1, b, i + 1, a.length - i - 1)) return true
-    return i + 1 < a.length && a[i] == b[i + 1] && b[i] == a[i + 1] &&
-        a.regionMatches(i + 2, b, i + 2, a.length - i - 2)
+    while (i < shorter && a[i] == b[start + i]) i++
+    if (i == shorter) return true
+    val j = start + i
+    if (a.length < length) return a.regionMatches(i, b, j + 1, shorter - i)
+    if (a.length > length) return a.regionMatches(i + 1, b, j, shorter - i)
+    if (a.regionMatches(i + 1, b, j + 1, shorter - i - 1)) return true
+    return i + 1 < shorter && a[i] == b[j + 1] && b[j] == a[i + 1] &&
+        a.regionMatches(i + 2, b, j + 2, shorter - i - 2)
 }
 
 class Query(raw: String) {
     private val terms = searchable(raw).split(' ').filter(String::isNotEmpty).take(12)
     fun matches(normalized: String): Boolean = terms.all { term ->
-        normalized.contains(term) ||
-            (term.length in 4..48 && normalized.splitToSequence(' ').any { near(term, it) })
+        normalized.contains(term) || (term.length in 4..48 && similarWord(term, normalized))
+    }
+
+    private fun similarWord(term: String, text: String): Boolean {
+        var start = 0
+        while (start < text.length) {
+            val space = text.indexOf(' ', start)
+            val end = if (space == -1) text.length else space
+            if (near(term, text, start, end)) return true
+            start = end + 1
+        }
+        return false
     }
 }
 

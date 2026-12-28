@@ -11,6 +11,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.media3.common.C
 import androidx.room.withTransaction
 import com.suna.player.R
@@ -169,8 +172,15 @@ fun Panels() {
                         val deadline = model.state.sleepUntil
                         if (deadline != null || model.state.endOfTrack) {
                             var left by remember { mutableLongStateOf(0L) }
-                            LaunchedEffect(deadline) {
-                                if (deadline != null) while (true) { left = deadline - SystemClock.elapsedRealtime(); delay(1000) }
+                            val lifecycle = LocalLifecycleOwner.current.lifecycle
+                            LaunchedEffect(deadline, lifecycle) {
+                                if (deadline != null) lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                                    while (true) {
+                                        left = deadline - SystemClock.elapsedRealtime()
+                                        if (left <= 0) break
+                                        delay(1000)
+                                    }
+                                }
                             }
                             RowAction("Cancel timer", R.drawable.ic_close,
                                 if (deadline == null) "End of track" else formatTime(left) + " left") { engine?.sleep(null); close() }

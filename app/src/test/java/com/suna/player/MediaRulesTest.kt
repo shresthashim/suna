@@ -50,6 +50,17 @@ class MediaRulesTest {
         assertTrue(smartShuffle(emptyList<String>()) { it }.isEmpty())
     }
 
+    @Test fun wordSlicesPreserveUnicodeAndKeepTyposInsideOneWord() {
+        assertEquals("hello 120", searchable("   Hello._--120 /  "))
+        assertEquals("साँझ 𐐨 cafe", searchable("साँझ 𐐀 Café 🎶"))
+        assertEquals("", searchable("  !—. "))
+        val entry = searchable("west mountains east")
+        for (word in listOf("moutains", "mountaiins", "mountans", "mountanis", "mountains"))
+            assertTrue(word, Query(word).matches(entry))
+        assertFalse(Query("mountxxns").matches(entry))
+        assertFalse(Query("stmoun").matches(entry))
+    }
+
     @Test fun timestampsAndOffsetsPreservePlainLyrics() {
         val lines = parseLyrics("[ar:Test]\n[00:03.45][00:01.2]Dawn\n[00:02.125]River\n[offset:-100]\nEnd")
         assertEquals(listOf(1100L, 2025L, 3350L, null), lines.map { it.atMs })

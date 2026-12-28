@@ -47,3 +47,11 @@ The emulator reports no spatial audio capability. The instrumented test verifies
 22 JVM tests and 11 Android instrumentation tests completed with zero failures or skips. These include the [50,000-record search case](../app/src/test/java/com/suna/player/CollectionScaleTest.kt) and [10,000-row in-memory Room test](../app/src/androidTest/java/com/suna/player/LargeLibraryTest.kt). The latter initially returned the integer from a final log statement, which JUnit rejected. Giving the test an explicit Unit return fixed discovery. Repeated the full Android suite with normal system animations using AndroidJUnitRunner directly.
 
 An archive audit caught AndroidX's generic test activity exported in the debug APK. Removed the test-manifest dependency and supplied a private host for the media tests. The first unsigned APK and App Bundle passed integrity, manifest and native alignment checks. Google's bundletool 1.18.3 validated the bundle, and apksigner verified the debug APK. Release lint found zero errors and four warnings. The first release build used the dependency profiles only. The [performance record](PERFORMANCE.md) covers the subsequent profile capture and measurement.
+
+## Engineering review · runtime
+
+All 29 JVM and 15 Android tests passed. Three successive full Android runs completed with zero failures and skips, including one launch through AndroidJUnitRunner with normal animations. The final run added active level meter checks to the same background case.
+
+New cases cover 40 rapid replacements, deliberate repeated URIs, a 2,000-entry queue, A–B repeat, an immediate deadline while paused, end-of-track sleep, damaged bytes, a deleted content URI, canceling automatic recovery with Pause and a video-only MP4 without sound. The first Android search over 10,000 records measured 241, 242 and 235 ms, compared with 511 ms before the change. Typo matching measured 50, 50 and 48 ms. [Initial and follow-up timings](PERFORMANCE.md) are diagnostic measurements.
+
+StrictMode recorded one leaked-closable warning from `android.view.SurfaceControl.finalize` with callsite `InsetsSourceControl` during the normal-animation navigation run. The logged stack contained framework frames only. It did not recur in the next full suite. Keep checking window and video lifetimes on other Android versions. No StrictMode detection was turned off.

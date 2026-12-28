@@ -57,3 +57,16 @@ The five pairs of library swipes recorded 387 frames. CPU frame duration measure
 In the median profiled cold-start trace, Perfetto showed four main-thread `postAndWait` calls totaling 878.8 ms during the first 1.35 seconds of the process. Twelve render-thread `shader_compile` slices took 736.0 ms during the same interval. These durations overlap. Cold-start testing clears shader caches. Retest on a real GPU before attributing this delay to the library or changing the artwork.
 
 The development run used `-e androidx.benchmark.suppressErrors EMULATOR` on the instrumentation command line to permit diagnostic measurement on a virtual device. AndroidX marked these results with an emulator warning. The project does not set that option by default. Run on an unplugged, cool, representative phone without the override before making performance claims. Also test a lower-memory device with real large covers, high-resolution files and a full mixed collection.
+
+## Runtime pass
+
+The follow-up removed regex and per-word string splitting from the search loop, reused unchanged search entries after a library update and made queries cancellable. The same inputs produced these measurements in the first passing run after the change.
+
+| Workload | Build library | First search | Repeated search | Typo |
+| --- | ---: | ---: | ---: | ---: |
+| Android · 10,000 | 92 ms | 241 ms | 11 ms | 50 ms |
+| Desktop JVM · 50,000 | 113 ms | 279 ms | 10 ms | 23 ms |
+
+One Android test opened a queue with 2,000 entries in 323 ms from request to playing state. It used the same real media URI with different titles, jumped into the queue at entry 1,501, moved it to the front and removed 999 other items. It verified the current recording and the resulting 1,001 persisted rows. This isolates timeline and persistence costs. It does not measure thousands of codec or file opens.
+
+Timing tests for the service cover a suspended clock when paused, a single wait until a pending sleep deadline, slower background checkpoints and short intervals only near a loop or fade. These checks describe scheduling behavior. Measure power usage on hardware for a battery estimate.

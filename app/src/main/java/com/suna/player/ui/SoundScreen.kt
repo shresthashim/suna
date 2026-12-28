@@ -17,6 +17,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.suna.player.R
 import com.suna.player.data.Pref
 import com.suna.player.design.*
@@ -29,21 +32,35 @@ import kotlin.math.roundToInt
 fun Meter() {
     val model = ui
     val engine = model.engine ?: return
-    val bars = remember { mutableStateListOf<Float>() }
+    val bars = remember { FloatArray(48) }
+    var cursor by remember { mutableIntStateOf(0) }
     val active = model.state.playing
-    LaunchedEffect(active, engine) {
-        while (active) {
-            if (bars.size == 48) bars.removeAt(0)
-            bars.add(engine.pipeline.level)
-            delay(66)
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(active, engine, lifecycle) {
+        if (!active) {
+            bars.fill(0f)
+            cursor = 0
+            return@LaunchedEffect
         }
-        if (!active) bars.clear()
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            val owner = Any()
+            engine.meterVisible(owner, true)
+            try {
+                while (true) {
+                    bars[cursor] = engine.pipeline.level
+                    cursor = (cursor + 1) % bars.size
+                    delay(66)
+                }
+            } finally {
+                engine.meterVisible(owner, false)
+            }
+        }
     }
     val tint = colors.primary
     Canvas(Modifier.fillMaxWidth().height(44.dp).semantics { contentDescription = "Recent audio levels" }) {
         val step = size.width / 48f
         for (i in 0 until 48) {
-            val level = bars.getOrNull(i - (48 - bars.size)) ?: 0f
+            val level = if (active) bars[(cursor + i) % bars.size] else 0f
             val x = step * (i + .5f)
             val h = level * size.height * .42f + 1f
             drawLine(tint.copy(alpha = .36f + level * .64f), Offset(x, center.y - h),
