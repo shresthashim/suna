@@ -3,8 +3,10 @@ package com.suna.player.design
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import androidx.core.graphics.scale
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import androidx.core.net.toUri
 import android.os.Build
 import android.util.LruCache
 import android.util.Size
@@ -76,7 +78,7 @@ object Artwork {
 
     private fun color(bitmap: Bitmap): Color? {
         if (bitmap.config == Bitmap.Config.HARDWARE) return null
-        val pixels = Bitmap.createScaledBitmap(bitmap, 12, 12, true)
+        val pixels = bitmap.scale(12, 12, true)
         var red = 0f
         var green = 0f
         var blue = 0f
@@ -99,7 +101,7 @@ object Artwork {
         return withContext(io) {
             locks[key.hashCode() and 15].withLock {
                 cache.get(key) ?: try {
-                    val bitmap = decode(context, Uri.parse(uri), item?.video == true, size, custom != null)
+                    val bitmap = decode(context, uri.toUri(), item?.video == true, size, custom != null)
                     Art(bitmap, bitmap?.let(::color)).also { cache.put(key, it) }
                 } catch (error: CancellationException) {
                     throw error

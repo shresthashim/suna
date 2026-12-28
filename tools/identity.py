@@ -10,7 +10,7 @@ INK, PAPER, SUN = '#131210', '#FFF7EA', '#FF7849'
 
 def draw(name, width, height, strokes, android=True, bg=None, size=None):
     svg = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}">']
-    xml = [f'<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="{size or width}dp" android:height="{size or height}dp" android:viewportWidth="{width}" android:viewportHeight="{height}">']
+    xml = [f'<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="{size or min(width,192)}dp" android:height="{size or min(height,192) if width <= 192 else round(192*height/width)}dp" android:viewportWidth="{width}" android:viewportHeight="{height}">']
     if bg:
         strokes = [(f'M0 0H{width}V{height}H0Z',bg,0)] + strokes
     for path, color, weight in strokes:

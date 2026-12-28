@@ -174,7 +174,7 @@ private fun Featured(item: Item, position: Long, active: Boolean, items: List<It
             verticalArrangement = Arrangement.SpaceBetween) {
             Line(title, style = type.bodySmall, color = Paper.copy(alpha = .84f), max = 2)
             Column(Modifier.padding(vertical = 12.dp)) {
-                Line(item.title, style = if (narrow) type.titleLarge else type.headlineSmall, color = Paper, max = 2)
+                Line(item.title, Modifier.fillMaxWidth(), style = if (narrow) type.titleLarge else type.headlineSmall, color = Paper, max = 2)
                 Line(item.credit, style = type.bodyMedium, color = Paper.copy(alpha = .78f))
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {

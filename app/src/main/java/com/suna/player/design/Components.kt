@@ -67,7 +67,11 @@ fun PlayButton(playing: Boolean, size: Dp = 56.dp, loading: Boolean = false,
 @Composable
 fun Line(text: String, modifier: Modifier = Modifier, style: TextStyle = type.titleMedium,
     color: Color = LocalContentColor.current, max: Int = 1) {
-    Text(text, modifier, color = color, style = style, maxLines = max, overflow = TextOverflow.Ellipsis)
+    val devanagari = text.any { it in '\u0900'..'\u097F' }
+    val face = if (devanagari) style.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Default,
+        letterSpacing = androidx.compose.ui.unit.TextUnit.Unspecified) else style
+    Text(text, modifier, color = color, style = face, maxLines = max, softWrap = max > 1 && text.length > 9,
+        overflow = TextOverflow.Ellipsis)
 }
 
 @Composable
