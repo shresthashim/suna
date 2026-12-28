@@ -42,6 +42,7 @@ android {
         }
     }
     sourceSets.getByName("profile").manifest.srcFile("src/benchmark/AndroidManifest.xml")
+    sourceSets.getByName("androidTest").assets.directories.add("schemas")
     testOptions { animationsDisabled = true }
     lint { abortOnError = true }
 }
@@ -69,6 +70,7 @@ dependencies {
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.test.junit)
+    androidTestImplementation(libs.test.room)
     androidTestImplementation(libs.test.runner)
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.test.compose)
