@@ -29,3 +29,9 @@ Inspected the live welcome, empty and populated library, home, grid and list, ar
 18 JVM and 8 Android 15 tests passed. The launcher tests check the three registered intents, non-polling provider metadata and actual RemoteViews inflation. The playback test uses immutable widget pending intents to play and pause with the activity in the background.
 
 On the emulator launcher, tapping Add player widget and confirming left playback paused. Tested play, next, pause, app process death and a widget-initiated cold resume. A completed video initially resumed at the end. After correction, repeating process death and tapping Play gave PLAYING at 0 ms and visible video at five seconds. Switching rapidly into fullscreen can still show black video during uninterrupted audio. This is tracked for a dedicated rendering test.
+
+## Surface transitions and captions
+
+The navigation test now samples the synthetic red mountain clip in Android's display buffer as well as checking the controls. It checks the first preview, activity stop and resume, fullscreen, return to preview and a second fullscreen entry. The first wrapper-based test could miss black video. During the change, a listener cleanup on the instrumentation thread and a simulated surface left registered across test cases both produced failures. Direct lifecycle-bound listeners and explicit surface ownership corrected them.
+
+Two consecutive full runs passed all eight emulator tests, with 18 JVM tests passing at this checkpoint. Manually verified preview and fullscreen with a larger 960 × 540 video, normal animations, background return, paused switching, audio-only toggling and an English embedded timed-text track. The controls originally overlapped the caption in landscape. Verified that the corrected subtitle area sits above the seek bar in both orientations. OEM-specific behavior still requires hardware testing.

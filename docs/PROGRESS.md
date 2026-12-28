@@ -47,3 +47,8 @@
 
 - Added generic launcher shortcuts and a resizable, non-polling widget with compact and tall layouts. Corrected completed-track restoration.
 - 18 JVM tests and eight Android tests passed. A rapid switch from preview to fullscreen reproduced a black picture after widget-initiated playback. The next review will verify decoded pixels through the transition.
+
+## 2026-12-28 · Video regression review
+
+- Replaced the embedded PlayerView with a Media3 Compose surface. Enable video only when a real output has dimensions. Added an Android display check to the navigation test.
+- Tested background return, paused handoff, English subtitle selection and portrait and landscape caption placement. Two full connected test runs passed in succession after removing stale test surface ownership.

@@ -21,3 +21,7 @@ The custom AudioSink stage accepts mono or stereo PCM16. Inert processing copies
 ## Launcher integration
 
 The three shortcuts are generic actions. The widget's non-exported receiver only accepts explicit, immutable pending intents created by Suna. The widget updates as the session changes, with periodic updates disabled. Host processes get a small cover copy for an active queue, never a URI grant. A user gesture can bind and wait for a cold restore. Placing or resizing the widget does not start a session. The launcher can keep showing its most recent view until Android requests a refresh.
+
+## Video presentation
+
+The clipped and scrolling preview uses a Media3 Compose PlayerSurface with a TextureView. Fullscreen and PiP use a SurfaceView for direct composition. Track selection requires an active foreground owner and a nonzero Android surface size. A departing owner releases its output, and only the last owner can clear the player surface. The fullscreen transition avoids animating the surface's alpha. A separate SubtitleView follows the player's cues and system caption style, with space for the transport controls.
