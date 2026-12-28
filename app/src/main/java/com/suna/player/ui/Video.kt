@@ -43,17 +43,18 @@ fun VideoSurface(modifier: Modifier, ratio: Int) {
     val context = LocalContext.current as MainActivity
     val page = model.route.page
     val owner = remember { page }
+    val token = remember { Any() }
     val active = owner == page
     val life = androidx.lifecycle.compose.LocalLifecycleOwner.current
     DisposableEffect(engine, life, active) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
-            if (active && event == androidx.lifecycle.Lifecycle.Event.ON_START) engine.videoSurface(true)
-            if (active && event == androidx.lifecycle.Lifecycle.Event.ON_STOP) engine.videoSurface(false)
+            if (active && event == androidx.lifecycle.Lifecycle.Event.ON_START) engine.videoSurface(true, token)
+            if (active && event == androidx.lifecycle.Lifecycle.Event.ON_STOP) engine.videoSurface(false, token)
         }
         if (active) life.lifecycle.addObserver(observer)
         onDispose {
             life.lifecycle.removeObserver(observer)
-            if (active) engine.videoSurface(false)
+            if (active) engine.videoSurface(false, token)
         }
     }
     DisposableEffect(engine, model.state.playing, active) {
@@ -171,7 +172,11 @@ fun VideoPlayer() {
             if (locked) {
                 Action(R.drawable.ic_unlock, "Unlock controls", Modifier.align(Alignment.CenterEnd)
                     .padding(16.dp).background(Ink.copy(alpha = .8f), RoundedCornerShape(18.dp)),
-                    tint = Paper) { locked = false; interaction++ }
+                    tint = Paper) {
+                    locked = false
+                    interaction++
+                    context.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                }
             } else Column(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .44f))
                 .windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 12.dp, vertical = 4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

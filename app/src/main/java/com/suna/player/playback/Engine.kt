@@ -72,7 +72,7 @@ class Engine(private val app: Suna) : Player.Listener {
     private val state get() = transport.value
     private val snapshots = Channel<Snapshot>(Channel.UNLIMITED)
     private var settings = Options()
-    private var videoVisible = false
+    private val surfaces = mutableSetOf<Any>()
     private var foreground = false
     private var initialized = false
     private var selection = 0
@@ -175,14 +175,14 @@ class Engine(private val app: Suna) : Player.Listener {
     fun visible(value: Boolean) {
         foreground = value
         if (!value) {
-            videoVisible = false
             checkpoint()
         }
         applySettings()
     }
 
-    fun videoSurface(value: Boolean) {
-        videoVisible = value
+    fun videoSurface(value: Boolean, owner: Any = this) {
+        // Animated destinations can overlap. Releasing the old preview must leave the next one active.
+        if (value) surfaces.add(owner) else surfaces.remove(owner)
         updateVideo()
     }
 
@@ -193,7 +193,7 @@ class Engine(private val app: Suna) : Player.Listener {
     }
 
     private fun updateVideo() {
-        val disabled = state.listen || !videoVisible
+        val disabled = state.listen || !foreground || surfaces.isEmpty()
         val params = player.trackSelectionParameters.buildUpon()
             .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, disabled)
             .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, disabled || !settings[Pref.subtitles])
