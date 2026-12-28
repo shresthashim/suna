@@ -29,7 +29,7 @@ data class Library(
 
 private const val EXTERNAL_TREE = "content://com.android.externalstorage.documents/tree/"
 
-private fun volume(source: String) = when {
+internal fun volume(source: String) = when {
     source.startsWith("store:") -> when (val name = source.substringAfter(':').substringBefore(':')) {
         "external", "external_primary" -> "primary"
         else -> name.lowercase()
@@ -42,7 +42,7 @@ private fun volume(source: String) = when {
 private data class Location(val volume: String, val folder: String, val name: String, val bytes: Long)
 
 /** A filename and size are only a hint. Merge when the provider identifies the same path and drive. */
-private fun overlaps(candidates: Set<Item>, personal: Map<String, Mark>): Set<String> {
+private fun overlaps(candidates: Set<Item>, personal: Map<String, Mark>, hiddenAliases: MutableSet<String>): Set<String> {
     if (candidates.none { it.media.source.startsWith(EXTERNAL_TREE) }) return emptySet()
     val places = candidates.groupBy { item ->
         val file = item.media
@@ -51,6 +51,12 @@ private fun overlaps(candidates: Set<Item>, personal: Map<String, Mark>): Set<St
     val skip = mutableSetOf<String>()
     for ((path, group) in places) {
         if (path == null || group.size < 2 || group.count { it.media.source.startsWith("store:") } > 1) continue
+        // Hiding a recording applies to all its known access paths. Keep the original mark
+        // as the single place to undo the action in Settings.
+        if (group.any { it.mark.hidden }) {
+            group.mapTo(hiddenAliases) { it.uri }
+            continue
+        }
         val chosen = group.maxWith(compareBy<Item> { it.uri in personal }.thenBy { it.media.source.startsWith("store:") })
         for (item in group) if (item !== chosen) skip += item.uri
     }
@@ -71,10 +77,7 @@ internal fun buildLibrary(
         val mark = personal[file.uri] ?: Mark(file.uri)
         val item = if (existing != null && existing.media == file && existing.mark == mark)
             existing else Item(file, mark)
-        if (item.mark.hidden) {
-            hidden.add(item)
-            continue
-        }
+        if (item.mark.hidden) hidden.add(item)
         if (!filter.hidden && isHidden(file.folder, file.file)) continue
         if (file.duration in 1L until filter.duration * 1000L) continue
         if (filter.excluded.any { file.folder == it || file.folder.startsWith("$it/") }) continue
@@ -88,9 +91,16 @@ internal fun buildLibrary(
         visible.add(item)
     }
     // Playlists, edits and saved queues keep resolving the exact URI used before a folder overlapped.
-    val skip = if (filter.merge) overlaps(candidates, personal) else emptySet()
-    val shown = if (skip.isEmpty()) visible else visible.filterNot { it.uri in skip }
-    return Library(shown, candidates.toList(), hidden, visible.associateBy(Item::uri), ready = true)
+    val hiddenAliases = mutableSetOf<String>()
+    val skip = if (filter.merge) overlaps(candidates, personal, hiddenAliases) else emptySet()
+    val accessible = if (hidden.isEmpty()) visible else visible.filterNot { it.mark.hidden || it.uri in hiddenAliases }
+    val shown = if (skip.isEmpty()) accessible else accessible.filterNot { it.uri in skip }
+    val matches = if (hidden.isEmpty()) candidates.toList() else {
+        candidates.filterNot { it.mark.hidden || it.uri in hiddenAliases }
+            .groupBy { it.media.file.lowercase() to it.media.size }
+            .values.filter { it.size > 1 }.flatten()
+    }
+    return Library(shown, matches, hidden, accessible.associateBy(Item::uri), ready = true)
 }
 
 class Catalog(
@@ -121,7 +131,10 @@ class Catalog(
     private val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
         override fun onChange(selfChange: Boolean, uri: Uri?) {
             settings.values.value?.get(Pref.folders)?.forEach { key ->
-                if (uri == null || uri.authority == key.toUri().authority) indexer.treeChanged(key)
+                if (uri == null || uri.authority == key.toUri().authority ||
+                    (uri.authority == MediaStore.AUTHORITY && key.startsWith(EXTERNAL_TREE))) {
+                    indexer.treeChanged(key)
+                }
             }
             changes.tryEmit(Unit)
         }
