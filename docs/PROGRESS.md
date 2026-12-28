@@ -31,3 +31,9 @@
 - Verified the denial path, Settings re-grant, automatic discovery of nine audio files and two videos, seeking and persistent restore. Corrected a wrapped Nepali wordmark, EQ spacing and the surface lifetime race between preview and fullscreen.
 - Observed landscape video and PiP, pause and resume while asleep and a restored video position after an emulator restart. Fixed a transient empty-queue redirect caught by a Compose navigation test.
 - Removed the transitive Media3 network-state permission and confirmed the APK has no network or microphone permissions. Passed 16 JVM tests and 6 Android 15 tests. Lint, release profiling and further review follow.
+
+## 2026-12-28 · Interface verification
+
+- Fixed all debug lint errors and restricted service binding. Rechecked the MediaController and background tests against the private service.
+- Tested folder-only discovery on a new install. Excluded M3U8 files advertised by a provider as audio, then confirmed the playlist disappeared and the Nepali title stayed on one line. Added regression coverage.
+- Passed 18 JVM and 6 Android tests. Debug lint completed with five warnings. The adaptive launcher remains qualified for API 26 after moving the resource broke linking.
