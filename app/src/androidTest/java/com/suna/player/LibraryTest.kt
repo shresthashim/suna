@@ -34,6 +34,24 @@ class LibraryTest {
         assertTrue(dao.mark(file.uri)!!.favorite)
     }
 
+    @Test fun playlistMovesPreserveOfflineEntriesAndNeverChangeTheActiveQueue() = runBlocking {
+        dao.save(Mix("mix", "In the hills"))
+        dao.add("mix", listOf("a", "offline", "b", "discard", "c"))
+        dao.removeEntries("mix", listOf("discard"))
+        val queue = listOf(QueueRow(0, "a"), QueueRow(1, "b"))
+        dao.snapshot(queue, Playback(position = 6180), emptyList())
+        val shown = setOf("a", "b", "c")
+        assertTrue(dao.moveInPlaylist("mix", "a", "c", shown))
+        assertEquals(listOf("b", "offline", "c", "a"), dao.members("mix").map(Entry::uri))
+        assertEquals(listOf(0, 1, 2, 4), dao.members("mix").map(Entry::rank))
+        assertTrue(dao.moveInPlaylist("mix", "a", "b", shown))
+        assertFalse(dao.moveInPlaylist("mix", "offline", "a", shown))
+        assertFalse(dao.moveInPlaylist("mix", "c", "missing", shown))
+        assertEquals(listOf("a", "offline", "b", "c"), dao.members("mix").map(Entry::uri))
+        assertEquals(queue, dao.queue())
+        assertEquals(6180L, dao.playback()?.position)
+    }
+
     @Test fun queueRepeatsAndPlaylistUniquenessAreIndependent() = runBlocking {
         dao.save(Mix("id", "Outside"))
         dao.add("id", listOf("a", "b", "a"))
