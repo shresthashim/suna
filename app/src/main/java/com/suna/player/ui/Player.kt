@@ -173,7 +173,7 @@ private fun ControlDeck(item: Item, engine: Engine) {
                 size = 28.dp) { model.favorite(item) }
         }
         state.error?.let { Text(it, color = colors.error, style = type.bodyMedium) }
-        if (model.options[Pref.visualizer] && !model.options[Pref.powerSave]) Meter()
+        if (model.showMeter) Meter()
         SeekBar(engine)
         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically) {

@@ -98,7 +98,7 @@ fun SoundScreen() {
                 if (headset) "Headphone profile" else "On compatible mono and stereo audio") {
                 apply(sound.copy(enabled = it))
             }
-            if (options[Pref.visualizer] && !options[Pref.powerSave]) Box(Modifier.padding(horizontal = edge)) { Meter() }
+            if (model.showMeter) Box(Modifier.padding(horizontal = edge)) { Meter() }
             LazyRow(contentPadding = PaddingValues(horizontal = edge), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(presets.keys.toList()) { name ->
                     Pill(name, sound.preset == name) { apply(sound.copy(enabled = true, bands = presets.getValue(name))) }
@@ -160,7 +160,9 @@ fun SoundScreen() {
                     }
                 }
             }
-            SwitchLine("Show audio levels", options[Pref.visualizer], "Uses decoded samples. Disabled in battery saver.") {
+            SwitchLine("Show audio levels", options[Pref.visualizer],
+                if (model.state.savingPower(options)) "Paused while battery saver is on"
+                else "Uses decoded audio. No microphone needed.") {
                 model.set(Pref.visualizer, it)
             }
             RowAction("Save as preset", R.drawable.ic_plus) { savePreset(model, sound) }
