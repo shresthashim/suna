@@ -1,0 +1,19 @@
+# Suna Player
+
+Suna (सुन) is a music and video library for people who own their files. The wordmark is **suna.** The line is **Just listen.** Suna must work in airplane mode from first launch. No accounts, ads, purchases, network calls or tracking.
+
+## Primary journey
+
+1. Choose Android media access or a specific folder. Skipping leaves all settings available.
+2. Find audio, music videos and videos in one library. Filter by collection or folder, and search by metadata or filename.
+3. Play a track or create a mixed playlist. The mini player remains available across destinations.
+4. Switch between watching and listening in place. Leave the app or lock the device and control playback through Android.
+5. Return to the same queue, artwork, position and listening mode. User files stay untouched.
+
+## Product priorities
+
+Continuity, safe volume and correct permissions come first. Artwork, browsing speed and one-handed controls come next. Processing features must be opt-in, bounded and honest about format and route limits. Use the device's indexed metadata, local history and explicit choices for discovery. Never imply that a recommendation came from a network service.
+
+## Acceptance
+
+Test empty, denied and partially granted libraries. Verify external changes, unavailable and corrupted files, queue mutation, play history, process recreation, interruptions, screen-off listening, video surface changes and large collections. Check narrow phones and wide layouts, font scaling, accessible transport labels and themes. The [task ledger](TASKS.md) distinguishes planned work from shipped code.
