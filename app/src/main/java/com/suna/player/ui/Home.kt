@@ -160,9 +160,10 @@ private fun Featured(item: Item, position: Long, active: Boolean, items: List<It
     val model = ui
     val art = rememberArt(item, 640)
     val tint = art.tint ?: Ember
-    val playing = active && model.state.playing
+    val showPause = active && model.state.showPause
     val title = when {
-        playing -> "Now playing"
+        active && model.state.waitingForFocus -> "Paused during interruption"
+        active && model.state.playing -> "Now playing"
         active || position > 0 || item.mark.lastPlayed > 0 -> "Continue listening"
         else -> "From your library"
     }
@@ -183,7 +184,7 @@ private fun Featured(item: Item, position: Long, active: Boolean, items: List<It
                     Column(Modifier.weight(1f)) {
                         Line(title, style = type.bodySmall, color = Paper, max = 2)
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            PlayButton(playing, 48.dp, active && model.state.loading, Paper, Ink) {
+                            PlayButton(showPause, 48.dp, active && model.state.loading, Paper, Ink) {
                                 if (active) model.engine?.toggle()
                                 else model.play(items, items.indexOf(item), start = position, expand = false)
                             }
@@ -215,7 +216,7 @@ private fun Featured(item: Item, position: Long, active: Boolean, items: List<It
                 Line(item.credit, style = type.bodyMedium, color = MediaColors.featureCredit)
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                PlayButton(playing, 48.dp, active && model.state.loading, Paper, Ink) {
+                PlayButton(showPause, 48.dp, active && model.state.loading, Paper, Ink) {
                     if (active) model.engine?.toggle() else model.play(items, items.indexOf(item), start = position, expand = false)
                 }
                 Line(formatTime(item.duration), style = type.labelMedium.copy(fontFeatureSettings = "tnum"),

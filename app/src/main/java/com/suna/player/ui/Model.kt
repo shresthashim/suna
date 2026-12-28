@@ -39,6 +39,7 @@ class Model(application: Application, savedState: SavedStateHandle) : AndroidVie
     var scan by mutableStateOf(Scan())
     var engine by mutableStateOf<Engine?>(null)
     var state by mutableStateOf(Transport())
+    val showMeter get() = options[Pref.visualizer] && !state.savingPower(options)
     var mixes by mutableStateOf(emptyList<Mix>())
     var entries by mutableStateOf(emptyMap<String, List<Entry>>())
     var days by mutableStateOf(emptyList<Daily>())

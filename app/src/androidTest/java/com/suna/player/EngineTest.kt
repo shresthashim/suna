@@ -76,6 +76,8 @@ class EngineTest {
                             engine.play(listOf(item, item), 0, listen = true, start = 0)
                         }
                         until { player.isPlaying && player.currentPosition > 350 }
+                        until { engine.transport.value.route.fromTrack }
+                        assertTrue(engine.transport.value.route.label.isNotBlank())
                         withContext(Dispatchers.Main) {
                             assertFalse(engine.pipeline.meter)
                             engine.meterVisible(owner, true)

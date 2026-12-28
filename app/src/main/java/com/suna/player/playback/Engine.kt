@@ -1,10 +1,15 @@
 package com.suna.player.playback
 
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioManager
+import android.os.PowerManager
 import android.os.SystemClock
+import androidx.core.content.ContextCompat
 import androidx.annotation.OptIn
 import androidx.media3.common.*
 import androidx.media3.common.util.UnstableApi
@@ -24,6 +29,7 @@ data class Transport(
     val index: Int = 0,
     val playing: Boolean = false,
     val loading: Boolean = false,
+    val waitingForFocus: Boolean = false,
     val shuffle: Boolean = false,
     val repeat: Int = 0,
     val listen: Boolean = false,
@@ -33,10 +39,13 @@ data class Transport(
     val fadeSleep: Boolean = true,
     val loopA: Long? = null,
     val loopB: Long? = null,
-    val route: String = "Device",
+    val systemSaver: Boolean = false,
+    val route: OutputRoute = OutputRoute(),
     val trackRevision: Int = 0,
 ) {
     val current get() = queue.getOrNull(index)
+    val showPause get() = playing || loading || waitingForFocus
+    fun savingPower(options: Options) = systemSaver || options[Pref.powerSave]
 }
 
 data class Clock(val position: Long = 0, val duration: Long = 0)
@@ -58,10 +67,12 @@ class Engine(private val app: Suna) : Player.Listener {
     private val catalog = app.catalog
     private val dao = catalog.dao
     private val audio = app.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+    private val power = app.getSystemService(Context.POWER_SERVICE) as PowerManager
+    private val output = OutputRoutes(audio)
     val spatial = SpatialAudio(app, audio)
     val pipeline = AudioPipeline()
     val tags = MutableStateFlow(Tags())
-    val player = ExoPlayer.Builder(app, pipeline.renderers(app))
+    val player = ExoPlayer.Builder(app, pipeline.renderers(app, output))
         // Preserve the current sync sample in the encoded buffer when it fits. Re-enabling
         // video can then attach at the audio position without a seek that resets both streams.
         .setLoadControl(DefaultLoadControl.Builder()
@@ -72,7 +83,7 @@ class Engine(private val app: Suna) : Player.Listener {
         .setHandleAudioBecomingNoisy(true)
         .setWakeMode(C.WAKE_MODE_LOCAL)
         .build()
-    val transport = MutableStateFlow(Transport())
+    val transport = MutableStateFlow(Transport(systemSaver = power.isPowerSaveMode))
     val clock = MutableStateFlow(Clock())
     private val state get() = transport.value
     private val snapshots = PlaybackWriter(app.scope, catalog)
@@ -93,18 +104,33 @@ class Engine(private val app: Suna) : Player.Listener {
     private var fadeStart = 0L
     private val timingChanges = Channel<Unit>(Channel.CONFLATED)
     private var queueChanged = false
-    private var routeHeadset = false
     private var operation: Job? = null
     private var additions: Job? = null
     private var recovery: Job? = null
+    private val powerChanges = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            // Query the system so a broadcast never supplies the policy.
+            updateSystemSaver()
+        }
+    }
     private val devices = object : AudioDeviceCallback() {
-        override fun onAudioDevicesAdded(added: Array<out AudioDeviceInfo>) = onRoute()
-        override fun onAudioDevicesRemoved(removed: Array<out AudioDeviceInfo>) = onRoute()
+        override fun onAudioDevicesAdded(added: Array<out AudioDeviceInfo>) = output.refresh()
+        override fun onAudioDevicesRemoved(removed: Array<out AudioDeviceInfo>) = output.refresh()
     }
 
     init {
         player.addListener(this)
+        ContextCompat.registerReceiver(app, powerChanges, IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),
+            ContextCompat.RECEIVER_NOT_EXPORTED)
+        updateSystemSaver()
         audio.registerAudioDeviceCallback(devices, null)
+        scope.launch {
+            output.routes.collect { route ->
+                transport.value = state.copy(route = route)
+                updateSound()
+                spatial.update(player.audioSessionId, settings[Pref.spatial], route.headphones, force = true)
+            }
+        }
         scope.launch {
             app.settings.values.filterNotNull().collect {
                 settings = it
@@ -132,7 +158,7 @@ class Engine(private val app: Suna) : Player.Listener {
         scope.launch {
             while (isActive) {
                 tick()
-                val wait = state.tickInterval(SystemClock.elapsedRealtime(), foreground, settings[Pref.powerSave],
+                val wait = state.tickInterval(SystemClock.elapsedRealtime(), foreground, state.savingPower(settings),
                     player.currentPosition, player.duration, player.playbackParameters.speed,
                     settings[Pref.fade] * 1000L, fadeStart)
                 if (wait == null) timingChanges.receive()
@@ -183,27 +209,29 @@ class Engine(private val app: Suna) : Player.Listener {
         catalog.report("Storage access changed. Unavailable files left the queue.")
     }
 
-    private fun onRoute() {
-        val outputs = audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
-        val external = outputs.firstOrNull {
-            (android.os.Build.VERSION.SDK_INT >= 31 && it.type == AudioDeviceInfo.TYPE_BLE_HEADSET) ||
-            it.type in listOf(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
-            AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_USB_DEVICE) }
-        routeHeadset = external != null
-        transport.value = state.copy(route = external?.productName?.toString()?.ifBlank { "Headphones" } ?: "Device")
-        applySettings()
+    private fun updateSound() {
+        val headset = settings[Pref.headset].takeIf { it.isNotBlank() && state.route.headphones }
+        pipeline.sound = Sound.parse(headset ?: settings[Pref.sound])
+    }
+
+    private fun updateSystemSaver() {
+        val active = power.isPowerSaveMode
+        if (active == state.systemSaver) return
+        transport.value = state.copy(systemSaver = active)
+        updateMeter()
+        updateCrossfade()
+        timingChanges.trySend(Unit)
     }
 
     private fun applySettings() {
-        val saved = settings[Pref.headset].takeIf { it.isNotBlank() && routeHeadset } ?: settings[Pref.sound]
-        pipeline.sound = Sound.parse(saved)
+        updateSound()
         updateMeter()
         val params = PlaybackParameters(settings[Pref.speed].coerceIn(50, 250) / 100f,
             settings[Pref.pitch].coerceIn(60, 160) / 100f)
         if (player.playbackParameters != params) player.playbackParameters = params
         val attributes = mediaAttributes(settings[Pref.spatial])
         if (player.audioAttributes != attributes) player.setAudioAttributes(attributes, true)
-        spatial.update(player.audioSessionId, settings[Pref.spatial], routeHeadset)
+        spatial.update(player.audioSessionId, settings[Pref.spatial], state.route.headphones)
         updateVideo()
         updateCrossfade()
         timingChanges.trySend(Unit)
@@ -215,7 +243,7 @@ class Engine(private val app: Suna) : Player.Listener {
             else C.SPATIALIZATION_BEHAVIOR_NEVER).build()
 
     override fun onAudioSessionIdChanged(audioSessionId: Int) {
-        spatial.update(audioSessionId, settings[Pref.spatial], routeHeadset)
+        spatial.update(audioSessionId, settings[Pref.spatial], state.route.headphones)
     }
 
     private fun updateCrossfade() {
@@ -226,7 +254,7 @@ class Engine(private val app: Suna) : Player.Listener {
         pipeline.crossfade.request = if (seconds in 1..4 && current != null && next != null &&
             current.uri != next.uri && !current.video && !next.video &&
             minOf(current.duration, next.duration) >= minDuration &&
-            !settings[Pref.powerSave] && settings[Pref.speed] == 100 && settings[Pref.pitch] == 100 &&
+            !state.savingPower(settings) && settings[Pref.speed] == 100 && settings[Pref.pitch] == 100 &&
             settings[Pref.fade] == 0 && state.sleepUntil == null && !state.endOfTrack &&
             state.loopA == null && player.repeatMode != Player.REPEAT_MODE_ONE)
             Overlap(current.uri, next.uri, seconds) else null
@@ -236,7 +264,11 @@ class Engine(private val app: Suna) : Player.Listener {
         foreground = value
         if (!value) {
             checkpoint()
-        } else spatial.update(player.audioSessionId, settings[Pref.spatial], routeHeadset, force = true)
+        } else {
+            updateSystemSaver()
+            output.refresh()
+            spatial.update(player.audioSessionId, settings[Pref.spatial], state.route.headphones, force = true)
+        }
         applySettings()
     }
 
@@ -253,7 +285,7 @@ class Engine(private val app: Suna) : Player.Listener {
     }
 
     private fun updateMeter() {
-        pipeline.meter = foreground && meters.isNotEmpty() && settings[Pref.visualizer] && !settings[Pref.powerSave]
+        pipeline.meter = foreground && meters.isNotEmpty() && settings[Pref.visualizer] && !state.savingPower(settings)
     }
 
     fun listen(value: Boolean) {
@@ -419,6 +451,8 @@ class Engine(private val app: Suna) : Player.Listener {
     private fun publish() {
         transport.value = state.copy(index = player.currentMediaItemIndex, playing = player.isPlaying,
             loading = player.playbackState == Player.STATE_BUFFERING && player.playWhenReady,
+            waitingForFocus = player.playWhenReady && player.playbackSuppressionReason ==
+                Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS,
             shuffle = player.shuffleModeEnabled, repeat = player.repeatMode)
         updateClock()
     }
@@ -591,6 +625,7 @@ class Engine(private val app: Suna) : Player.Listener {
         accrue()
         record(force = true)
         checkpoint()
+        app.unregisterReceiver(powerChanges)
         audio.unregisterAudioDeviceCallback(devices)
         spatial.close()
         snapshots.close()

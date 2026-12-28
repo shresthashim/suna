@@ -24,7 +24,7 @@ class Suna : Application() {
 
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) Artwork.trim()
+        Artwork.trim(hidden = level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN)
     }
 
     override fun onCreate() {

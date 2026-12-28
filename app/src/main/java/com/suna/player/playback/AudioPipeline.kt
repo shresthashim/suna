@@ -8,7 +8,10 @@ import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.BaseAudioProcessor
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.audio.AudioOutputProvider
 import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.AudioTrackAudioOutputProvider
+import androidx.media3.exoplayer.audio.ForwardingAudioOutputProvider
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.audio.ForwardingAudioSink
 import java.nio.ByteBuffer
@@ -68,15 +71,22 @@ class AudioPipeline : BaseAudioProcessor() {
         crossfade.process(output, size)
     }
 
-    fun renderers(context: Context): DefaultRenderersFactory = object : DefaultRenderersFactory(context) {
+    internal fun renderers(context: Context, routes: OutputRoutes): DefaultRenderersFactory = object : DefaultRenderersFactory(context) {
         override fun buildAudioSink(context: Context, enableFloatOutput: Boolean,
             enableAudioOutputPlaybackParams: Boolean): AudioSink {
+            val output = AudioTrackAudioOutputProvider.Builder(context).build()
             val sink = DefaultAudioSink.Builder(context)
+                .setAudioOutputProvider(object : ForwardingAudioOutputProvider(output) {
+                    override fun getAudioOutput(config: AudioOutputProvider.OutputConfig) =
+                        routes.observe(output.getAudioOutput(config))
+                })
                 .setEnableFloatOutput(enableFloatOutput)
                 .setAudioProcessors(arrayOf(this@AudioPipeline))
                 .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
                 .build()
             return object : ForwardingAudioSink(sink) {
+                override fun getAudioCapabilities() = output.audioCapabilities
+
                 override fun configure(audioSinkConfig: AudioSink.AudioSinkConfig) {
                     // Float output and encoded passthrough can bypass the entire PCM16 chain.
                     nextFormat = AudioProcessor.AudioFormat.NOT_SET

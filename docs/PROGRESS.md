@@ -82,3 +82,10 @@
 - Separated horizontal EQ scrolling from gain changes, added range and queue actions, adjusted contrast and corrected plurals. Expanded the README with tablet images and a [nine-second recording](screenshots/watch-listen.gif).
 - Reproduced an audio rebuffer on switching to Watch and a brief black preview in both directions. Retained the encoded sync sample where possible and synchronized the picture with actual surface state. Confirmed three clean captures and checked the rendered frame, media clock and audio underruns.
 - The emulator stopped during one connected run. Rebooted it, restored all three animation scales and ran the full suite again. All 36 JVM and 20 connected cases passed with no skips. Hardware and release checks remain.
+
+## 2026-12-28 · Power and interruptions
+
+- Verified automatic Battery Saver handling with a meter and active session. Reduced retained artwork under memory pressure.
+- Tested temporary focus loss, manual pause and a simulated Android Telecom call. Corrected the transport action during pending resume.
+- Changed headphone profile selection to follow the actual AudioTrack. Tested the route on Android 15 and checked mixed outputs with unit tests. A wired headset could not be attached to this emulator.
+- All 40 JVM and 21 connected tests passed.

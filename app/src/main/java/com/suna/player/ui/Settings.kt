@@ -63,7 +63,9 @@ fun SettingsScreen(page: Page) {
                     Section("Interaction")
                     SettingSwitch("Player gestures", Pref.gestures, "Swipe to change tracks, seek or adjust video")
                     SettingSwitch("Haptic feedback", Pref.haptics)
-                    SettingSwitch("Battery saver", Pref.powerSave, "Slow progress updates and disable the level meter")
+                    SettingSwitch("Always save battery", Pref.powerSave,
+                        if (model.state.systemSaver) "Android Battery Saver is on. Turn this on to keep saving when it ends."
+                        else "Slow progress updates and pause levels and crossfade. Automatic with Android Battery Saver.")
                     RowAction("About Suna", R.drawable.ic_info, "Version " + BuildConfig.VERSION_NAME) { model.go(Page.About) }
                 }
                 Page.Appearance -> {

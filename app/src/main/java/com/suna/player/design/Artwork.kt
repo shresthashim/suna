@@ -41,7 +41,11 @@ object Artwork {
         override fun sizeOf(key: String, value: Art) = value.bitmap?.allocationByteCount ?: 8192
     }
 
-    fun trim() = cache.evictAll()
+    fun trim(hidden: Boolean) {
+        // Visible covers have their own reference. Shed the oldest cache entries on running
+        // memory pressure, then drop the rest once the UI leaves the screen.
+        if (hidden) cache.evictAll() else cache.trimToSize(cache.size() / 2)
+    }
 
     private fun decode(context: Context, uri: Uri, video: Boolean, size: Int, image: Boolean): Bitmap? {
         if (Build.VERSION.SDK_INT >= 29 && (size <= 384 || image || video)) {

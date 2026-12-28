@@ -1,5 +1,8 @@
 package com.suna.player
 
+import androidx.datastore.preferences.core.preferencesOf
+import com.suna.player.data.Options
+import com.suna.player.data.Pref
 import com.suna.player.playback.Transport
 import com.suna.player.playback.tickInterval
 import org.junit.Assert.*
@@ -15,6 +18,18 @@ class TimingTest {
         assertNull(Transport().waitForTick(visible = true))
         assertNull(Transport(loopB = 101_000).waitForTick())
         assertEquals(450_000L, Transport(sleepUntil = 550_000).waitForTick())
+    }
+
+    @Test fun androidSaverOrUserChoiceCanConservePowerWithoutChangingTheOther() {
+        val standard = Options()
+        val manual = Options(preferencesOf(Pref.powerSave.key to true))
+        val system = active.copy(systemSaver = true)
+        assertFalse(active.savingPower(standard))
+        assertTrue(active.savingPower(manual))
+        assertTrue(system.savingPower(standard))
+        assertTrue(system.savingPower(manual))
+        assertFalse(standard[Pref.powerSave])
+        assertTrue(manual[Pref.powerSave])
     }
 
     @Test fun positionAndSleepAdaptToVisibilityAndSaver() {
