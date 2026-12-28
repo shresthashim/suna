@@ -8,6 +8,7 @@ import android.os.Build
 import android.provider.MediaStore
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.suna.player.data.*
@@ -86,6 +87,11 @@ class NavigationTest {
             screen.onNode(hasSetTextAction()).performTextInput("Suna Navigation")
             waitFor(hasText(name))
             screen.onNodeWithText(name).performClick()
+            waitFor(hasContentDescription("Fullscreen"))
+            expectVideoFrame()
+            screen.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+            screen.waitUntil(3_000) { !screen.activityRule.scenario.state.isAtLeast(Lifecycle.State.STARTED) }
+            screen.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
             waitFor(hasContentDescription("Fullscreen"))
             expectVideoFrame()
             screen.onNodeWithContentDescription("Fullscreen").performClick()
