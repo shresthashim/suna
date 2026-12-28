@@ -78,8 +78,9 @@ class Model(application: Application) : AndroidViewModel(application) {
                 engine = connected
                 connected?.visible(isVisible)
                 connected?.transport?.collect {
+                    val emptied = state.current != null && it.current == null && it.queue.isEmpty()
                     state = it
-                    if (it.current == null && route.page in listOf(Page.Video, Page.Player, Page.Lyrics)) home(Page.Home)
+                    if (emptied && route.page in listOf(Page.Video, Page.Player, Page.Lyrics)) home(Page.Home)
                 }
             }
         }
