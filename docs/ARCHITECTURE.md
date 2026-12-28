@@ -61,3 +61,13 @@ The writer enforces a 16 MiB UTF-8 limit. The reader accepts the known fields in
 Enabling a video track can force a seek if Media3 has already discarded the previous keyframe. That seek can stall audio. Suna asks Media3 to keep the current keyframe in the encoded buffer when space permits, with no additional fixed back buffer. Size takes priority for local playback. This retains compressed data only. Listen still drops the surface and disables the video decoder.
 
 The preview releases its output when the replacement artwork enters the composition. On the return trip, a cached thumbnail covers the output until Media3 reports the first picture. A long keyframe interval can still delay the picture. Memory pressure, a seek or a different extractor can require loading the source again.
+
+## Power, focus and routing
+
+The service combines the **Always save battery** choice with Android Battery Saver. A process-local receiver reads the current system setting on changes. The manual choice survives system changes. Either setting pauses metering and new song overlaps and reduces visible progress updates to once a second. Loop and sleep deadlines remain active. Memory callbacks trim the artwork cache by half under foreground pressure or empty it when hidden. Visible artwork holds separate references.
+
+Android and ExoPlayer negotiate focus and pause for noisy output changes. While temporary loss suppresses playback, the player offers Pause to cancel automatic resume. **Stay paused after interruptions** cancels the resume request immediately. The widget, mini player and full player follow the same pending state.
+
+The sink forwards to Media3's standard AudioTrack provider. Routing callbacks trigger off-thread reads of this player's actual output. With no active route on API 33 or later, Android can predict the media devices. A headset profile applies only to a headphone or Bluetooth audio route. With multiple reported outputs, every output must qualify. Unknown routes use the regular settings. Device names remain in memory.
+
+Bluetooth A2DP covers headphones and speakers. Suna cannot reliably distinguish the two without extra information. On older versions the app can see only one active route and may have to wait for playback to start. Android owns the output switcher and available devices.

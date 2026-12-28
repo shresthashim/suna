@@ -79,3 +79,13 @@ A synthetic MP4 has keyframes about 21 seconds apart. The initial nine-second Wa
 A separate test changes mode during playback, counts rebuffer events and Media3 audio underruns and checks real display pixels after the first rendered frame. See the [timing observations](PERFORMANCE.md#return-to-watch). These tests use the emulator's silent audio sink.
 
 With Android battery level simulated at 10%, Battery Saver enabled and a running-critical trim delivered, Android reported a sleeping screen and the playback clock advanced from 54,037 to 74,747 ms. Restored battery and display defaults after the run. System UI displayed a responsiveness warning during one emulator boot under host load. Suna's process exit history showed no ANR for this session.
+
+## Power, interruptions and output
+
+On the Android 15 emulator the audio meter was visible for Quiet Hours at 15 seconds. After switching Android Battery Saver on at a simulated 12% charge, the meter disappeared. A running-critical trim registered at level 15. Playback continued. Disabling Battery Saver brought back the meter and the same session played at 24 seconds. Reverted simulation settings. This test checks policy changes, not battery drain.
+
+An inbound call through the emulator console gave the Android telecom service transient focus. Suna reported PAUSED at 36,626 ms during ringing and after the call was accepted. On disconnect, the same recording reported PLAYING at 36,629 ms. A second incoming call showed the corrected control and “Paused during interruption” on screen. The instrumentation suite also uses a transient Android audio focus request. It verifies automatic return, a manual Pause during the interruption and the preference to stay paused.
+
+Android's output switcher displayed This phone and Connect a device. The audio test confirmed an actual AudioTrack route while playing. The unit tests cover mixed outputs, speaker selection overriding a headset prediction and unknown or idle routes. The virtual headphone insertion command produced no wired output on this emulator. Physical headphone and Bluetooth transitions, an actual call and listening quality remain open.
+
+The complete run passed 40 JVM tests and 21 Android tests with no failures or skips. Video, playback recovery and both song overlap paths ran with the new routing observer.

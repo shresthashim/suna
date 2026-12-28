@@ -11,6 +11,7 @@
 | P1 | Sound shaping, sleep, loops, bookmarks, lyrics and output | Implemented, transition tests passed, hardware checks pending |
 | P1 | Recommendations, local backup, shortcuts and widgets | Implemented, backup rollback and launcher tests passed |
 | P0 | Visual, engineering and usability reviews | Completed the three passes on Android 15, including adaptive and large-text review |
-| P1 | Battery Saver, focus interruptions and compatibility | In progress |
+| P1 | Battery Saver, focus interruptions and audio routing | Tested on Android 15, physical routes still open |
+| P1 | Format and device compatibility | In progress |
 | P0 | Build verification, screenshots and handoff | In progress |
 | Release | Trademark, signing and physical device matrix | Open |
