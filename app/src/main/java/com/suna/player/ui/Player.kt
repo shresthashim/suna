@@ -99,9 +99,10 @@ fun NowPlaying() {
                 Action(R.drawable.ic_down, "Minimize player", click = model::back)
                 Spacer(Modifier.weight(1f))
                 if (item.video) {
-                    Pill("Listen", model.state.listen, R.drawable.ic_headphones) { engine.listen(true) }
+                    val compact = width < 360.dp || largeText && width < 460.dp
+                    Pill("Listen", model.state.listen, R.drawable.ic_headphones.takeUnless { compact }, compact) { engine.listen(true) }
                     Spacer(Modifier.width(4.dp))
-                    Pill("Watch", !model.state.listen, R.drawable.ic_video) { engine.listen(false) }
+                    Pill("Watch", !model.state.listen, R.drawable.ic_video.takeUnless { compact }, compact) { engine.listen(false) }
                 } else {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(5f)) {
                         Line("Now playing", style = type.labelMedium)
@@ -118,11 +119,15 @@ fun NowPlaying() {
                     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { ControlDeck(item, engine) }
                 }
             } else {
-                val maxCover = minOf(width - 48.dp, (height - 370.dp).coerceAtLeast(206.dp), 520.dp)
+                val deck = if (largeText) 436.dp else 370.dp
+                val maxCover = minOf(width - 48.dp, (height - deck).coerceAtLeast(176.dp), 520.dp)
+                val widerPreview = item.video && !model.state.listen && (largeText || width < 360.dp)
+                val stage = if (widerPreview) Modifier.width(minOf(width - 48.dp, 540.dp)).aspectRatio(16 / 9f)
+                    else Modifier.size(maxCover)
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
                     Spacer(Modifier.height(12.dp))
-                    ArtStage(item, art, Modifier.width(maxCover).height(maxCover))
+                    ArtStage(item, art, stage)
                     Spacer(Modifier.height(16.dp))
                     ControlDeck(item, engine)
                 }
@@ -160,7 +165,7 @@ private fun ControlDeck(item: Item, engine: Engine) {
     Column(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Line(item.title, style = type.headlineMedium)
+                Line(item.title, style = type.headlineMedium, max = 2)
                 Line(item.credit, style = type.bodyLarge, color = colors.onSurfaceVariant)
             }
             Action(if (item.mark.favorite) R.drawable.ic_liked else R.drawable.ic_heart,

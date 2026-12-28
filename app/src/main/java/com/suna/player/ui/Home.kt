@@ -157,8 +157,29 @@ private fun Featured(item: Item, position: Long, active: Boolean, items: List<It
         val narrow = maxWidth < 340.dp
         val width = minOf(maxWidth * .44f, 208.dp)
         val height = maxOf(196.dp, width + 40.dp)
+        val strength = if (tint.luminance() > .42f) .31f else .5f
         Box(Modifier.matchParentSize().background(Brush.linearGradient(listOf(
-            tint.copy(alpha = .18f), tint.copy(alpha = .6f)))))
+            tint.copy(alpha = .18f), tint.copy(alpha = strength)))))
+        if (maxWidth < 310.dp || largeText && maxWidth < 480.dp) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Cover(item, Modifier.size(78.dp), radius = 10.dp, art = art)
+                    Column(Modifier.weight(1f)) {
+                        Line(title, style = type.bodySmall, color = Paper, max = 2)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            PlayButton(playing, 48.dp, active && model.state.loading, Paper, Ink) {
+                                if (active) model.engine?.toggle()
+                                else model.play(items, items.indexOf(item), start = position, expand = false)
+                            }
+                            Line(formatTime(item.duration), style = type.labelMedium, color = Paper)
+                        }
+                    }
+                }
+                Line(item.title, style = type.titleLarge, color = Paper, max = 2)
+                Line(item.credit, style = type.bodyMedium, color = Paper)
+            }
+            return@BoxWithConstraints
+        }
         Box(Modifier.align(Alignment.CenterEnd).padding(end = if (narrow) 12.dp else 20.dp).size(width)) {
             Canvas(Modifier.fillMaxSize().offset(x = width * .28f)) {
                 val r = size.minDimension / 2f
@@ -214,7 +235,7 @@ fun TrackRow(
             }
         }
         Column(Modifier.padding(horizontal = 12.dp).weight(1f)) {
-            Line(item.title, color = if (playing) colors.primary else colors.onSurface)
+            Line(item.title, color = if (playing) colors.primary else colors.onSurface, max = if (largeText) 2 else 1)
             Small(subtitle)
         }
         if (tail != null) tail()
@@ -224,7 +245,7 @@ fun TrackRow(
                 Glyph(R.drawable.ic_liked, "Favorite", 14.dp, colors.primary)
                 Spacer(Modifier.width(8.dp))
             }
-            Line(formatTime(item.duration), style = type.bodySmall.copy(fontFeatureSettings = "tnum"), color = colors.onSurfaceVariant)
+            if (!largeText) Line(formatTime(item.duration), style = type.bodySmall.copy(fontFeatureSettings = "tnum"), color = colors.onSurfaceVariant)
             Action(R.drawable.ic_more, "Options for " + item.title, size = 20.dp) { model.track(item) }
         }
     }

@@ -81,46 +81,55 @@ private fun Welcome() {
     val model = ui
     BoxWithConstraints(Modifier.fillMaxSize().background(Ink)) {
         val wide = maxWidth > maxHeight && maxWidth > 580.dp
-        val artHeight = if (wide) maxHeight else minOf(maxHeight * .62f, maxWidth * 1.16f)
-        val artWidth = if (wide) maxWidth / 2 else maxWidth
-        Box(Modifier.size(artWidth, artHeight)) {
-            Image(painterResource(R.drawable.horizon), null, Modifier.fillMaxSize(),
-                alignment = Alignment.Center, contentScale = ContentScale.Crop)
-            Box(Modifier.fillMaxSize().background(if (wide) Brush.horizontalGradient(
-                0f to Color.Transparent, .78f to Color.Transparent, 1f to Ink) else Brush.verticalGradient(
-                0f to Color.Transparent, .64f to Color.Transparent, 1f to Ink)))
+        val artHeight = when {
+            wide -> maxHeight
+            largeText || maxHeight < 680.dp -> minOf(maxHeight * .29f, maxWidth * .7f)
+            else -> minOf(maxHeight * .62f, maxWidth * 1.16f)
         }
+        val artWidth = if (wide) maxWidth / 2 else maxWidth
+        val copyWidth = if (wide) maxWidth / 2 else minOf(520.dp, maxWidth)
         val height = maxHeight
-        Column(Modifier.align(if (wide) Alignment.CenterEnd else Alignment.BottomCenter)
-            .width(if (wide) maxWidth/2 else minOf(520.dp,maxWidth))
-            .heightIn(max = height).verticalScroll(rememberScrollState())
-            .windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 28.dp)
-            .padding(top = 20.dp, bottom = 16.dp), horizontalAlignment = Alignment.Start) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Image(painterResource(R.drawable.wordmark), stringResource(R.string.wordmark), Modifier.width(142.dp).aspectRatio(171f/42))
-                Text(stringResource(R.string.nepali), Modifier.widthIn(min = 64.dp), color = Ember, style = type.headlineSmall, softWrap = false)
+        val scroll = rememberScrollState()
+        Box(Modifier.fillMaxWidth().then(if (wide) Modifier else Modifier.verticalScroll(scroll)).heightIn(min = height)) {
+            Box(Modifier.size(artWidth, artHeight)) {
+                Image(painterResource(R.drawable.horizon), null, Modifier.fillMaxSize(),
+                    alignment = Alignment.Center, contentScale = ContentScale.Crop)
+                Box(Modifier.fillMaxSize().background(if (wide) Brush.horizontalGradient(
+                    0f to Color.Transparent, .78f to Color.Transparent, 1f to Ink) else Brush.verticalGradient(
+                    0f to Color.Transparent, .64f to Color.Transparent, 1f to Ink)))
             }
-            Spacer(Modifier.height(16.dp))
-            Text(stringResource(R.string.tagline), style = type.displaySmall, color = Paper)
-            Spacer(Modifier.height(8.dp))
-            Text("Play music and videos on your device. Allow media access to find your files, or choose a folder yourself.",
-                style = type.bodyLarge, color = Color(0xffccc7bf))
-            Spacer(Modifier.height(24.dp))
-            Button(onClick = { model.choose(FileAction.Permissions) },
-                Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Ember, contentColor = Ink)) {
-                Text("Allow media access", style = type.labelLarge)
-            }
-            Spacer(Modifier.height(8.dp))
-            OutlinedButton(onClick = { model.choose(FileAction.Folder) },
-                Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                border = BorderStroke(1.dp, Color(0xff57514b)), colors = ButtonDefaults.outlinedButtonColors(contentColor = Paper)) {
-                Glyph(R.drawable.ic_folder, size = 20.dp)
-                Spacer(Modifier.width(12.dp))
-                Text("Choose a folder", style = type.labelLarge)
-            }
-            TextButton(onClick = { model.welcome() }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Text("Skip for now", style = type.titleSmall, color = Color(0xffc3beb6))
+            Column(Modifier.align(if (wide) Alignment.CenterEnd else Alignment.BottomCenter)
+                .width(copyWidth)
+                .then(if (wide) Modifier.heightIn(max = height).verticalScroll(scroll) else Modifier.padding(top = artHeight * .76f))
+                .windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 28.dp)
+                .padding(top = 20.dp, bottom = 16.dp), horizontalAlignment = Alignment.Start) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Image(painterResource(R.drawable.wordmark), stringResource(R.string.wordmark), Modifier.width(142.dp).aspectRatio(171f/42))
+                    Text(stringResource(R.string.nepali), Modifier.widthIn(min = 64.dp), color = Ember, style = type.headlineSmall, softWrap = false)
+                }
+                Spacer(Modifier.height(16.dp))
+                Text(stringResource(R.string.tagline), style = type.displaySmall, color = Paper)
+                Spacer(Modifier.height(8.dp))
+                Text("Find local music and videos, or choose a folder.",
+                    style = type.bodyLarge, color = Color(0xffccc7bf))
+                Spacer(Modifier.height(24.dp))
+                Button(onClick = { model.choose(FileAction.Permissions) },
+                    Modifier.fillMaxWidth().heightIn(min = 56.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = Ember, contentColor = Ink)) {
+                    Text("Allow media access", style = type.labelLarge, textAlign = TextAlign.Center)
+                }
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(onClick = { model.choose(FileAction.Folder) },
+                    Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                    border = BorderStroke(1.dp, Color(0xff57514b)), colors = ButtonDefaults.outlinedButtonColors(contentColor = Paper)) {
+                    Glyph(R.drawable.ic_folder, size = 20.dp)
+                    Spacer(Modifier.width(12.dp))
+                    Text("Choose a folder", style = type.labelLarge, textAlign = TextAlign.Center)
+                }
+                TextButton(onClick = { model.welcome() }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Text("Skip for now", style = type.titleSmall, color = Color(0xffc3beb6))
+                }
             }
         }
     }

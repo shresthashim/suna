@@ -206,7 +206,9 @@ fun Panels() {
                     Panel.Advanced -> if (engine != null) {
                         val state = model.state
                         Section("Playback controls")
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        FlowRow(Modifier.fillMaxWidth().padding(horizontal = edge),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             val step = model.options[Pref.skip].toString() + " s"
                             OutlinedButton({ engine.skip(-1) }) { Text("Back $step") }
                             OutlinedButton({ engine.skip(1) }) { Text("Forward $step") }

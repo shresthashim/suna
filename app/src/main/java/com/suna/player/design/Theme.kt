@@ -29,6 +29,7 @@ val LocalMotion = staticCompositionLocalOf { true }
 val LocalHaptics = staticCompositionLocalOf { true }
 val LocalLabels = staticCompositionLocalOf { true }
 
+val largeText @Composable get() = androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f
 val colors @Composable get() = MaterialTheme.colorScheme
 val type @Composable get() = MaterialTheme.typography
 

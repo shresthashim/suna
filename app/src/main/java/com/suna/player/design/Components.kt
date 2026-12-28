@@ -90,7 +90,7 @@ fun Header(title: String, back: (() -> Unit)? = null, tools: @Composable RowScop
         .heightIn(min = 68.dp), verticalAlignment = Alignment.CenterVertically) {
         if (back != null) Action(R.drawable.ic_back, "Back", click = back)
         Line(title, Modifier.weight(1f).semantics { heading() },
-            if (back == null) type.headlineMedium else type.titleLarge)
+            if (back == null) type.headlineMedium else type.titleLarge, max = 2)
         tools()
     }
 }
@@ -99,21 +99,21 @@ fun Header(title: String, back: (() -> Unit)? = null, tools: @Composable RowScop
 fun Section(text: String, click: (() -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().then(if (click != null) Modifier.clickable(onClick = click) else Modifier)
         .heightIn(min = 52.dp).padding(horizontal = edge), verticalAlignment = Alignment.CenterVertically) {
-        Line(text, Modifier.weight(1f).semantics { heading() }, type.titleLarge)
+        Line(text, Modifier.weight(1f).semantics { heading() }, type.titleLarge, max = 2)
         if (click != null) Glyph(R.drawable.ic_right, size = 20.dp, tint = colors.onSurfaceVariant)
     }
 }
 
 @Composable
-fun Pill(text: String, selected: Boolean, icon: Int? = null, click: () -> Unit) {
+fun Pill(text: String, selected: Boolean, icon: Int? = null, compact: Boolean = false, click: () -> Unit) {
     Box(Modifier.heightIn(min = 48.dp).clip(CircleShape).clickable(role = Role.Tab, onClick = click)
         .semantics { this.selected = selected }, contentAlignment = Alignment.Center) {
         Row(Modifier.clip(CircleShape).background(if (selected) colors.primary else colors.surfaceContainer)
-            .padding(horizontal = 16.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically,
+            .padding(horizontal = if (compact) 8.dp else 16.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val tint = if (selected) colors.onPrimary else colors.onSurface
             if (icon != null) Glyph(icon, size = 18.dp, tint = tint)
-            Text(text, color = tint, style = type.titleSmall)
+            Text(text, color = tint, style = type.titleSmall, maxLines = 1, softWrap = false)
         }
     }
 }
