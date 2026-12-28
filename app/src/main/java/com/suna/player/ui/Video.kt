@@ -274,7 +274,7 @@ fun VideoPlayer() {
                 Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(36.dp, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically) {
                     Action(R.drawable.ic_previous, "Previous", size = 32.dp, tint = Paper) { engine.previous(); interaction++ }
-                    PlayButton(state.playing, 64.dp, state.loading, Paper, Ink) { engine.toggle(); interaction++ }
+                    PlayButton(state.showPause, 64.dp, state.loading, Paper, Ink) { engine.toggle(); interaction++ }
                     Action(R.drawable.ic_next, "Next", size = 32.dp, tint = Paper) { engine.next(); interaction++ }
                 }
                 SeekBar(engine, video = true)

@@ -29,6 +29,7 @@ data class Transport(
     val index: Int = 0,
     val playing: Boolean = false,
     val loading: Boolean = false,
+    val waitingForFocus: Boolean = false,
     val shuffle: Boolean = false,
     val repeat: Int = 0,
     val listen: Boolean = false,
@@ -43,6 +44,7 @@ data class Transport(
     val trackRevision: Int = 0,
 ) {
     val current get() = queue.getOrNull(index)
+    val showPause get() = playing || loading || waitingForFocus
     fun savingPower(options: Options) = systemSaver || options[Pref.powerSave]
 }
 
@@ -448,6 +450,8 @@ class Engine(private val app: Suna) : Player.Listener {
     private fun publish() {
         transport.value = state.copy(index = player.currentMediaItemIndex, playing = player.isPlaying,
             loading = player.playbackState == Player.STATE_BUFFERING && player.playWhenReady,
+            waitingForFocus = player.playWhenReady && player.playbackSuppressionReason ==
+                Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS,
             shuffle = player.shuffleModeEnabled, repeat = player.repeatMode)
         updateClock()
     }

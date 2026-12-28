@@ -84,7 +84,7 @@ class WidgetPublisher(private val app: Suna) {
     fun watch() = app.scope.launch {
         val engine = app.engine.value ?: return@launch
         engine.awaitRestored()
-        engine.transport.map { it.current to (it.playing || it.loading) }
+        engine.transport.map { it.current to it.showPause }
             .distinctUntilChanged().collectLatest { update() }
     }
 
@@ -97,7 +97,7 @@ class WidgetPublisher(private val app: Suna) {
                     if (ids.isEmpty()) return@withLock
                     val transport = app.engine.value?.transport?.value
                     val current = transport?.current
-                    val state = WidgetState(current, transport?.playing == true || transport?.loading == true,
+                    val state = WidgetState(current, transport?.showPause == true,
                         current != null || (transport == null && app.catalog.dao.hasQueue()))
                     val art = Artwork.get(app, current, null, 192).bitmap
                         ?.takeUnless { it.config == Bitmap.Config.HARDWARE }?.widgetCopy()

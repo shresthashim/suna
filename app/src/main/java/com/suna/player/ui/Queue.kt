@@ -68,7 +68,7 @@ fun LyricsScreen() {
             Action(R.drawable.ic_folder, "Load local lyrics") { model.choose(FileAction.Lyrics) }
         }
         TrackRow(item, tail = {
-            PlayButton(model.state.playing, 48.dp, model.state.loading, click = engine::toggle)
+            PlayButton(model.state.showPause, 48.dp, model.state.loading, click = engine::toggle)
         }) { engine.toggle() }
         if (lines.isEmpty()) {
             Empty("No lyrics in this file", "Choose an LRC file for synchronized lyrics or a plain text file.",

@@ -66,8 +66,8 @@ fun MiniPlayer() {
                     Line(item.title, style = type.titleSmall)
                     Line(item.credit, style = type.bodySmall, color = MediaColors.miniLabel(colors.onSurface))
                 }
-                Action(if (model.state.playing || model.state.loading) R.drawable.ic_pause else R.drawable.ic_play,
-                    if (model.state.playing || model.state.loading) "Pause" else "Play", click = engine::toggle)
+                Action(if (model.state.showPause) R.drawable.ic_pause else R.drawable.ic_play,
+                    if (model.state.showPause) "Pause" else "Play", click = engine::toggle)
                 Action(R.drawable.ic_next, "Next", click = engine::next)
             }
             val progress by engine.clock.collectAsStateWithLifecycle()
@@ -166,7 +166,8 @@ private fun ControlDeck(item: Item, engine: Engine) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Line(item.title, style = type.headlineMedium, max = 2)
-                Line(item.credit, style = type.bodyLarge, color = colors.onSurfaceVariant)
+                Line(if (state.waitingForFocus) "Paused during interruption" else item.credit,
+                    style = type.bodyLarge, color = colors.onSurfaceVariant)
             }
             Action(if (item.mark.favorite) R.drawable.ic_liked else R.drawable.ic_heart,
                 if (item.mark.favorite) "Remove favorite" else "Favorite", active = item.mark.favorite,
@@ -179,7 +180,7 @@ private fun ControlDeck(item: Item, engine: Engine) {
             verticalAlignment = Alignment.CenterVertically) {
             Action(R.drawable.ic_shuffle, "Shuffle", active = state.shuffle, click = engine::shuffle)
             Action(R.drawable.ic_previous, "Previous", size = 32.dp, click = engine::previous)
-            PlayButton(state.playing, 72.dp, state.loading, click = engine::toggle)
+            PlayButton(state.showPause, 72.dp, state.loading, click = engine::toggle)
             Action(R.drawable.ic_next, "Next", size = 32.dp, click = engine::next)
             Action(if (state.repeat == 1) R.drawable.ic_one else R.drawable.ic_repeat,
                 when (state.repeat) { 1 -> "Repeat one"; 2 -> "Repeat all"; else -> "Repeat off" },

@@ -1,6 +1,9 @@
 package com.suna.player
 
 import android.content.ContentValues
+import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.net.Uri
 import android.provider.MediaStore
 import androidx.activity.ComponentActivity
@@ -12,6 +15,7 @@ import androidx.test.filters.SdkSuppress
 import androidx.test.platform.app.InstrumentationRegistry
 import com.suna.player.data.Item
 import com.suna.player.data.Media
+import com.suna.player.data.Pref
 import com.suna.player.playback.Engine
 import com.suna.player.playback.SessionLink
 import kotlinx.coroutines.*
@@ -104,6 +108,61 @@ class RecoveryTest {
             player.playWhenReady) delay(50)
         assertFalse(player.isPlaying)
         assertNull(player.playerError)
+    }
+
+    @Test fun transientFocusLossRespectsResumePreferenceAndManualPause() = testPlayer {
+        val manager = checkNotNull(app.getSystemService(AudioManager::class.java))
+        val initial = app.settings.read()[Pref.pauseOnLoss]
+        val clip = fixture("fixture.mp4")
+        val interrupt = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+            .setOnAudioFocusChangeListener { }
+            .build()
+
+        suspend fun focusChange(stayPaused: Boolean, pauseByHand: Boolean) {
+            app.settings.set(Pref.pauseOnLoss, stayPaused)
+            app.settings.values.filterNotNull().first { it[Pref.pauseOnLoss] == stayPaused }
+            play(listOf(clip), 0, listen = true, start = 0)
+            transport.first { it.current == clip && it.playing }
+            while (player.currentPosition < 250) delay(25)
+            val before = player.currentPosition
+            assertEquals(AudioManager.AUDIOFOCUS_REQUEST_GRANTED, manager.requestAudioFocus(interrupt))
+            try {
+                transport.first { !it.playing }
+                if (!stayPaused) {
+                    transport.first { it.waitingForFocus }
+                    assertTrue(transport.value.showPause)
+                    if (pauseByHand) toggle()
+                }
+                if (stayPaused || pauseByHand) transport.first { !it.showPause }
+                delay(300)
+                assertFalse(player.isPlaying)
+                assertEquals(!stayPaused && !pauseByHand, player.playWhenReady)
+                assertTrue(player.currentPosition >= before)
+            } finally {
+                manager.abandonAudioFocusRequest(interrupt)
+            }
+            if (stayPaused || pauseByHand) {
+                delay(500)
+                assertFalse(player.playWhenReady)
+                assertFalse(player.isPlaying)
+                assertFalse(transport.value.waitingForFocus)
+            } else {
+                transport.first { it.playing }
+                while (player.currentPosition <= before + 200) delay(25)
+                assertEquals(clip.uri, player.currentMediaItem?.mediaId)
+            }
+            player.pause()
+        }
+
+        try {
+            focusChange(stayPaused = false, pauseByHand = false)
+            focusChange(stayPaused = false, pauseByHand = true)
+            focusChange(stayPaused = true, pauseByHand = false)
+        } finally {
+            withContext(NonCancellable) { app.settings.set(Pref.pauseOnLoss, initial) }
+        }
     }
 
     @Test fun rapidReplacementLoopAndEndOfTrackSleep() = testPlayer {
