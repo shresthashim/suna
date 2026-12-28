@@ -176,6 +176,21 @@ class Engine(private val app: Suna) : Player.Listener {
             settings[Pref.pitch].coerceIn(60, 160) / 100f)
         if (player.playbackParameters != params) player.playbackParameters = params
         updateVideo()
+        updateCrossfade()
+    }
+
+    private fun updateCrossfade() {
+        val seconds = settings[Pref.crossfade]
+        val current = state.current
+        val next = if (seconds > 0) state.queue.getOrNull(player.nextMediaItemIndex) else null
+        val minDuration = (2 * seconds + 1) * 1000L
+        pipeline.crossfade.request = if (seconds in 1..4 && current != null && next != null &&
+            current.uri != next.uri && !current.video && !next.video &&
+            minOf(current.duration, next.duration) >= minDuration &&
+            !settings[Pref.powerSave] && settings[Pref.speed] == 100 && settings[Pref.pitch] == 100 &&
+            settings[Pref.fade] == 0 && state.sleepUntil == null && !state.endOfTrack &&
+            state.loopA == null && player.repeatMode != Player.REPEAT_MODE_ONE)
+            Overlap(current.uri, next.uri, seconds) else null
     }
 
     fun visible(value: Boolean) {
@@ -289,12 +304,14 @@ class Engine(private val app: Suna) : Player.Listener {
             position > a + 500 -> state.copy(loopB = position)
             else -> { catalog.report("Choose an end point after A"); state }
         }
+        updateCrossfade()
     }
 
     fun sleep(minutes: Int?, end: Boolean = false, fade: Boolean = true) {
         val deadline = minutes?.let { SystemClock.elapsedRealtime() + it * 60_000L }
         transport.value = state.copy(sleepUntil = deadline, endOfTrack = end, fadeSleep = fade)
         player.pauseAtEndOfMediaItems = end
+        updateCrossfade()
         if (!end && minutes == null) player.volume = 1f
     }
 
@@ -380,6 +397,7 @@ class Engine(private val app: Suna) : Player.Listener {
                 state.queue.indices.any { state.queue[it].uri != player.getMediaItemAt(it).mediaId })
         if (changed) refreshQueue()
         publish()
+        updateCrossfade()
         if (changed || events.containsAny(Player.EVENT_IS_PLAYING_CHANGED, Player.EVENT_POSITION_DISCONTINUITY,
                 Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED, Player.EVENT_REPEAT_MODE_CHANGED,
                 Player.EVENT_MEDIA_ITEM_TRANSITION)) checkpoint(changed)

@@ -3,16 +3,21 @@ package com.suna.player.playback
 import android.content.Context
 import androidx.annotation.OptIn
 import androidx.media3.common.C
+import androidx.media3.common.Timeline
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.BaseAudioProcessor
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
+import androidx.media3.exoplayer.audio.ForwardingAudioSink
 import java.nio.ByteBuffer
 
 @OptIn(UnstableApi::class)
 class AudioPipeline : BaseAudioProcessor() {
+    internal val crossfade = Crossfade()
+    private var pendingId: String? = null
+    private var nextFormat = AudioProcessor.AudioFormat.NOT_SET
     @Volatile var sound = Sound()
     @Volatile var meter = false
     @Volatile var level = 0f
@@ -22,31 +27,62 @@ class AudioPipeline : BaseAudioProcessor() {
 
     override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
         supported = inputAudioFormat.encoding == C.ENCODING_PCM_16BIT && inputAudioFormat.channelCount in 1..2
-        return if (supported) inputAudioFormat else AudioProcessor.AudioFormat.NOT_SET
+        nextFormat = if (supported) inputAudioFormat else AudioProcessor.AudioFormat.NOT_SET
+        return nextFormat
     }
 
     override fun onFlush(streamMetadata: AudioProcessor.StreamMetadata) {
         stage = if (inputAudioFormat.channelCount in 1..2)
             PcmStage(inputAudioFormat.sampleRate, inputAudioFormat.channelCount) else null
         level = 0f
+        val window = streamMetadata.timeline.windowFor(streamMetadata.periodUid)
+        crossfade.start(window?.mediaItem?.mediaId, streamMetadata.positionOffsetUs, window?.durationUs ?: 0,
+            inputAudioFormat.sampleRate, inputAudioFormat.channelCount)
+        pendingId = null
+    }
+
+    private fun Timeline.windowFor(uid: Any?): Timeline.Window? {
+        if (uid == null) return null
+        val index = getIndexOfPeriod(uid)
+        if (index == C.INDEX_UNSET) return null
+        return getWindow(getPeriod(index, Timeline.Period()).windowIndex, Timeline.Window())
+    }
+
+    override fun onQueueEndOfStream() {
+        val next = nextFormat
+        val tail = crossfade.finish(pendingId, next.sampleRate, next.channelCount) ?: return
+        replaceOutputBuffer(tail.remaining()).put(tail).flip()
     }
 
     override fun queueInput(inputBuffer: ByteBuffer) {
         // Media3 can poll with its shared empty buffer even after an input drains.
         if (!inputBuffer.hasRemaining()) return
-        val output = replaceOutputBuffer(inputBuffer.remaining())
+        val size = inputBuffer.remaining()
+        val tail = crossfade.beforeInput(size)
+        val output = replaceOutputBuffer(size + (tail?.remaining() ?: 0))
+        if (tail != null) output.put(tail)
         val processor = stage
         if (processor == null) output.put(inputBuffer)
         else level = processor.process(inputBuffer, output, sound, replayGain, meter)
         output.flip()
+        crossfade.process(output, size)
     }
 
     fun renderers(context: Context): DefaultRenderersFactory = object : DefaultRenderersFactory(context) {
         override fun buildAudioSink(context: Context, enableFloatOutput: Boolean,
-            enableAudioOutputPlaybackParams: Boolean): AudioSink = DefaultAudioSink.Builder(context)
-            .setEnableFloatOutput(enableFloatOutput)
-            .setAudioProcessors(arrayOf(this@AudioPipeline))
-            .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
-            .build()
+            enableAudioOutputPlaybackParams: Boolean): AudioSink {
+            val sink = DefaultAudioSink.Builder(context)
+                .setEnableFloatOutput(enableFloatOutput)
+                .setAudioProcessors(arrayOf(this@AudioPipeline))
+                .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
+                .build()
+            return object : ForwardingAudioSink(sink) {
+                override fun configure(audioSinkConfig: AudioSink.AudioSinkConfig) {
+                    pendingId = audioSinkConfig.timeline.windowFor(audioSinkConfig.mediaPeriodId?.periodUid)
+                        ?.mediaItem?.mediaId
+                    super.configure(audioSinkConfig)
+                }
+            }
+        }
     }.setEnableDecoderFallback(true)
 }
