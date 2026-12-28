@@ -46,7 +46,7 @@ import kotlin.math.*
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
-fun VideoSurface(modifier: Modifier, ratio: Int, owner: Page) {
+fun VideoSurface(modifier: Modifier, ratio: Int, owner: Page, controls: Boolean = false) {
     val model = ui
     val engine = model.engine ?: return
     val context = LocalActivity.current as MainActivity
@@ -112,12 +112,26 @@ fun VideoSurface(modifier: Modifier, ratio: Int, owner: Page) {
             surfaceType = if (owner == Page.Video) SURFACE_TYPE_SURFACE_VIEW else SURFACE_TYPE_TEXTURE_VIEW,
         )
         if (captions.isNotEmpty() && model.options[Pref.subtitles]) {
-            AndroidView({ SubtitleView(it).apply {
-                setUserDefaultStyle()
-                setUserDefaultTextSize()
-            } }, Modifier.fillMaxSize(), update = { it.setCues(captions) })
+            BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                val height = if (bounds != null && scale == ContentScale.Fit)
+                    minOf(maxHeight, maxWidth * (bounds.height / bounds.width)) else maxHeight
+                val letterbox = (maxHeight - height) / 2
+                // Timed-text cues can set their own baseline. Reserve the controls' space in
+                // the actual subtitle viewport so those cues also stay above the seek bar.
+                val reserve = if (controls) (118.dp - letterbox).coerceIn(0.dp, height * .46f) else 0.dp
+                val captioning = remember(context) {
+                    context.getSystemService(android.view.accessibility.CaptioningManager::class.java)
+                }
+                val font = if (owner == Page.Player) 13f else if (maxWidth >= 600.dp) 20f else 17f
+                val scaleText = captioning?.takeIf { it.isEnabled }?.fontScale ?: 1f
+                AndroidView({ SubtitleView(it).apply { setUserDefaultStyle() } },
+                    Modifier.fillMaxWidth().height(height).padding(bottom = reserve), update = {
+                        it.setFixedTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, font * scaleText)
+                        it.setCues(captions)
+                    })
+            }
         }
-        if (model.state.loading) {
+        if (model.state.loading && !controls) {
             androidx.compose.material3.CircularProgressIndicator(color = Paper, modifier = Modifier.size(36.dp))
         }
     }
@@ -167,7 +181,7 @@ fun VideoPlayer() {
         }
     }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
-        VideoSurface(Modifier.fillMaxSize(), ratio, Page.Video)
+        VideoSurface(Modifier.fillMaxSize(), ratio, Page.Video, shown && !locked && !model.pip)
         if (model.pip) return@Box
         Box(Modifier.fillMaxSize()
             .semantics { contentDescription = "Video"; onClick("Toggle controls") { shown = !shown; true } }
@@ -186,7 +200,7 @@ fun VideoPlayer() {
                 var seek = 0L
                 var left = true
                 var axis = 0
-                val maxVolume = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
+                val maxVolume = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
                 detectDragGestures(onDragStart = {
                     axis = 0
                     amount = 0f
@@ -267,7 +281,11 @@ fun VideoPlayer() {
                 }
             }
         }
-        if (message.isNotBlank()) Text(message, Modifier.align(Alignment.TopCenter).padding(top = 72.dp)
-            .background(Ink.copy(alpha = .86f), RoundedCornerShape(16.dp)).padding(16.dp), color = Paper)
+        if (message.isNotBlank()) Row(Modifier.align(Alignment.TopCenter).padding(top = 72.dp)
+            .background(Ink.copy(alpha = .86f), RoundedCornerShape(16.dp)).padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (message.startsWith("Volume")) Glyph(R.drawable.ic_volume, tint = Paper)
+            Text(message, color = Paper)
+        }
     }
 }
