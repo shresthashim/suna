@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
 import androidx.activity.compose.LocalActivity
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
@@ -62,19 +63,21 @@ fun VideoSurface(modifier: Modifier, ratio: Int) {
         if (keep) context.window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         onDispose { if (keep) context.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
     }
-    if (active) AndroidView(factory = {
+    if (active) Box(modifier.testTag("video-frame")) {
+        AndroidView(factory = {
         PlayerView(it).apply {
             useController = false
             player = engine.player
             setShowBuffering(PlayerView.SHOW_BUFFERING_WHEN_PLAYING)
         }
-    }, modifier = modifier, update = { playerView ->
+    }, modifier = Modifier.fillMaxSize(), update = { playerView ->
         playerView.resizeMode = when (ratio) {
             1 -> AspectRatioFrameLayout.RESIZE_MODE_ZOOM
             2 -> AspectRatioFrameLayout.RESIZE_MODE_FILL
             else -> AspectRatioFrameLayout.RESIZE_MODE_FIT
         }
     }, onRelease = { it.player = null })
+    }
 }
 
 @Composable
