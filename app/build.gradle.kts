@@ -71,6 +71,9 @@ dependencies {
     testImplementation(libs.junit)
     androidTestImplementation(libs.test.junit)
     androidTestImplementation(libs.test.room)
+    // The test APK inherits the debug app's serialization core. Room's schema reader
+    // uses the default typeParametersSerializers implementation introduced in 1.8.
+    debugImplementation(platform(libs.test.serialization.bom))
     androidTestImplementation(libs.test.runner)
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.test.compose)

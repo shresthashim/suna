@@ -237,6 +237,45 @@ class RecoveryTest {
         transport.first { it.sleepUntil == null }
     }
 
+    @Test fun playNextAndQueueMovesFollowTheVisibleShuffleOrder() = testPlayer {
+        val clip = fixture("fixture.mp4")
+        val nextClip = fixture("fixture.mp4")
+        val items = List(7) { n -> Item(clip.media.copy(title = "Part " + n)) }
+        play(items, 0, listen = true, shuffle = true, start = 0)
+        val initial = transport.first { it.playing && it.shuffle && it.queue.size == items.size }
+        assertEquals(0, initial.displayedIndex)
+        assertEquals(initial.order[1], player.nextMediaItemIndex)
+        val first = initial.current
+        val tail = initial.inPlayOrder().drop(1)
+
+        enqueue(listOf(nextClip, nextClip), next = true)
+        val inserted = transport.first { it.queue.size == 9 && it.inPlayOrder()[1] == nextClip }
+        assertEquals(listOf(first, nextClip, nextClip) + tail, inserted.inPlayOrder())
+        assertEquals(inserted.order[1], player.nextMediaItemIndex)
+        next()
+        val second = transport.first { it.playing && it.current == nextClip }
+        assertEquals(1, second.displayedIndex)
+        move(8, 2)
+        val moved = transport.first { it.inPlayOrder()[2] == tail.last() }
+        assertEquals(second.index, moved.index)
+        assertEquals(moved.order[2], player.nextMediaItemIndex)
+        player.removeMediaItem(moved.order[0])
+        val remaining = transport.first { it.queue.size == 8 }
+        assertEquals(moved.inPlayOrder().drop(1), remaining.inPlayOrder())
+        assertEquals(0, remaining.displayedIndex)
+        player.pause()
+        val dao = app.catalog.dao
+        withTimeout(5_000) {
+            while (dao.queue().sortedBy { it.shuffleRank }.map { it.rank } != remaining.order) delay(50)
+        }
+        assertTrue(dao.playback()?.shuffle == true)
+        shuffle()
+        val regular = transport.first { !it.shuffle }
+        assertEquals(remaining.current, regular.current)
+        assertEquals(regular.queue, regular.inPlayOrder())
+        assertEquals(regular.index, regular.displayedIndex)
+    }
+
     @Test fun largeQueueRetainsTheCurrentRecordingAfterReorder() = testPlayer {
         val file = fixture("fixture.mp4")
         // Deliberate repeated URIs make this a queue and session stress test on a single decoder.
