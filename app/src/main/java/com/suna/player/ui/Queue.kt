@@ -42,7 +42,6 @@ fun QueueScreen() {
                 Modifier.padding(horizontal = 20.dp, vertical = 8.dp), max = 3)
             QueueList(queue, model.state.index, state, Modifier.weight(1f),
                 engine::jump, engine.player::moveMediaItem, engine.player::removeMediaItem)
-            if (model.current != null) MiniPlayer()
         }
     }
 }

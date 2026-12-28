@@ -45,6 +45,15 @@ The library switches to two columns on wider screens. On narrow phones, larger t
 
 </details>
 
+<details>
+<summary><strong>Which formats played in testing?</strong></summary>
+
+The Android 15 test device played MP3, WAV, FLAC, AAC, Vorbis and Opus. The MP4, MKV, MOV, WebM and AVI samples produced both audio and video. ALAC, WMA and the MPEG program stream sample were unsupported on this device.
+
+A filename alone doesn’t tell you the codec. Open **File details** to inspect the tracks without stopping your current song. [See the exact combinations and recovery checks](docs/TEST_REPORT.md#format-checks).
+
+</details>
+
 ## Privacy by design
 
 Suna has **no Internet permission, ads, accounts or analytics**. The [Android manifest](app/src/main/AndroidManifest.xml) declares the permissions. Media discovery, recommendations and listening history run on the device. Title and artist edits live in Suna's database. Your original recordings stay untouched.

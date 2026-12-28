@@ -30,9 +30,9 @@ These are Android 15 emulator captures of the running app. Photos, music and vid
 | --- | --- | --- |
 | ![Active line in an imported local LRC file](screenshots/lyrics.webp) | ![Acoustic preset with scrollable frequency bands](screenshots/equalizer.webp) | ![Settings for media, playback, privacy and gestures](screenshots/settings.webp) |
 
-| [Appearance](screenshots/appearance.webp) | [Artist](screenshots/artist.webp) |
-| --- | --- |
-| ![Light theme with Fern accent and accessibility options](screenshots/appearance.webp) | ![Mira artist collection in the light theme](screenshots/artist.webp) |
+| [File details](screenshots/file-details.webp) | [Appearance](screenshots/appearance.webp) | [Artist](screenshots/artist.webp) |
+| --- | --- | --- |
+| ![The H.264, AAC and English text tracks in Sajha while the mini player plays Amber Light](screenshots/file-details.webp) | ![Light theme with Fern accent and accessibility options](screenshots/appearance.webp) | ![Mira artist collection in the light theme](screenshots/artist.webp) |
 
 ## A wider library
 

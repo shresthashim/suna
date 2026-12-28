@@ -153,7 +153,7 @@ private fun MainContent() {
         val twoColumns = maxWidth >= (if (largeText) 1100.dp else 880.dp)
         val player = route.page == Page.Player
         val nav = !full && route.page in primaryPages.keys + Page.Collection
-        val showMini = nav && model.current != null && model.chosen.isEmpty()
+        val showMini = !full && route.page != Page.Lyrics && model.current != null && model.chosen.isEmpty()
         Row(Modifier.fillMaxSize().then(if (full) Modifier else Modifier.windowInsetsPadding(WindowInsets.safeDrawing))) {
             if (rail && nav) Navigation(true)
             Column(Modifier.weight(1f)) {

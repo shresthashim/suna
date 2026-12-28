@@ -70,7 +70,9 @@ def verify_archive(path, bundle=False, debug=False):
             r8 = json.loads(archive.read("BUNDLE-METADATA/com.android.tools/r8.json"))
             check(any(dex.get("startup") for dex in r8["dexFiles"]),
                   "R8 didn't apply the startup profile to any DEX file")
-        check(not any(name.startswith(prefix + "assets/") and name.endswith((".mp4", ".mp3", ".wav"))
+        media = (".mp4", ".mp3", ".wav", ".flac", ".m4a", ".aac", ".ogg", ".opus",
+                 ".wma", ".mkv", ".mov", ".webm", ".avi", ".mpg")
+        check(not any(name.startswith(prefix + "assets/") and name.lower().endswith(media)
                       for name in files), "Unexpected audio or video fixture")
         native = [name for name in files if name.startswith(prefix + "lib/") and name.endswith(".so")]
         for name in native:
