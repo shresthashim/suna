@@ -171,18 +171,19 @@ abstract class LibraryDao {
     @Insert abstract suspend fun insertQueue(rows: List<QueueRow>)
     @Upsert abstract suspend fun save(playback: Playback)
     @Upsert abstract suspend fun save(resume: Resume)
+    @Upsert abstract suspend fun savePositions(positions: List<Resume>)
     @Query("SELECT position FROM Resume WHERE uri = :uri")
     abstract suspend fun position(uri: String): Long?
     @Query("SELECT * FROM Resume WHERE position > 0") abstract fun positions(): Flow<List<Resume>>
 
     @Transaction
-    open suspend fun snapshot(rows: List<QueueRow>?, state: Playback, resume: Resume?) {
+    open suspend fun snapshot(rows: List<QueueRow>?, state: Playback?, positions: List<Resume>) {
         if (rows != null) {
             clearQueue()
             insertQueue(rows)
         }
-        save(state)
-        if (resume != null) save(resume)
+        if (state != null) save(state)
+        if (positions.isNotEmpty()) savePositions(positions)
     }
 }
 

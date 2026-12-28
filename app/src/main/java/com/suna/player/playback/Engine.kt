@@ -50,8 +50,6 @@ fun Item.playable(subtitles: List<MediaItem.SubtitleConfiguration> = emptyList()
             .setIsPlayable(true).build()).build()
 }
 
-private data class Snapshot(val rows: List<QueueRow>?, val state: Playback, val resume: Resume?)
-
 /** One instance per service. All player calls are confined to the main application looper. */
 @OptIn(UnstableApi::class)
 class Engine(private val app: Suna) : Player.Listener {
@@ -70,7 +68,7 @@ class Engine(private val app: Suna) : Player.Listener {
     val transport = MutableStateFlow(Transport())
     val clock = MutableStateFlow(Clock())
     private val state get() = transport.value
-    private val snapshots = Channel<Snapshot>(Channel.UNLIMITED)
+    private val snapshots = PlaybackWriter(app.scope, catalog)
     private var settings = Options()
     private val surfaces = mutableSetOf<Any>()
     private var foreground = false
@@ -97,18 +95,6 @@ class Engine(private val app: Suna) : Player.Listener {
     init {
         player.addListener(this)
         audio.registerAudioDeviceCallback(devices, null)
-        // Drain final checkpoints on the application scope even when the service is destroyed.
-        app.scope.launch(Dispatchers.IO) {
-            for (s in snapshots) {
-                try {
-                    dao.snapshot(s.rows, s.state, s.resume)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    catalog.report("Couldn't save the playback queue")
-                }
-            }
-        }
         scope.launch {
             app.settings.values.filterNotNull().collect {
                 settings = it
@@ -364,10 +350,10 @@ class Engine(private val app: Suna) : Player.Listener {
     private fun checkpoint(queueChanged: Boolean = false) {
         if (!initialized) return
         val position = if (player.playbackState == Player.STATE_ENDED) 0 else player.currentPosition.coerceAtLeast(0)
-        val rows = if (queueChanged) state.queue.mapIndexed { index, item -> QueueRow(index, item.uri) } else null
+        val items = if (queueChanged) state.queue else null
         val saved = Playback(current = player.currentMediaItemIndex, position = position,
             shuffle = player.shuffleModeEnabled, repeatMode = player.repeatMode, listen = state.listen)
-        snapshots.trySend(Snapshot(rows, saved, player.currentMediaItem?.let { Resume(it.mediaId, position) }))
+        snapshots.save(items, saved, player.currentMediaItem?.let { Resume(it.mediaId, position) })
         lastSave = SystemClock.elapsedRealtime()
     }
 
@@ -435,7 +421,7 @@ class Engine(private val app: Suna) : Player.Listener {
         val previous = oldPosition.mediaItem?.mediaId ?: return
         if (previous != newPosition.mediaItem?.mediaId) {
             val pos = if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) 0 else oldPosition.positionMs
-            catalog.task { dao.save(Resume(previous, pos)) }
+            snapshots.save(position = Resume(previous, pos.coerceAtLeast(0)))
         }
     }
 

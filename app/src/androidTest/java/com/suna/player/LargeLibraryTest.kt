@@ -57,7 +57,7 @@ class LargeLibraryTest {
             assertEquals(count, shuffled.distinctBy(Item::uri).size)
             assertFalse(shuffled.zipWithNext().any { (a, b) -> a.artist == b.artist })
             val rows = shuffled.mapIndexed { index, item -> QueueRow(index, item.uri) }
-            measure("saveQueue") { dao.snapshot(rows, Playback(current = 512), null) }
+            measure("saveQueue") { dao.snapshot(rows, Playback(current = 512), emptyList()) }
             assertEquals(rows, dao.queue())
             val removed = files.take(2101).map(Media::uri)
             measure("remove") { dao.applyScan(emptyList(), removed, scan.copy(generation = 2)) }
