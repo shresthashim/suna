@@ -45,6 +45,7 @@ object Pref {
     val fade = number("fade")
     val crossfade = number("crossfade")
     val visualizer = flag("visualizer")
+    val spatial = flag("spatial")
     val sound = text("sound")
     val profiles = names("profiles")
     val headset = text("headset")
@@ -69,7 +70,12 @@ class Settings(context: Context, scope: CoroutineScope) {
     // A scan requested just after a folder grant must see the committed value.
     suspend fun read(): Options = persisted.first()
     suspend fun <T> set(pref: Setting<T>, value: T) {
-        store.edit { it[pref.key] = value }
+        store.edit {
+            it[pref.key] = value
+            // A second volume envelope on top of a real overlap would mute the incoming track.
+            if (pref == Pref.fade && value != 0) it[Pref.crossfade.key] = 0
+            if (pref == Pref.crossfade && value != 0) it[Pref.fade.key] = 0
+        }
     }
     suspend fun toggle(pref: Setting<Set<String>>, value: String) {
         store.edit {

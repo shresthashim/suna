@@ -1,6 +1,8 @@
 package com.suna.player
 
 import android.content.ContentValues
+import android.media.AudioManager
+import android.media.Spatializer
 import android.os.Build
 import android.provider.MediaStore
 import androidx.activity.ComponentActivity
@@ -56,6 +58,14 @@ class EngineTest {
                     try {
                         val engine = withTimeout(10000) { app.engine.filterNotNull().first() }
                         val player = engine.player
+                        val spatial = withTimeout(5000) { engine.spatial.status.filterNotNull().first() }
+                        assertTrue(spatial.detail.isNotBlank())
+                        if (Build.VERSION.SDK_INT >= 32) {
+                            val system = app.getSystemService(AudioManager::class.java).spatializer
+                            if (system.immersiveAudioLevel == Spatializer.SPATIALIZER_IMMERSIVE_LEVEL_NONE) {
+                                assertFalse(spatial.supported)
+                            }
+                        }
                         until { link.future.isDone }
                         val controller = link.future.get()
                         withContext(Dispatchers.Main) {

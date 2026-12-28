@@ -35,3 +35,9 @@ On the emulator launcher, tapping Add player widget and confirming left playback
 The navigation test now samples the synthetic red mountain clip in Android's display buffer as well as checking the controls. It checks the first preview, activity stop and resume, fullscreen, return to preview and a second fullscreen entry. The first wrapper-based test could miss black video. During the change, a listener cleanup on the instrumentation thread and a simulated surface left registered across test cases both produced failures. Direct lifecycle-bound listeners and explicit surface ownership corrected them.
 
 Two consecutive full runs passed all eight emulator tests, with 18 JVM tests passing at this checkpoint. Manually verified preview and fullscreen with a larger 960 × 540 video, normal animations, background return, paused switching, audio-only toggling and an English embedded timed-text track. The controls originally overlapped the caption in landscape. Verified that the corrected subtitle area sits above the seek bar in both orientations. OEM-specific behavior still requires hardware testing.
+
+## Overlap and audio capability
+
+21 JVM and 10 connected tests passed on Android 15 with no skipped device tests. The new JVM cases exercise complementary PCM mixing, seeking, incompatible layouts and transparent output when disabled. With a one-second overlap, two five-second 44.1 kHz sources reached the third track after 9107 ms for WAV and 9118 ms for MP3 in the last run. The audio processor counted 44100 and 44102 mixed frames respectively. Changing to a 48 kHz successor exercised the non-overlap path. These elapsed times are coarse checks of the transition, not acoustic latency measurements.
+
+The emulator reports no spatial audio capability. The instrumented test verifies that Suna reports this state. Actual spatial rendering, the legacy virtualizer and high-resolution output still need suitable hardware.

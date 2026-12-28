@@ -108,6 +108,13 @@ fun SettingsScreen(page: Page) {
                     Choice(listOf("5", "10", "15", "30", "60"), options[Pref.skip].toString(), " s") { model.set(Pref.skip, it.toInt()) }
                     Section("Fade in and out")
                     Choice(listOf("0", "1", "2", "4", "6"), options[Pref.fade].toString(), " s") { model.set(Pref.fade, it.toInt()) }
+                    Section("Crossfade songs")
+                    Choice(listOf("0", "1", "2", "3", "4"), options[Pref.crossfade].toString(), " s") {
+                        model.set(Pref.crossfade, it.toInt())
+                    }
+                    Small("Choose one fade style. Crossfade overlaps compatible songs at normal speed and pitch. " +
+                        "It pauses for video, short clips, timers, loops and battery saver.",
+                        Modifier.padding(horizontal = edge, vertical = 8.dp), max = 10)
                     Text("Headphone disconnection pauses playback. Android controls calls, alarms and audio focus.",
                         Modifier.padding(edge), style = type.bodyMedium, color = colors.onSurfaceVariant)
                 }

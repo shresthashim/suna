@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.suna.player.R
 import com.suna.player.data.Pref
 import com.suna.player.design.*
@@ -111,6 +112,18 @@ fun SoundScreen() {
             Adjust("Stereo width", sound.width, 0..160, "%") { v, end -> apply(sound.copy(width = v, enabled = true), end) }
             SwitchLine("Normalize volume", sound.normalize, "Use ReplayGain tags or gently reduce sustained high levels") {
                 apply(sound.copy(normalize = it, enabled = true))
+            }
+            if (engine != null) {
+                val support by engine.spatial.status.collectAsStateWithLifecycle()
+                support?.let { spatial ->
+                    if (spatial.supported || options[Pref.spatial]) {
+                        SwitchLine("Allow spatial audio", options[Pref.spatial], spatial.detail) {
+                            model.set(Pref.spatial, it)
+                        }
+                    } else {
+                        Small(spatial.detail, Modifier.padding(horizontal = edge, vertical = 10.dp), max = 3)
+                    }
+                }
             }
             SwitchLine("Show audio levels", options[Pref.visualizer], "Uses decoded samples. Disabled in battery saver.") {
                 model.set(Pref.visualizer, it)
