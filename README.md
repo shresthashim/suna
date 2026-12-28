@@ -58,7 +58,7 @@ A filename alone doesn’t tell you the codec. Open **File details** to inspect 
 
 Suna has **no Internet permission, ads, accounts or analytics**. The [Android manifest](app/src/main/AndroidManifest.xml) declares the permissions. Media discovery, recommendations and listening history run on the device. Title and artist edits live in Suna's database. Your original recordings stay untouched.
 
-Turn off history or clear it in **Settings → Privacy & backup**. Backups and playlists can contain filenames, folders and listening details. Pick a local destination in the system file chooser to keep exports on the device.
+Turn off history or clear it in **Settings → Privacy & backup**. To stop saving positions, turn off **Settings → Playback → Resume playback**. The queue stays in order. Backups and playlists can contain filenames, folders and listening details. Pick a local destination in the system file chooser to keep exports on the device.
 
 ## Build and install
 

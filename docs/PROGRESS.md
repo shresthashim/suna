@@ -95,3 +95,9 @@
 - Checked output for 16 audio and video samples on Android 15. Fixed a silent advancing clock on unsupported ALAC and MPEG sources. Verified the next playable item after each unsupported sample.
 - Read source stream details independently of playback. Verified header inspection, embedded lyrics and ReplayGain tags. Extended the mini player to the tools and detail screens.
 - Added the [sample results](TEST_REPORT.md#format-checks) and updated the gallery. All 40 JVM and 22 connected tests passed.
+
+## 2026-12-28 · Folder refresh and privacy
+
+- Reproduced a stale library with a persisted folder and both automatic grants denied. Verified automatic additions, removals and return from the background after changing notification and generation checks.
+- Hid merged access paths together and tested independent drives and copies. Guarded against incomplete document-provider listings.
+- Reset pending listening time across preference changes and history clearing. Confirmed disabled history and resume behavior against Room and DataStore. The JVM suite passed 41 cases.

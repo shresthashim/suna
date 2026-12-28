@@ -107,3 +107,9 @@ The first ALAC and MPEG program stream runs showed an advancing clock even with 
 The tagged FLAC and MP3 both yielded embedded lyrics and a track gain of −3.5 dB, ahead of album gain at −4 dB. The MP4 header check read H.264 at 192 × 108 and mono 44.1 kHz AAC without changing the current item. During manual playback of Amber Light, File details for Sajha showed H.264 at 960 × 540, AAC stereo and an English timed-text track. The mini player returned from the equalizer to one player screen and then back to File details.
 
 The run passed all 40 JVM and 22 connected tests. Regenerate the decoder samples with `python3 tools/make_codec_samples.py` and FFmpeg with the encoders named in the script. The [artifact verifier](../tools/verify_artifacts.py) checks the installable archives for accidental sample files.
+
+## Folder-only changes and private listening
+
+Granted only Music/SunaTest on Android 15, leaving both media permissions denied. Adding a WAV and asking Android to index it initially left the app at 11 files even after the system listed the WAV. Manual refresh raised the count to 12. After the fix, removal and addition changed the count to 11 and 12 automatically. Removed the WAV while Suna was in the background. A hot return showed 11 files again. The permission check still reported both automatic grants denied.
+
+A library test hides an overlapping recording through each access method. It checks the hidden mark, lookup map, a copy in another folder, the same filename on another drive and the unmerged setting. A playback test turns off history and resume, searches, plays, pauses and inspects Room and DataStore. It verifies that the queue has position zero and that the recording gained no search entry, play mark or resume point. Re-enabling the options stores new activity only.
