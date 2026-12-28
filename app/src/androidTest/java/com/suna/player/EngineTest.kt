@@ -1,0 +1,98 @@
+package com.suna.player
+
+import android.content.ContentValues
+import android.os.Build
+import android.provider.MediaStore
+import androidx.activity.ComponentActivity
+import androidx.annotation.OptIn
+import androidx.lifecycle.Lifecycle
+import androidx.media3.common.C
+import androidx.media3.common.util.UnstableApi
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.suna.player.data.*
+import com.suna.player.playback.*
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import org.junit.Assert.*
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+@OptIn(UnstableApi::class)
+class EngineTest {
+    private val app = ApplicationProvider.getApplicationContext<Suna>()
+    private suspend fun until(condition: () -> Boolean) {
+        withTimeout(15_000) {
+            while (!withContext(Dispatchers.Main) { condition() }) delay(100)
+        }
+    }
+
+    @Test fun switchesTracksAndKeepsAudioInBackground() {
+        assumeTrue(Build.VERSION.SDK_INT >= 29)
+        val resolver = app.contentResolver
+        val clips = MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+        val name = "Suna-Playback-" + System.nanoTime() + ".mp4"
+        val uri = checkNotNull(resolver.insert(clips, ContentValues().apply {
+            put(MediaStore.Video.Media.DISPLAY_NAME, name)
+            put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
+            put(MediaStore.Video.Media.IS_PENDING, 1)
+        }))
+        try {
+            val assets = InstrumentationRegistry.getInstrumentation().context.assets
+            resolver.openOutputStream(uri)!!.use { dest -> assets.open("fixture.mp4").use { it.copyTo(dest) } }
+            resolver.update(uri, ContentValues().apply { put(MediaStore.Video.Media.IS_PENDING, 0) }, null, null)
+            val item = Item(Media(uri.toString(), "test", name, "Movies", true))
+            ActivityScenario.launch(ComponentActivity::class.java).use { activity ->
+                runBlocking {
+                    val link = withContext(Dispatchers.Main) { SessionLink(app) }
+                    try {
+                        val engine = withTimeout(10000) { app.engine.filterNotNull().first() }
+                        val player = engine.player
+                        until { link.future.isDone }
+                        val controller = link.future.get()
+                        withContext(Dispatchers.Main) {
+                            engine.visible(true)
+                            engine.videoSurface(true)
+                            engine.play(listOf(item, item), 0, listen = true, start = 0)
+                        }
+                        until { player.isPlaying && player.currentPosition > 350 }
+                        withContext(Dispatchers.Main) {
+                            assertFalse(player.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO))
+                            assertTrue(player.currentTracks.isTypeSelected(C.TRACK_TYPE_AUDIO))
+                            engine.listen(false)
+                        }
+                        until { player.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO) && player.isPlaying }
+                        val before = withContext(Dispatchers.Main) {
+                            assertTrue(player.currentPosition >= 300)
+                            engine.listen(true)
+                            engine.visible(false)
+                            player.currentPosition
+                        }
+                        activity.moveToState(Lifecycle.State.CREATED)
+                        until { !player.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO) && player.currentPosition >= before + 900 }
+                        withContext(Dispatchers.Main) { controller.pause() }
+                        until { !player.isPlaying }
+                        activity.moveToState(Lifecycle.State.RESUMED)
+                        withContext(Dispatchers.Main) {
+                            controller.play()
+                            engine.seek(11200)
+                        }
+                        until { player.currentMediaItemIndex == 1 && player.isPlaying }
+                        withContext(Dispatchers.Main) { engine.sleep(0) }
+                        until { !player.isPlaying }
+                        withContext(Dispatchers.Main) { player.clearMediaItems() }
+                    } finally {
+                        withContext(Dispatchers.Main) { app.engine.value?.player?.pause(); link.close() }
+                    }
+                }
+            }
+        } finally {
+            resolver.delete(uri, null, null)
+        }
+    }
+}
