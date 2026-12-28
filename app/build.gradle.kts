@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.suna.player"
-    compileSdk = 37
+    compileSdk { version = release(37) { minorApiLevel = 1 } }
     defaultConfig {
         applicationId = "com.suna.player"
         minSdk = 26
