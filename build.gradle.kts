@@ -4,6 +4,7 @@ buildscript {
 
 plugins {
     alias(libs.plugins.android) apply false
+    alias(libs.plugins.androidTest) apply false
     alias(libs.plugins.compose) apply false
     alias(libs.plugins.ksp) apply false
 }

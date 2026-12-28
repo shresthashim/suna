@@ -29,7 +29,19 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
         }
+        create("benchmark") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".benchmark"
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+        }
+        create("profile") {
+            initWith(getByName("benchmark"))
+            isShrinkResources = false
+            isMinifyEnabled = false
+        }
     }
+    sourceSets.getByName("profile").manifest.srcFile("src/benchmark/AndroidManifest.xml")
     testOptions { animationsDisabled = true }
     lint { abortOnError = true }
 }
