@@ -154,8 +154,9 @@ class Engine(private val app: Suna) : Player.Listener {
 
     private fun onRoute() {
         val outputs = audio.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
-        val external = outputs.firstOrNull { it.type in listOf(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
-            AudioDeviceInfo.TYPE_BLE_HEADSET, AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
+        val external = outputs.firstOrNull {
+            (android.os.Build.VERSION.SDK_INT >= 31 && it.type == AudioDeviceInfo.TYPE_BLE_HEADSET) ||
+            it.type in listOf(AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
             AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_USB_HEADSET, AudioDeviceInfo.TYPE_USB_DEVICE) }
         routeHeadset = external != null
         transport.value = state.copy(route = external?.productName?.toString()?.ifBlank { "Headphones" } ?: "Device")

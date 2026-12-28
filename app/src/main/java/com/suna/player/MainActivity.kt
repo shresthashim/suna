@@ -54,14 +54,30 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 
+    private fun pipParams(auto: Boolean): PictureInPictureParams {
+        val media = model.current?.media
+        val aspect = if (media != null && media.height > 0)
+            (media.width.toFloat() / media.height).coerceIn(.43f, 2.35f) else 16 / 9f
+        val frame = android.graphics.Rect()
+        val params = PictureInPictureParams.Builder().setAspectRatio(Rational((aspect * 100).toInt(), 100))
+        if (window.decorView.getGlobalVisibleRect(frame)) params.setSourceRectHint(frame)
+        if (android.os.Build.VERSION.SDK_INT >= 31) params.setAutoEnterEnabled(auto)
+        return params.build()
+    }
+
+    fun configurePip(auto: Boolean) {
+        if (android.os.Build.VERSION.SDK_INT >= 31 &&
+            packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) {
+            setPictureInPictureParams(pipParams(auto))
+        }
+    }
+
     fun pictureInPicture() {
         if (!packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) {
             model.catalog.report("Picture-in-picture is unavailable on this device")
             return
         }
-        val media = model.current?.media ?: return
-        val aspect = if (media.height > 0) (media.width.toFloat() / media.height).coerceIn(.43f, 2.35f) else 16 / 9f
-        val params = PictureInPictureParams.Builder().setAspectRatio(Rational((aspect * 100).toInt(), 100)).build()
+        val params = pipParams(false)
         if (!runCatching { enterPictureInPictureMode(params) }.getOrDefault(false)) {
             model.catalog.report("Allow picture-in-picture for Suna in Android settings")
         }

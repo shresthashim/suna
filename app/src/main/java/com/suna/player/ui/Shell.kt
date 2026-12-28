@@ -1,8 +1,8 @@
 package com.suna.player.ui
 
-import android.app.Activity
+import androidx.compose.ui.res.stringResource
 import android.content.Intent
-import android.net.Uri
+import androidx.core.net.toUri
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.layout.ContentScale
+import androidx.activity.compose.LocalActivity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
@@ -38,7 +39,7 @@ fun SunaScreen(model: Model) {
     CompositionLocalProvider(LocalModel provides model) {
         SunaTheme(model.options) {
             val view = LocalView.current
-            val activity = LocalContext.current as MainActivity
+            val activity = LocalActivity.current as MainActivity
             val lightBars = !LocalDark.current && model.loaded && model.options[Pref.welcomed] &&
                 model.route.page != Page.Video
             SideEffect {
@@ -93,11 +94,11 @@ private fun Welcome() {
             .windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 28.dp)
             .padding(top = 20.dp, bottom = 16.dp), horizontalAlignment = Alignment.Start) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Image(painterResource(R.drawable.wordmark), "suna.", Modifier.width(142.dp).aspectRatio(171f/42))
-                Text("सुन", Modifier.widthIn(min = 64.dp), color = Ember, style = type.headlineSmall, softWrap = false)
+                Image(painterResource(R.drawable.wordmark), stringResource(R.string.wordmark), Modifier.width(142.dp).aspectRatio(171f/42))
+                Text(stringResource(R.string.nepali), Modifier.widthIn(min = 64.dp), color = Ember, style = type.headlineSmall, softWrap = false)
             }
             Spacer(Modifier.height(16.dp))
-            Text("Just listen.", style = type.displaySmall, color = Paper)
+            Text(stringResource(R.string.tagline), style = type.displaySmall, color = Paper)
             Spacer(Modifier.height(8.dp))
             Text("Play music and videos on your device. Allow media access to find your files, or choose a folder yourself.",
                 style = type.bodyLarge, color = Color(0xffccc7bf))
@@ -208,6 +209,7 @@ private fun Navigation(rail: Boolean) {
 internal fun FileRequests() {
     val model = ui
     val context = LocalContext.current
+    val activity = LocalActivity.current
     val permission = rememberLauncherForActivityResult(RequestMultiplePermissions()) {
         model.welcome()
         if (!model.access.any) model.catalog.report("No files shared. Choose a folder any time in Settings.")
@@ -233,9 +235,9 @@ internal fun FileRequests() {
                     val denied = requested.filter { context.checkSelfPermission(it) != android.content.pm.PackageManager.PERMISSION_GRANTED }
                     if ((model.access.audio && model.access.video) ||
                         (model.options[Pref.welcomed] && !model.access.partial && denied.isNotEmpty() &&
-                        denied.none { (context as Activity).shouldShowRequestPermissionRationale(it) } &&
+                        denied.none { activity?.shouldShowRequestPermissionRationale(it) == true } &&
                         model.options[Pref.asked])) {
-                        context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.packageName)))
+                        context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, ("package:" + context.packageName).toUri()))
                         model.fileAction = null
                     } else {
                         model.set(Pref.asked, true)

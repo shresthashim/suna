@@ -18,7 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
+import androidx.activity.compose.LocalActivity
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -40,7 +40,7 @@ import kotlin.math.*
 fun VideoSurface(modifier: Modifier, ratio: Int) {
     val model = ui
     val engine = model.engine ?: return
-    val context = LocalContext.current as MainActivity
+    val context = LocalActivity.current as MainActivity
     val page = model.route.page
     val owner = remember { page }
     val token = remember { Any() }
@@ -81,7 +81,7 @@ fun VideoSurface(modifier: Modifier, ratio: Int) {
 fun VideoPlayer() {
     val model = ui
     val engine = model.engine ?: return
-    val context = LocalContext.current as MainActivity
+    val context = LocalActivity.current as MainActivity
     val window = context.window
     val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     var shown by remember { mutableStateOf(true) }
@@ -92,6 +92,11 @@ fun VideoPlayer() {
     val audio = remember { context.getSystemService(Context.AUDIO_SERVICE) as AudioManager }
     val state = model.state
     val gestures = model.options[Pref.gestures]
+    val auto = model.options[Pref.autoPip] && state.playing && !state.listen
+    DisposableEffect(context, auto, state.current?.uri) {
+        context.configurePip(auto)
+        onDispose { context.configurePip(false) }
+    }
     BackHandler(locked) { shown = true; interaction++ }
     LaunchedEffect(state.current?.video, state.listen) {
         if (model.route.page == Page.Video && (state.current?.video != true || state.listen)) model.back()

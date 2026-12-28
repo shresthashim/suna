@@ -16,7 +16,7 @@ import com.suna.player.design.Dimensions.edge
 import com.suna.player.domain.*
 import java.time.LocalDate
 import java.time.format.TextStyle
-import java.util.Locale
+import androidx.compose.ui.platform.LocalLocale
 
 @Composable
 fun Statistics() {
@@ -52,7 +52,7 @@ fun Statistics() {
                                             RoundedCornerShape(6.dp)))
                                 }
                                 Spacer(Modifier.height(8.dp))
-                                Text(day.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.getDefault()),
+                                Text(day.dayOfWeek.getDisplayName(TextStyle.SHORT, LocalLocale.current.platformLocale),
                                     style = type.bodySmall, color = colors.onSurfaceVariant)
                                 Text(formatTime(values[index] * 1000), style = type.labelSmall, maxLines = 1)
                             }

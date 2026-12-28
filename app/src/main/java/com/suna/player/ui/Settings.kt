@@ -1,7 +1,7 @@
 package com.suna.player.ui
 
 import android.content.Intent
-import android.net.Uri
+import androidx.core.net.toUri
 import android.provider.Settings
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -90,6 +90,9 @@ fun SettingsScreen(page: Page) {
                         "Otherwise Android can resume playback after a temporary loss of audio focus")
                     SettingSwitch("Smart shuffle", Pref.smart, "Spread artists across new shuffled queues")
                     SettingSwitch("Subtitles", Pref.subtitles)
+                    if (android.os.Build.VERSION.SDK_INT >= 31) {
+                        SettingSwitch("Automatic picture-in-picture", Pref.autoPip, "Keep fullscreen video visible when leaving Suna")
+                    }
                     RowAction("Speed and pitch", R.drawable.ic_wave, speedLabel(options[Pref.speed])) { model.panel = Panel.Speed }
                     Section("Skip interval")
                     Choice(listOf("5", "10", "15", "30", "60"), options[Pref.skip].toString(), " s") { model.set(Pref.skip, it.toInt()) }
@@ -192,12 +195,12 @@ private fun Storage() {
         if (folders.isNotEmpty()) {
             item { Section("Selected folders") }
             items(folders.toList()) { uri ->
-                RowAction(Uri.parse(uri).lastPathSegment ?: "Folder", R.drawable.ic_folder, trailing = {
+                RowAction(uri.toUri().lastPathSegment ?: "Folder", R.drawable.ic_folder, trailing = {
                     Action(R.drawable.ic_close, "Remove folder") {
                         model.request = Request("Stop reading this folder?", "Files will remain on your device.",
                             button = "Remove") {
                             model.catalog.task {
-                                val parsed = Uri.parse(uri)
+                                val parsed = uri.toUri()
                                 val resolver = model.app.contentResolver
                                 if (resolver.persistedUriPermissions.any { it.uri == parsed && it.isReadPermission })
                                     resolver.releasePersistableUriPermission(parsed, Intent.FLAG_GRANT_READ_URI_PERMISSION)
