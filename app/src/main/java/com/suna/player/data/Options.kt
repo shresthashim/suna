@@ -51,6 +51,7 @@ object Pref {
     val searches = text("recent")
     val savedArtists = names("artists")
     val savedAlbums = names("albums")
+    val autoPip = flag("autoPip")
     val subtitles = flag("subtitles", true)
     val powerSave = flag("powerSave")
 }
@@ -61,10 +62,12 @@ class Options(private val data: Preferences = emptyPreferences()) {
 
 class Settings(context: Context, scope: CoroutineScope) {
     private val store = context.dataStore
-    val values = store.data.catch { if (it is IOException) emit(emptyPreferences()) else throw it }
-        .map(::Options).stateIn(scope, SharingStarted.Eagerly, null)
+    private val persisted = store.data.catch { if (it is IOException) emit(emptyPreferences()) else throw it }
+        .map(::Options)
+    val values = persisted.stateIn(scope, SharingStarted.Eagerly, null)
 
-    suspend fun read(): Options = values.filterNotNull().first()
+    // A scan requested just after a folder grant must see the committed value.
+    suspend fun read(): Options = persisted.first()
     suspend fun <T> set(pref: Setting<T>, value: T) {
         store.edit { it[pref.key] = value }
     }

@@ -5,6 +5,22 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class CatalogTest {
+    @Test fun grantsDistinguishWholeLibraryAndSelectedVideoAccess() {
+        assertEquals(Access(true, true, false), accessForGrants(listOf(true)))
+        assertFalse(accessForGrants(listOf(false)).any)
+        assertEquals(Access(false, true, false), accessForGrants(listOf(false, true)))
+        assertEquals(Access(true, false, true), accessForGrants(listOf(true, false, true)))
+        assertEquals(Access(true, true, false), accessForGrants(listOf(true, true, true)))
+    }
+
+    @Test fun playlistDocumentsNeverBecomeTracks() {
+        assertNull(supportedType("Trail.m3u8", "audio/x-mpegurl"))
+        assertNull(supportedType("Trail.M3U8", "audio/mp3"))
+        assertNull(supportedType("Radio", "audio/x-scpls"))
+        assertNull(supportedType("Trail", "application/vnd.apple.mpegurl"))
+        assertEquals("audio/flac", supportedType("Radio.flac", "audio/flac"))
+    }
+
     private val filter = Filters(false, 10, setOf("Voice"), true)
     private val sample = Media("content://one", "store:a:false", "Dawn.mp3", "Tunes", false, size = 400)
     @Test fun duplicateDetectionDoesNotRemoveDistinctFilesOrZeroSize() {

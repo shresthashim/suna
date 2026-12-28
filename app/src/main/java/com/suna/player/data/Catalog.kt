@@ -3,6 +3,7 @@ package com.suna.player.data
 import android.content.Context
 import android.database.ContentObserver
 import android.net.Uri
+import androidx.core.net.toUri
 import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
@@ -71,7 +72,7 @@ class Catalog(
     private val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
         override fun onChange(selfChange: Boolean, uri: Uri?) {
             settings.values.value?.get(Pref.folders)?.forEach { key ->
-                if (uri == null || uri.authority == Uri.parse(key).authority) indexer.treeChanged(key)
+                if (uri == null || uri.authority == key.toUri().authority) indexer.treeChanged(key)
             }
             changes.tryEmit(Unit)
         }

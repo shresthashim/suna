@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.database.Cursor
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import androidx.core.net.toUri
 import android.os.Build
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
@@ -23,15 +24,18 @@ data class Access(val audio: Boolean, val video: Boolean, val partial: Boolean) 
     val any get() = audio || video || partial
 }
 
-fun permissions(sdk: Int = Build.VERSION.SDK_INT): Array<String> = when {
-    sdk >= 34 -> arrayOf(Manifest.permission.READ_MEDIA_AUDIO, Manifest.permission.READ_MEDIA_VIDEO,
+fun permissions(): Array<String> = when {
+    Build.VERSION.SDK_INT >= 34 -> arrayOf(Manifest.permission.READ_MEDIA_AUDIO, Manifest.permission.READ_MEDIA_VIDEO,
         Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
-    sdk >= 33 -> arrayOf(Manifest.permission.READ_MEDIA_AUDIO, Manifest.permission.READ_MEDIA_VIDEO)
+    Build.VERSION.SDK_INT >= 33 -> arrayOf(Manifest.permission.READ_MEDIA_AUDIO, Manifest.permission.READ_MEDIA_VIDEO)
     else -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
 }
 
-fun Context.access(): Access {
-    val grants = permissions().map { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+fun Context.access(): Access = accessForGrants(permissions().map {
+    checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED
+})
+
+internal fun accessForGrants(grants: List<Boolean>): Access {
     val video = grants.getOrElse(1) { grants[0] }
     return Access(grants.first(), video, !video && grants.getOrNull(2) == true)
 }
@@ -115,7 +119,7 @@ class Indexer(private val context: Context, private val dao: LibraryDao) {
         val version: String
         val generation: Long
         if (Build.VERSION.SDK_INT >= 30) {
-            version = MediaStore.getVersion(context, volume) + ":$partial"
+            version = MediaStore.getVersion(context, volume) + ":$partial:2"
             generation = MediaStore.getGeneration(context, volume)
             if (!force && !partial && old?.version == version && old.generation == generation) return
         } else {
@@ -139,8 +143,9 @@ class Indexer(private val context: Context, private val dao: LibraryDao) {
         }.toTypedArray()
 
         val alive = hashSetOf<String>()
+        val skipped = hashSetOf<String>()
         val changes = arrayListOf<Media>()
-        val where = if (incremental && Build.VERSION.SDK_INT >= 30) Columns.GENERATION_MODIFIED + " > ?" else null
+        val where = if (incremental) Columns.GENERATION_MODIFIED + " > ?" else null
         val args = if (where != null) arrayOf(old!!.generation.toString()) else null
         val cursor = resolver.query(base, projection, where, args, null) ?: error("No media cursor")
         cursor.use { c ->
@@ -151,8 +156,12 @@ class Indexer(private val context: Context, private val dao: LibraryDao) {
             while (c.moveToNext()) {
                 currentCoroutineContext().ensureActive()
                 val uri = ContentUris.withAppendedId(base, num(Columns._ID)).toString()
-                alive.add(uri)
                 val file = str(Columns.DISPLAY_NAME).ifBlank { "Untitled" }
+                if (isPlaylist(file, str(Columns.MIME_TYPE))) {
+                    skipped.add(uri)
+                    continue
+                }
+                alive.add(uri)
                 val folder = if (Build.VERSION.SDK_INT >= 29) str(Columns.RELATIVE_PATH).trimEnd('/')
                     else str(Columns.DATA).substringBeforeLast('/').removePrefix("/storage/emulated/0/")
                 val row = Media(
@@ -171,6 +180,7 @@ class Indexer(private val context: Context, private val dao: LibraryDao) {
             alive.clear()
             val ids = resolver.query(base, arrayOf(Columns._ID), null, null, null) ?: error("No IDs")
             ids.use { while (it.moveToNext()) alive.add(ContentUris.withAppendedId(base, it.getLong(0)).toString()) }
+            alive.removeAll(skipped)
         }
         dao.applyScan(changes.filter { it.uri in alive }, previous.keys.filterNot(alive::contains),
             ScanPoint(key, version, generation))
@@ -178,7 +188,7 @@ class Indexer(private val context: Context, private val dao: LibraryDao) {
     }
 
     private suspend fun indexTree(key: String) {
-        val tree = Uri.parse(key)
+        val tree = key.toUri()
         val root = DocumentsContract.getTreeDocumentId(tree)
         val dirs = ArrayDeque(listOf(root to root.substringAfter(':').trim('/')))
         val visited = hashSetOf<String>()
@@ -223,7 +233,7 @@ class Indexer(private val context: Context, private val dao: LibraryDao) {
     private fun enrich(item: Media): Media {
         val retriever = MediaMetadataRetriever()
         return try {
-            retriever.setDataSource(context, Uri.parse(item.uri))
+            retriever.setDataSource(context, item.uri.toUri())
             fun meta(key: Int) = retriever.extractMetadata(key).orEmpty()
             item.copy(
                     title = meta(MediaMetadataRetriever.METADATA_KEY_TITLE).ifBlank { item.title },
@@ -243,9 +253,15 @@ class Indexer(private val context: Context, private val dao: LibraryDao) {
     }
 }
 
+private val playlistExtensions = setOf("m3u", "m3u8", "pls", "xspf", "cue")
+internal fun isPlaylist(name: String, mime: String) =
+    name.substringAfterLast('.', "").lowercase() in playlistExtensions ||
+        mime.contains("mpegurl", ignoreCase = true) || mime.equals("audio/x-scpls", ignoreCase = true)
+
 internal fun supportedType(name: String, mime: String): String? {
-    if (mime.startsWith("audio/") || mime.startsWith("video/")) return mime
     val ext = name.substringAfterLast('.', "").lowercase()
+    if (isPlaylist(name, mime)) return null
+    if (mime.startsWith("audio/") || mime.startsWith("video/")) return mime
     return when (ext) {
         "mp3", "flac", "aac", "m4a", "ogg", "opus", "wav", "alac", "wma", "aiff", "mka" ->
             MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "audio/$ext"
