@@ -59,11 +59,11 @@ class Engine(private val app: Suna) : Player.Listener {
     private val catalog = app.catalog
     private val dao = catalog.dao
     private val audio = app.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+    val spatial = SpatialAudio(app, audio)
     val pipeline = AudioPipeline()
     val tags = MutableStateFlow(Tags())
     val player = ExoPlayer.Builder(app, pipeline.renderers(app))
-        .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA)
-            .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true)
+        .setAudioAttributes(mediaAttributes(false), true)
         .setHandleAudioBecomingNoisy(true)
         .setWakeMode(C.WAKE_MODE_LOCAL)
         .build()
@@ -175,8 +175,20 @@ class Engine(private val app: Suna) : Player.Listener {
         val params = PlaybackParameters(settings[Pref.speed].coerceIn(50, 250) / 100f,
             settings[Pref.pitch].coerceIn(60, 160) / 100f)
         if (player.playbackParameters != params) player.playbackParameters = params
+        val attributes = mediaAttributes(settings[Pref.spatial])
+        if (player.audioAttributes != attributes) player.setAudioAttributes(attributes, true)
+        spatial.update(player.audioSessionId, settings[Pref.spatial], routeHeadset)
         updateVideo()
         updateCrossfade()
+    }
+
+    private fun mediaAttributes(allowSpatial: Boolean) = AudioAttributes.Builder()
+        .setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+        .setSpatializationBehavior(if (allowSpatial) C.SPATIALIZATION_BEHAVIOR_AUTO
+            else C.SPATIALIZATION_BEHAVIOR_NEVER).build()
+
+    override fun onAudioSessionIdChanged(audioSessionId: Int) {
+        spatial.update(audioSessionId, settings[Pref.spatial], routeHeadset)
     }
 
     private fun updateCrossfade() {
@@ -197,7 +209,7 @@ class Engine(private val app: Suna) : Player.Listener {
         foreground = value
         if (!value) {
             checkpoint()
-        }
+        } else spatial.update(player.audioSessionId, settings[Pref.spatial], routeHeadset, force = true)
         applySettings()
     }
 
@@ -486,6 +498,7 @@ class Engine(private val app: Suna) : Player.Listener {
         record(force = true)
         checkpoint()
         audio.unregisterAudioDeviceCallback(devices)
+        spatial.close()
         snapshots.close()
         scope.cancel()
         player.removeListener(this)

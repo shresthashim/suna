@@ -45,6 +45,7 @@ object Pref {
     val fade = number("fade")
     val crossfade = number("crossfade")
     val visualizer = flag("visualizer")
+    val spatial = flag("spatial")
     val sound = text("sound")
     val profiles = names("profiles")
     val headset = text("headset")
