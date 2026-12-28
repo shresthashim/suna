@@ -37,3 +37,8 @@
 - Fixed all debug lint errors and restricted service binding. Rechecked the MediaController and background tests against the private service.
 - Tested folder-only discovery on a new install. Excluded M3U8 files advertised by a provider as audio, then confirmed the playlist disappeared and the Nepali title stayed on one line. Added regression coverage.
 - Passed 18 JVM and 6 Android tests. Debug lint completed with five warnings. The adaptive launcher remains qualified for API 26 after moving the resource broke linking.
+
+## 2026-12-28 · README and visual review
+
+- Captured fifteen screens from the Android app with original synthetic recordings, including the same MP4 one second apart in Watch and Listen.
+- Wrote the setup guide, reproduced the sample playlist import and validated all local documentation targets. Found single-item label errors during the screenshot review.
