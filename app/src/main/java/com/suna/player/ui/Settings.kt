@@ -97,7 +97,7 @@ fun SettingsScreen(page: Page) {
                 }
                 Page.Behavior -> {
                     SettingSwitch("Listen to videos by default", Pref.audioOnly)
-                    SettingSwitch("Resume playback", Pref.remember, "Restore the queue position and resume long files")
+                    SettingSwitch("Resume playback", Pref.remember, "Save and restore positions. Turning this off keeps the queue and starts recordings at the beginning.")
                     SettingSwitch("Stay paused after interruptions", Pref.pauseOnLoss,
                         "Otherwise Android can resume playback after a temporary loss of audio focus")
                     SettingSwitch("Smart shuffle", Pref.smart, "Spread artists across new shuffled queues")
@@ -125,9 +125,13 @@ fun SettingsScreen(page: Page) {
                         Modifier.padding(edge), style = type.bodyLarge)
                     SettingSwitch("Remember history", Pref.history, "Record plays, listening time and recent searches")
                     RowAction("Clear history", R.drawable.ic_remove, destructive = true) {
-                        model.request = Request("Clear listening history?", "This removes play counts, listening time and recent searches.",
+                        model.request = Request("Clear listening history?", "This removes play counts, listening time and recent searches. Your queue and saved positions stay.",
                             button = "Clear") {
-                            model.catalog.task { model.catalog.clearHistory(); model.app.settings.set(Pref.searches, "") }
+                            model.engine?.resetHistoryClock()
+                            model.catalog.task {
+                                model.catalog.clearHistory()
+                                model.app.settings.set(Pref.searches, "")
+                            }
                         }
                     }
                     Section("Local backup")

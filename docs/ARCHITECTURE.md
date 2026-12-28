@@ -71,3 +71,11 @@ Android and ExoPlayer negotiate focus and pause for noisy output changes. While 
 The sink forwards to Media3's standard AudioTrack provider. Routing callbacks trigger off-thread reads of this player's actual output. With no active route on API 33 or later, Android can predict the media devices. A headset profile applies only to a headphone or Bluetooth audio route. With multiple reported outputs, every output must qualify. Unknown routes use the regular settings. Device names remain in memory.
 
 Bluetooth A2DP covers headphones and speakers. Suna cannot reliably distinguish the two without extra information. On older versions the app can see only one active route and may have to wait for playback to start. Android owns the output switcher and available devices.
+
+## Folder changes and history
+
+Android can notify MediaStore without notifying a document tree for the same folder. A local media change marks external-storage trees for a debounced refresh. On Android 11 and newer the scanner also compares the volume generation when the app returns to the foreground. The generation is only a change signal. File reads still use the granted tree. If a provider returns a partial loading cursor, the previous listing survives until a complete read.
+
+Hiding a known overlap in merged mode also hides its other accessible paths. A copy with the same name and length on another drive remains independent. Restoring the original mark in Settings makes the item visible again.
+
+History, queue and resume points are separate choices. The service resets its in-memory listening interval when the history setting changes or history is cleared. Room checks the history revision inside the write transaction so an old queued update cannot repopulate a cleared day. The search term write checks the preference within the DataStore edit. With resume off, the queue still persists at position zero and no new per-file point is saved.

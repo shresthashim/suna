@@ -49,7 +49,7 @@ class Indexer(private val context: Context, private val dao: LibraryDao) {
     private val lock = Mutex()
     private val dirtyTrees = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
     fun treeChanged(key: String) { dirtyTrees.add(key) }
-    private val scannedTrees = mutableSetOf<String>()
+    private val scannedTrees = mutableMapOf<String, Long?>()
     private val legacyUpdates = mutableMapOf<String, Long>()
 
     suspend fun scan(options: Options, force: Boolean = false, change: Boolean = false) =
@@ -90,10 +90,16 @@ class Indexer(private val context: Context, private val dao: LibraryDao) {
                     for (tree in options[Pref.folders]) {
                         attempt(tree) {
                             if (tree !in allowed.sources) throw SecurityException()
-                            if (force || tree !in scannedTrees || (change && tree in dirtyTrees)) {
+                            val generation = treeGeneration(tree, volumes)
+                            if (force || tree !in scannedTrees || tree in dirtyTrees || generation != scannedTrees[tree]) {
                                 dirtyTrees.remove(tree)
-                                indexTree(tree)
-                                scannedTrees.add(tree)
+                                try {
+                                    indexTree(tree)
+                                    scannedTrees[tree] = generation
+                                } catch (failure: Exception) {
+                                    scannedTrees.remove(tree)
+                                    throw failure
+                                }
                             }
                         }
                     }
@@ -188,6 +194,18 @@ class Indexer(private val context: Context, private val dao: LibraryDao) {
         legacyUpdates[key] = android.os.SystemClock.elapsedRealtime()
     }
 
+    // A document grant and a MediaStore permission are independent. A local volume's
+    // generation tells us whether to revisit the granted tree after returning to the app.
+    private fun treeGeneration(tree: String, available: Set<String>): Long? {
+        if (Build.VERSION.SDK_INT < 30) return null
+        val id = volume(tree) ?: return null
+        val name = if (id == "primary") MediaStore.VOLUME_EXTERNAL_PRIMARY else id
+        if (name !in available) return null
+        return try {
+            MediaStore.getGeneration(context, name)
+        } catch (_: RuntimeException) { null }
+    }
+
     private suspend fun indexTree(key: String) {
         val tree = key.toUri()
         val root = DocumentsContract.getTreeDocumentId(tree)
@@ -205,6 +223,9 @@ class Indexer(private val context: Context, private val dao: LibraryDao) {
             val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parent)
             val cursor: Cursor = resolver.query(children, projection, null, null, null) ?: error("Missing tree")
             cursor.use {
+                // A provider may return a temporary partial listing while loading. Never
+                // turn it into deletions of previously indexed recordings.
+                check(!it.extras.getBoolean(DocumentsContract.EXTRA_LOADING))
                 while (it.moveToNext()) {
                     currentCoroutineContext().ensureActive()
                     val id = it.getString(0) ?: continue

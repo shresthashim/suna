@@ -63,6 +63,24 @@ class CatalogTest {
         assertEquals(4, customized.items.size)
     }
 
+    @Test fun hidingOneAccessPathHidesTheSameRecordingButLeavesOtherDrivesAndCopiesAlone() {
+        val selected = sample.copy(uri = "folder", source = tree)
+        val usb = sample.copy(uri = "usb", source = "store:b:false")
+        val other = sample.copy(uri = "copy", folder = "Other")
+        val files = listOf(sample, selected, usb, other)
+        for (id in listOf(selected.uri, sample.uri)) {
+            val marks = listOf(Mark(id, hidden = true))
+            val library = buildLibrary(files, marks, filter)
+            assertEquals(listOf(usb.uri, other.uri), library.items.map(Item::uri))
+            assertEquals(setOf(usb.uri, other.uri), library.byId.keys)
+            assertEquals(id, library.hidden.single().uri)
+            val singleCopy = buildLibrary(listOf(sample, selected, other), marks, filter)
+            assertTrue(singleCopy.duplicateCandidates.isEmpty())
+            assertEquals(3, buildLibrary(files, marks, filter.copy(merge = false)).items.size)
+            assertEquals(3, buildLibrary(files, emptyList(), filter).items.size)
+        }
+    }
+
     @Test fun duplicateDetectionDoesNotRemoveDistinctFilesOrZeroSize() {
         val files = listOf(sample, sample.copy(uri = "b", source = tree), sample.copy(uri = "c", folder = "Other"),
             sample.copy(uri = "d", size = 0), sample.copy(uri = "e", size = 0))

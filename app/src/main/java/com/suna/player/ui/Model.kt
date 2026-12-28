@@ -186,8 +186,7 @@ class Model(application: Application, savedState: SavedStateHandle) : AndroidVie
     fun rememberSearch() {
         val term = query.trim().take(100)
         if (term.isBlank() || !options[Pref.history]) return
-        val old = options[Pref.searches].lines().filter(String::isNotBlank)
-        set(Pref.searches, (listOf(term) + old).distinct().take(8).joinToString("\n"))
+        catalog.task { app.settings.rememberSearch(term) }
     }
 
     fun showMix(mix: Mix) {

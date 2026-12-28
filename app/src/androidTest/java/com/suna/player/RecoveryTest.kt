@@ -110,6 +110,51 @@ class RecoveryTest {
         assertNull(player.playerError)
     }
 
+    @Test fun privatePlaybackStoresNeitherActivityNorNewResumePositions() = testPlayer {
+        val initial = app.settings.read()
+        val clip = fixture("fixture.mp4")
+        val dao = app.catalog.dao
+        try {
+            app.settings.set(Pref.remember, false)
+            app.settings.set(Pref.history, false)
+            app.settings.values.filterNotNull().first { !it[Pref.history] && !it[Pref.remember] }
+            app.settings.rememberSearch("Suna-private-term")
+            play(listOf(clip), 0, listen = true)
+            transport.first { it.current == clip && it.playing }
+            while (player.currentPosition < 1300) delay(40)
+            player.pause()
+            while (dao.queue().singleOrNull()?.uri != clip.uri) delay(40)
+            assertEquals(initial[Pref.searches], app.settings.read()[Pref.searches])
+            assertEquals(0L, dao.playback()?.position)
+            assertNull(dao.position(clip.uri))
+            assertNull(dao.mark(clip.uri))
+
+            // Re-enable while stopped. Continuing from this point must count only new time.
+            app.settings.set(Pref.remember, true)
+            app.settings.set(Pref.history, true)
+            app.settings.values.filterNotNull().first { it[Pref.history] && it[Pref.remember] }
+            player.play()
+            transport.first { it.playing }
+            delay(1200)
+            resetHistoryClock()
+            player.pause()
+            while ((dao.position(clip.uri) ?: 0) <= 1300) delay(40)
+            assertNull(dao.mark(clip.uri))
+            player.play()
+            transport.first { it.playing }
+            delay(1250)
+            player.pause()
+            while (dao.mark(clip.uri) == null) delay(40)
+            assertEquals(1, dao.mark(clip.uri)?.plays)
+        } finally {
+            withContext(NonCancellable) {
+                app.settings.set(Pref.searches, initial[Pref.searches])
+                app.settings.set(Pref.history, initial[Pref.history])
+                app.settings.set(Pref.remember, initial[Pref.remember])
+            }
+        }
+    }
+
     @Test fun transientFocusLossRespectsResumePreferenceAndManualPause() = testPlayer {
         val manager = checkNotNull(app.getSystemService(AudioManager::class.java))
         val initial = app.settings.read()[Pref.pauseOnLoss]

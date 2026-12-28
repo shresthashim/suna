@@ -56,7 +56,7 @@ internal fun collection(items: List<Item>, name: String, key: String = ""): List
 fun Home(twoColumns: Boolean) {
     val model = ui
     val items = model.library.items
-    val stored by model.dao.positionsRemembered()
+    val stored = if (model.options[Pref.remember]) model.dao.positionsRemembered().value else emptyMap()
     val available = model.options[Pref.homeHidden]
     val sections by produceState<Map<String, List<Item>>>(emptyMap(), items, available) {
         value = withContext(Dispatchers.Default) {
