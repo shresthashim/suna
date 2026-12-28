@@ -17,6 +17,7 @@ private fun names(name: String) = Setting(stringSetPreferencesKey(name), emptySe
 
 object Pref {
     val welcomed = flag("welcomed")
+    val asked = flag("requested")
     val theme = text("theme", "Dark")
     val accent = text("accent", "Ember")
     val tint = flag("artTint", true)
