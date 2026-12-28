@@ -20,8 +20,11 @@ import kotlinx.coroutines.flow.*
 fun QueueScreen() {
     val model = ui
     val engine = model.engine ?: return
-    val queue = model.state.queue
-    val state = rememberLazyListState(model.state.index.coerceAtLeast(0))
+    val transport = model.state
+    val order = transport.order
+    val queue = remember(transport.queue, order) { transport.inPlayOrder() }
+    val current = remember(transport.index, order) { transport.displayedIndex }
+    val state = rememberLazyListState(current.coerceAtLeast(0))
     Column(Modifier.fillMaxSize()) {
         Header("Queue", model::back) {
             if (queue.isNotEmpty()) {
@@ -38,10 +41,11 @@ fun QueueScreen() {
         if (queue.isEmpty()) Empty("The queue is empty", "Play a song or add items from your library.")
         else {
             val instruction = if (queue.size > 1) " · Tap or hold a handle to move" else ""
-            Small((model.state.index + 1).toString() + " of " + queue.size + instruction,
+            Small((current + 1).toString() + " of " + queue.size + (if (transport.shuffle) " · Shuffle" else "") + instruction,
                 Modifier.padding(horizontal = 20.dp, vertical = 8.dp), max = 3)
-            QueueList(queue, model.state.index, state, Modifier.weight(1f),
-                engine::jump, engine.player::moveMediaItem, engine.player::removeMediaItem)
+            QueueList(queue, current, state, Modifier.weight(1f),
+                jump = { engine.jump(order.getOrNull(it) ?: it) }, move = engine::move,
+                remove = { engine.player.removeMediaItem(order.getOrNull(it) ?: it) })
         }
     }
 }
