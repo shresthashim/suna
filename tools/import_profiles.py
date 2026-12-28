@@ -5,7 +5,7 @@ import re
 
 root = Path(__file__).resolve().parents[1]
 outputs = root / "benchmark/build/outputs/connected_android_test_additional_output"
-dest = root / "app/src/main"
+dest = root / "app/src/main/baselineProfiles"
 
 
 def read_profile(directory, suffix):

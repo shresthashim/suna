@@ -1,6 +1,7 @@
 """Inspect Suna's packaged artifacts after the Gradle build. No signing or uploads."""
 import argparse
 import hashlib
+import json
 from pathlib import Path
 import subprocess
 import tempfile
@@ -65,6 +66,10 @@ def verify_archive(path, bundle=False, debug=False):
             for item in ("baseline.prof", "baseline.profm"):
                 check(profile + item in files and archive.getinfo(profile + item).file_size > 0,
                       f"Missing or empty {item} in {path}")
+        if bundle:
+            r8 = json.loads(archive.read("BUNDLE-METADATA/com.android.tools/r8.json"))
+            check(any(dex.get("startup") for dex in r8["dexFiles"]),
+                  "R8 didn't apply the startup profile to any DEX file")
         check(not any(name.startswith(prefix + "assets/") and name.endswith((".mp4", ".mp3", ".wav"))
                       for name in files), "Unexpected audio or video fixture")
         native = [name for name in files if name.startswith(prefix + "lib/") and name.endswith(".so")]
