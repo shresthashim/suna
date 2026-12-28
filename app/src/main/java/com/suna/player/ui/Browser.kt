@@ -195,7 +195,7 @@ fun Browser(route: Route) {
                                 else -> R.drawable.album_sleeve
                             })
                         Spacer(Modifier.height(12.dp))
-                        Small(rows.size.toString() + " items · " + rows.sumOf(Item::duration) / 60000 + " min")
+                        Small(quantity(R.plurals.items, rows.size) + " · " + rows.sumOf(Item::duration) / 60000 + " min")
                     }
                     Row(Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = if (grid) 0.dp else edge),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -211,7 +211,7 @@ fun Browser(route: Route) {
             if (!detail && count > 0 && !selecting) item(span = { GridItemSpan(maxLineSpan) }) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = if (grid) 0.dp else edge),
                     verticalAlignment = Alignment.CenterVertically) {
-                    Small(count.toString() + when { grouped -> " collections"; count == 1 -> " item"; else -> " items" },
+                    Small(quantity(if (grouped) R.plurals.collections else R.plurals.items, count),
                         Modifier.weight(1f))
                     if (!grouped) TextButton({ model.play(rows, shuffle = true) }) {
                         Glyph(R.drawable.ic_shuffle, size = 20.dp); Spacer(Modifier.width(8.dp)); Text("Shuffle")
@@ -225,7 +225,7 @@ fun Browser(route: Route) {
                     else -> R.drawable.album_sleeve
                 }
                 val first = group.rows.firstOrNull()
-                val subtitle = (if (group.mix != null) "Playlist · " else "") + group.rows.size + " items"
+                val subtitle = (if (group.mix != null) "Playlist · " else "") + quantity(R.plurals.items, group.rows.size)
                 val open = {
                     if (search) model.rememberSearch()
                     model.go(Page.Collection, if (group.mix != null) "Playlist" else cat, group.key)

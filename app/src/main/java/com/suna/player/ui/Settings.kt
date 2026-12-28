@@ -208,7 +208,7 @@ private fun Storage() {
             RowAction("Media access", R.drawable.ic_device, grants) { model.choose(FileAction.Permissions) }
             RowAction("Choose a folder", R.drawable.ic_folder, "Grant read access to a local folder") { model.choose(FileAction.Folder) }
             RowAction(if (model.scan.busy) "Refreshing…" else "Refresh library", R.drawable.ic_refresh,
-                model.scan.problem ?: (model.library.items.size.toString() + " items")) { model.catalog.scan(true) }
+                model.scan.problem ?: quantity(R.plurals.items, model.library.items.size)) { model.catalog.scan(true) }
         }
         if (folders.isNotEmpty()) {
             item { Section("Selected folders") }
@@ -250,7 +250,7 @@ private fun Storage() {
         }
         item {
             RowAction("Duplicates and hidden files", R.drawable.ic_library,
-                duplicates.size.toString() + " possible matches · " + hidden.size + " hidden") { manage = !manage }
+                quantity(R.plurals.matches, duplicates.size) + " · " + hidden.size + " hidden") { manage = !manage }
         }
         if (manage) {
             item { Small("Matches use filename and size. Hiding a file only changes Suna.", Modifier.padding(edge), 4) }

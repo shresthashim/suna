@@ -41,7 +41,7 @@ fun Statistics() {
                     Small("Last seven days")
                     Text(formatTime(values.sum() * 1000), style = type.displaySmall)
                     Spacer(Modifier.height(8.dp))
-                    Small("Today " + formatTime(values.last() * 1000) + "   ·   $streak day streak")
+                    Small("Today " + formatTime(values.last() * 1000) + "   ·   $streak-day streak", max = 2)
                     Spacer(Modifier.height(24.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         week.forEachIndexed { index, day ->
@@ -63,7 +63,7 @@ fun Statistics() {
             }
             if (top.isEmpty()) item { Small("Listen to a track to start your history.", Modifier.padding(horizontal = edge), 3) }
             itemsIndexed(top) { index, item ->
-                TrackRow(item, subtitle = item.credit + " · " + item.mark.plays + " plays") { model.play(top, index) }
+                TrackRow(item, subtitle = item.credit + " · " + quantity(R.plurals.plays, item.mark.plays)) { model.play(top, index) }
             }
         }
     }

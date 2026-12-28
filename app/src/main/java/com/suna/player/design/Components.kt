@@ -75,6 +75,10 @@ fun Line(text: String, modifier: Modifier = Modifier, style: TextStyle = type.ti
 }
 
 @Composable
+fun quantity(@androidx.annotation.PluralsRes name: Int, count: Int) =
+    androidx.compose.ui.res.pluralStringResource(name, count, count)
+
+@Composable
 fun Small(text: String, modifier: Modifier = Modifier, max: Int = 1) =
     Line(text, modifier, type.bodyMedium, colors.onSurfaceVariant, max)
 

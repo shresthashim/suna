@@ -8,6 +8,7 @@ import android.provider.OpenableColumns
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
+import com.suna.player.R
 import com.suna.player.data.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -83,7 +84,7 @@ private fun Model.readDocument(uri: Uri, target: FileRequest) {
                 val mix = catalog.create(name.substringBeforeLast('.'), matches.map(Item::uri))
                 withContext(Dispatchers.Main) {
                     go(Page.Collection, "Playlist", mix.id)
-                    catalog.report("Imported " + matches.size + " matching files")
+                    catalog.report("Imported " + app.resources.getQuantityString(R.plurals.imported, matches.size, matches.size))
                 }
             }
             FileAction.Restore -> {
@@ -93,8 +94,9 @@ private fun Model.readDocument(uri: Uri, target: FileRequest) {
                         button = "Restore") {
                         catalog.task("Invalid backup. No changes made.") {
                             val result = catalog.restore(backup)
-                            catalog.report("Restored " + result.media + " items and " + result.playlists +
-                                " playlists · " + result.missing + " unmatched")
+                            val media = app.resources.getQuantityString(R.plurals.items, result.media, result.media)
+                            val mixes = app.resources.getQuantityString(R.plurals.playlists, result.playlists, result.playlists)
+                            catalog.report("Restored $media and $mixes · " + result.missing + " unmatched")
                         }
                     }
                 }

@@ -119,12 +119,9 @@ fun Home() {
             }
             if ("Listening stats" !in available) item("stats") {
                 Spacer(Modifier.height(16.dp))
-                val stats = remember(items) {
-                    val video = items.count(Item::video)
-                    val length = items.sumOf(Item::duration) / 60_000
-                    (items.size - video).toString() + " songs · $video videos · " +
-                        if (length >= 60) (length / 60).toString() + " hr of media" else "$length min of media"
-                }
+                val (videos, length) = remember(items) { items.count(Item::video) to items.sumOf(Item::duration) / 60_000 }
+                val stats = quantity(R.plurals.songs, items.size - videos) + " · " + quantity(R.plurals.videos, videos) +
+                    " · " + if (length >= 60) (length / 60).toString() + " hr of media" else "$length min of media"
                 RowAction("Listening stats", R.drawable.ic_stats, stats) { model.go(Page.Stats) }
             }
         }

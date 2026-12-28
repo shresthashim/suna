@@ -105,7 +105,7 @@ fun Panels() {
                         Section("Add to playlist")
                         RowAction("New playlist", R.drawable.ic_plus) { model.create(model.pendingItems) }
                         model.mixes.forEach { mix ->
-                            RowAction(mix.name, R.drawable.ic_lists, model.playlistItems(mix.id).size.toString() + " items") {
+                            RowAction(mix.name, R.drawable.ic_lists, quantity(R.plurals.items, model.playlistItems(mix.id).size)) {
                                 val items = model.pendingItems.map(Item::uri)
                                 model.catalog.task {
                                     model.dao.add(mix.id, items)
