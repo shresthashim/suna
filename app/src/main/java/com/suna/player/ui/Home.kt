@@ -1,0 +1,257 @@
+package com.suna.player.ui
+
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.shape.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.suna.player.R
+import com.suna.player.data.*
+import com.suna.player.design.*
+import com.suna.player.design.Dimensions.edge
+import com.suna.player.domain.formatTime
+import com.suna.player.domain.smartShuffle
+import kotlinx.coroutines.*
+import java.time.LocalDate
+import kotlin.random.Random
+
+val homeSections = listOf("Recently played", "Recently added", "Music videos", "Favorites",
+    "In rotation", "Rediscover", "Most played", "Smart playlists", "Listening stats")
+
+internal fun collection(items: List<Item>, name: String, key: String = ""): List<Item> = when (name) {
+    "Songs" -> items.filterNot(Item::video)
+    "Music videos" -> items.filter(Item::musicVideo)
+    "Videos" -> items.filter(Item::video)
+    "Albums" -> items.filter { it.album == key }.sortedBy { it.media.track }
+    "Artists" -> items.filter { it.artist == key }
+    "Genres" -> items.filter { it.media.genre.ifEmpty { "Unclassified" } == key }
+    "Folders" -> items.filter { it.media.folder == key }
+    "Favorites" -> items.filter { it.mark.favorite }
+    "History", "Recently played" -> items.filter { it.mark.lastPlayed > 0 }.sortedByDescending { it.mark.lastPlayed }
+    "Most played" -> items.filter { it.mark.plays > 0 }.sortedByDescending { it.mark.plays }
+    "In rotation" -> {
+        val artists = items.filter { it.mark.favorite || it.mark.plays > 0 }.groupingBy(Item::artist)
+            .eachCount().entries.sortedByDescending { it.value }.take(5).map { it.key }.toSet()
+        if (artists.isEmpty()) emptyList() else items.filter { it.artist in artists }
+            .sortedBy { it.mark.lastPlayed }.take(50)
+    }
+    "Rediscover" -> items.filter { it.mark.lastPlayed in 1 until System.currentTimeMillis() - 604_800_000L }
+        .sortedBy { it.mark.lastPlayed }
+    "Unplayed" -> items.filter { it.mark.lastPlayed == 0L }
+    "Long listens" -> items.filter { it.duration >= 600_000 }
+    "Daily mix" -> smartShuffle(items, Random(LocalDate.now().toEpochDay())) { it.artist }.take(30)
+    else -> items
+}
+
+@Composable
+fun Home() {
+    val model = ui
+    val items = model.library.items
+    val stored by model.dao.positionsRemembered()
+    val available = model.options[Pref.homeHidden]
+    val sections by produceState<Map<String, List<Item>>>(emptyMap(), items, available) {
+        value = withContext(Dispatchers.Default) {
+            homeSections.dropLast(2).filterNot(available::contains).associateWith { collection(items, it).take(10) }
+        }
+    }
+    val current = model.current
+    val feature = current ?: sections["Recently played"]?.firstOrNull() ?: items.firstOrNull()
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 32.dp)) {
+        item("masthead") {
+            Row(Modifier.fillMaxWidth().padding(start = edge, end = 8.dp).height(76.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Wordmark(102.dp)
+                Spacer(Modifier.weight(1f))
+                Action(R.drawable.ic_history, "History") { model.go(Page.Collection, "History") }
+                Action(R.drawable.ic_settings, "Settings") { model.go(Page.Settings) }
+            }
+        }
+        model.scan.problem?.let { problem ->
+            item("problem") { RowAction("Library access", R.drawable.ic_info, problem) { model.go(Page.Storage) } }
+        }
+        if (items.isEmpty()) {
+            if (!model.scan.busy && model.library.ready) item("empty") {
+                Empty("Your library starts here",
+                    if (model.access.any) "No matching files yet. Try another folder or adjust your library filters."
+                    else "Let Suna find music and videos on your device, or pick one folder.",
+                    "Manage library") { model.go(Page.Storage) }
+            }
+        } else {
+            if (feature != null) item("feature") {
+                Featured(feature, stored[feature.uri] ?: 0L, current != null, items)
+                Spacer(Modifier.height(12.dp))
+            }
+            for ((name, rows) in sections) {
+                if (rows.isEmpty()) continue
+                item("section$name") {
+                    Section(name) { model.go(Page.Collection, name) }
+                    if (name == "Recently added") {
+                        rows.take(4).forEachIndexed { index, item -> TrackRow(item) { model.play(items, index) } }
+                    } else {
+                        LazyRow(contentPadding = PaddingValues(horizontal = edge),
+                            horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            itemsIndexed(rows, key = { _, item -> item.uri }) { i, item ->
+                                Tile(item, Modifier.width(if (item.video) 204.dp else 146.dp), wide = item.video,
+                                    onLong = { model.track(item) }) { model.play(rows, i) }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                }
+            }
+            if ("Smart playlists" !in available) item("smart") {
+                Section("Smart playlists")
+                LazyRow(contentPadding = PaddingValues(horizontal = edge),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(listOf("Daily mix", "Unplayed", "Long listens")) { name ->
+                        Pill(name, false, R.drawable.ic_wave) { model.go(Page.Collection, name) }
+                    }
+                }
+            }
+            if ("Listening stats" !in available) item("stats") {
+                Spacer(Modifier.height(16.dp))
+                val stats = remember(items) {
+                    val video = items.count(Item::video)
+                    val length = items.sumOf(Item::duration) / 60_000
+                    (items.size - video).toString() + " songs · $video videos · " +
+                        if (length >= 60) (length / 60).toString() + " hr of media" else "$length min of media"
+                }
+                RowAction("Listening stats", R.drawable.ic_stats, stats) { model.go(Page.Stats) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LibraryDao.positionsRemembered(): State<Map<String, Long>> {
+    val source = remember(this) { positions() }
+    val rows by source.collectAsStateWithLifecycle(emptyList())
+    return rememberUpdatedState(remember(rows) { rows.associate { it.uri to it.position } })
+}
+
+@Composable
+private fun Featured(item: Item, position: Long, active: Boolean, items: List<Item>) {
+    val model = ui
+    val art = rememberArt(item, 640)
+    val tint = art.tint ?: Ember
+    val playing = active && model.state.playing
+    val title = when {
+        playing -> "Now playing"
+        active || position > 0 || item.mark.lastPlayed > 0 -> "Continue listening"
+        else -> "From your library"
+    }
+    BoxWithConstraints(Modifier.padding(horizontal = edge).fillMaxWidth()
+        .clip(RoundedCornerShape(24.dp)).background(Color(0xff211e1c))
+        .combinedClickable(onLongClick = { model.track(item) }, onClick = {
+            if (active) model.go(Page.Player) else model.play(items, items.indexOf(item), start = position)
+        })) {
+        val narrow = maxWidth < 340.dp
+        val width = minOf(maxWidth * .44f, 208.dp)
+        val height = maxOf(196.dp, width + 40.dp)
+        Box(Modifier.matchParentSize().background(Brush.linearGradient(listOf(
+            tint.copy(alpha = .18f), tint.copy(alpha = .6f)))))
+        Box(Modifier.align(Alignment.CenterEnd).padding(end = if (narrow) 12.dp else 20.dp).size(width)) {
+            Canvas(Modifier.fillMaxSize().offset(x = width * .28f)) {
+                val r = size.minDimension / 2f
+                drawCircle(Color(0xff121110), r)
+                for (index in 0..18) drawCircle(Color.White.copy(alpha = .105f),
+                    r * (.45f + index * .029f), style = Stroke(1f))
+                drawCircle(Ember, r * .35f)
+            }
+            Cover(item, Modifier.fillMaxSize(), radius = 12.dp, art = art)
+        }
+        Column(Modifier.width(maxWidth - width - if (narrow) 16.dp else 32.dp).heightIn(min = height)
+            .padding(start = if (narrow) 14.dp else 20.dp, top = 20.dp, bottom = 20.dp),
+            verticalArrangement = Arrangement.SpaceBetween) {
+            Line(title, style = type.bodySmall, color = Paper.copy(alpha = .84f), max = 2)
+            Column(Modifier.padding(vertical = 12.dp)) {
+                Line(item.title, style = if (narrow) type.titleLarge else type.headlineSmall, color = Paper, max = 2)
+                Line(item.credit, style = type.bodyMedium, color = Paper.copy(alpha = .78f))
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                PlayButton(playing, 48.dp, active && model.state.loading, Paper, Ink) {
+                    if (active) model.engine?.toggle() else model.play(items, items.indexOf(item), start = position, expand = false)
+                }
+                Line(formatTime(item.duration), style = type.labelMedium.copy(fontFeatureSettings = "tnum"),
+                    color = Paper.copy(alpha = .84f))
+            }
+        }
+    }
+}
+
+@Composable
+fun TrackRow(
+    item: Item, selected: Boolean = false, selecting: Boolean = false, subtitle: String = item.credit,
+    long: (() -> Unit)? = null, tail: (@Composable () -> Unit)? = null, click: () -> Unit,
+) {
+    val model = ui
+    val playing = model.state.current?.uri == item.uri
+    Row(Modifier.fillMaxWidth().background(if (selected) colors.primaryContainer else Color.Transparent)
+        .combinedClickable(onLongClickLabel = if (long != null) "Select" else "Track options",
+            onLongClick = long ?: { model.track(item) }, onClick = click)
+        .padding(start = edge, end = 6.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Box(contentAlignment = Alignment.Center) {
+            Cover(item, Modifier.size(52.dp), 8.dp)
+            if (selected || (playing && model.state.playing) || item.video) {
+                Box(Modifier.size(52.dp).clip(RoundedCornerShape(8.dp)).background(Color.Black.copy(alpha = .42f)),
+                    contentAlignment = Alignment.Center) {
+                    Glyph(when {
+                        selected -> R.drawable.ic_tick
+                        playing && model.state.playing -> R.drawable.ic_eq
+                        else -> R.drawable.ic_video
+                    }, if (selected) "Selected" else if (item.video) "Video" else "Playing", 20.dp, Paper)
+                }
+            }
+        }
+        Column(Modifier.padding(horizontal = 12.dp).weight(1f)) {
+            Line(item.title, color = if (playing) colors.primary else colors.onSurface)
+            Small(subtitle)
+        }
+        if (tail != null) tail()
+        else if (selecting) Checkbox(selected, null, Modifier.padding(end = 16.dp))
+        else {
+            if (item.mark.favorite) {
+                Glyph(R.drawable.ic_liked, "Favorite", 14.dp, colors.primary)
+                Spacer(Modifier.width(8.dp))
+            }
+            Line(formatTime(item.duration), style = type.bodySmall.copy(fontFeatureSettings = "tnum"), color = colors.onSurfaceVariant)
+            Action(R.drawable.ic_more, "Options for " + item.title, size = 20.dp) { model.track(item) }
+        }
+    }
+}
+
+@Composable
+fun Tile(
+    item: Item?, modifier: Modifier, title: String = item?.title.orEmpty(), subtitle: String = item?.credit.orEmpty(),
+    wide: Boolean = false, custom: String? = null, fallback: Int = R.drawable.album_sleeve, selected: Boolean = false,
+    artist: Boolean = false, onLong: (() -> Unit)? = null, click: () -> Unit,
+) {
+    Column(modifier.clip(RoundedCornerShape(12.dp))
+        .combinedClickable(onLongClick = onLong, onClick = click)) {
+        Box {
+            Cover(item, Modifier.fillMaxWidth().aspectRatio(if (wide) 16/9f else 1f)
+                .then(if (artist) Modifier.clip(CircleShape) else Modifier), 12.dp, 384, custom, fallback)
+            if (selected || item?.video == true) {
+                Box(Modifier.align(Alignment.BottomEnd).padding(8.dp).size(32.dp).background(
+                    if (selected) colors.primary else Ink.copy(alpha = .75f), CircleShape),
+                    contentAlignment = Alignment.Center) {
+                    Glyph(if (selected) R.drawable.ic_tick else R.drawable.ic_video,
+                        if (selected) "Selected" else "Video", 18.dp, if (selected) colors.onPrimary else Paper)
+                }
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Line(title, style = type.titleSmall)
+        Line(subtitle, style = type.bodySmall, color = colors.onSurfaceVariant)
+    }
+}
