@@ -1,0 +1,76 @@
+package com.suna.player.data
+
+import android.content.Context
+import androidx.datastore.preferences.core.*
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.*
+import java.io.IOException
+
+private val Context.dataStore by preferencesDataStore(name = "settings")
+
+data class Setting<T>(val key: Preferences.Key<T>, val initial: T)
+private fun flag(name: String, default: Boolean = false) = Setting(booleanPreferencesKey(name), default)
+private fun text(name: String, default: String = "") = Setting(stringPreferencesKey(name), default)
+private fun number(name: String, default: Int = 0) = Setting(intPreferencesKey(name), default)
+private fun names(name: String) = Setting(stringSetPreferencesKey(name), emptySet<String>())
+
+object Pref {
+    val welcomed = flag("welcomed")
+    val theme = text("theme", "Dark")
+    val accent = text("accent", "Ember")
+    val tint = flag("artTint", true)
+    val gestures = flag("gestures", true)
+    val haptics = flag("haptics", true)
+    val motion = flag("motion", true)
+    val labels = flag("labels", true)
+    val grid = flag("grid")
+    val sort = text("sort", "Newest")
+    val homeHidden = names("homeHidden")
+    val minDuration = number("minDuration")
+    val hidden = flag("showHidden")
+    val folders = names("trees")
+    val excluded = names("excluded")
+    val duplicates = flag("mergeDuplicates", true)
+    val observe = flag("observe", true)
+    val audioOnly = flag("listen")
+    val remember = flag("resume", true)
+    val history = flag("record", true)
+    val skip = number("seekStep", 10)
+    val pauseOnLoss = flag("pauseOnLoss")
+    val smart = flag("smartShuffle")
+    val speed = number("speed", 100)
+    val pitch = number("pitch", 100)
+    val fade = number("fade")
+    val crossfade = number("crossfade")
+    val visualizer = flag("visualizer")
+    val sound = text("sound")
+    val profiles = names("profiles")
+    val headset = text("headset")
+    val searches = text("recent")
+    val savedArtists = names("artists")
+    val savedAlbums = names("albums")
+    val subtitles = flag("subtitles", true)
+    val powerSave = flag("powerSave")
+}
+
+class Options(private val data: Preferences = emptyPreferences()) {
+    operator fun <T> get(pref: Setting<T>): T = data[pref.key] ?: pref.initial
+}
+
+class Settings(context: Context, scope: CoroutineScope) {
+    private val store = context.dataStore
+    val values = store.data.catch { if (it is IOException) emit(emptyPreferences()) else throw it }
+        .map(::Options).stateIn(scope, SharingStarted.Eagerly, null)
+
+    suspend fun read(): Options = values.filterNotNull().first()
+    suspend fun <T> set(pref: Setting<T>, value: T) {
+        store.edit { it[pref.key] = value }
+    }
+    suspend fun toggle(pref: Setting<Set<String>>, value: String) {
+        store.edit {
+            val old = it[pref.key] ?: pref.initial
+            it[pref.key] = if (value in old) old - value else old + value
+        }
+    }
+}

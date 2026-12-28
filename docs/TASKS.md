@@ -3,8 +3,8 @@
 | Priority | Deliverable | State |
 | --- | --- | --- |
 | P0 | Inspect workspace, SDK, naming and library choices | Initial review complete |
-| P0 | Native Android project, Gradle wrapper and toolchain | In progress |
-| P0 | MediaStore, folder grants, indexing and durable library | Planned |
+| P0 | Native Android project, Gradle wrapper and toolchain | Build verified |
+| P0 | MediaStore, folder grants, indexing and durable library | Core implemented, MediaStore and Room tested |
 | P0 | Single playback service, queue, audio-only video and resume | Planned |
 | P0 | Onboarding, home, library, search, playlists, video, player, settings | Planned |
 | P1 | Original brand, design system and adaptable layouts | In progress |
