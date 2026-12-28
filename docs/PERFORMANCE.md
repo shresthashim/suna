@@ -25,6 +25,12 @@ The fixture inserts 48 silent twelve-second WAVs, grants read access to audio fo
 
 Find generated logs and Perfetto traces under `benchmark/build/outputs/connected_android_test_additional_output`. Only share traces from synthetic libraries. Inspect versioned APK profiles and packaged permission boundaries with [the build verifier](../tools/verify_artifacts.py).
 
+To prepare numbers for review, pass the AndroidX JSON file to [benchmark_report.py](../tools/benchmark_report.py). It requires all four measurements, checks each iteration and frame count, and writes a new file with numeric samples only. Record the device, build variant and test conditions alongside each report.
+
+```sh
+python3 tools/benchmark_report.py path/to/com.suna.measure-benchmarkData.json sample.json
+```
+
 ## Initial capture · 28 December 2026
 
 Android 15 AOSP x86_64 ran both journeys. Launch stabilized at the fifteenth iteration. The playback recording reached the 15-iteration cap with two matching final iterations, short of the three consecutive matches for strict convergence. The AndroidX collector emitted a valid profile. Initial attempts caught a tap during a fling, a tap on moving controls and a host emulator shutdown. The finished run waited for the actual row, checked play and pause state, used Back and completed all iterations. The temporary fixture count returned to zero.
