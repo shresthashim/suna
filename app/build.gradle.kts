@@ -72,5 +72,4 @@ dependencies {
     androidTestImplementation(libs.test.runner)
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.test.compose)
-    debugImplementation(libs.test.manifest)
 }
