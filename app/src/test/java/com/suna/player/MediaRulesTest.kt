@@ -26,6 +26,7 @@ class MediaRulesTest {
         assertEquals("1:00:05", formatTime(3_605_000))
         assertEquals("100:00:00", formatTime(360_000_000))
         assertEquals(0L, resumeAt(9999, 10000))
+        assertEquals(0L, resumeAt(38_045, 38_000))
         assertEquals(8_000L, resumeAt(8_000, 10000))
         assertEquals(0L, resumeAt(-1, 0))
     }

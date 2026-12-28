@@ -149,8 +149,9 @@ class Engine(private val app: Suna) : Player.Listener {
         transport.value = state.copy(listen = saved.listen)
         player.shuffleModeEnabled = saved.shuffle
         player.repeatMode = saved.repeatMode
+        val duration = (items.getOrNull(index)?.second?.localConfiguration?.tag as? Item)?.duration ?: 0
         player.setMediaItems(items.map { it.second }, index.coerceAtLeast(0),
-            if (index != -1 && options[Pref.remember]) saved.position else 0)
+            if (index != -1 && options[Pref.remember]) resumeAt(saved.position, duration) else 0)
         refreshQueue()
         updateVideo()
         publish()
@@ -327,7 +328,7 @@ class Engine(private val app: Suna) : Player.Listener {
 
     private fun checkpoint(queueChanged: Boolean = false) {
         if (!initialized) return
-        val position = player.currentPosition.coerceAtLeast(0)
+        val position = if (player.playbackState == Player.STATE_ENDED) 0 else player.currentPosition.coerceAtLeast(0)
         val rows = if (queueChanged) state.queue.mapIndexed { index, item -> QueueRow(index, item.uri) } else null
         val saved = Playback(current = player.currentMediaItemIndex, position = position,
             shuffle = player.shuffleModeEnabled, repeatMode = player.repeatMode, listen = state.listen)
