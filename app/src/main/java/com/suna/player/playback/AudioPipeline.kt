@@ -140,7 +140,7 @@ class AudioPipeline : BaseAudioProcessor() {
             }
         }
     }.setEnableDecoderFallback(true)
-        // Android 8.0's OMX MP3 decoder can crash in DataConverter when it switches
-        // from requested float to PCM16 on its first buffer. Keep the safe sink on Oreo.
-        .setEnableAudioFloatOutput(Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
+        // The Android 8 and 9 OMX MP3 decoder can crash on the first buffer
+        // when switching from requested float samples to PCM16.
+        .setEnableAudioFloatOutput(Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
 }

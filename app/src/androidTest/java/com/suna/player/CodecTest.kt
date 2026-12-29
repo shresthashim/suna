@@ -109,8 +109,8 @@ class CodecTest {
                 assertEquals("Across the hills", tags.lyrics)
                 assertEquals(-3.5f, tags.gain)
             }
-            if (name == "mpeg.mp3" && Build.VERSION.SDK_INT < 28) {
-                assertTrue("Oreo MP3 must use the PCM16 stage", pipeline.supported)
+            if (name == "mpeg.mp3" && Build.VERSION.SDK_INT <= 28) {
+                assertTrue("Legacy MP3 must use the PCM16 stage", pipeline.supported)
             }
             if (name == "lossless.flac" && Build.VERSION.SDK_INT == 26 && !hasFlacDecoder) {
                 assertFalse("Unexpected sound without a decoder", soundOutput)
