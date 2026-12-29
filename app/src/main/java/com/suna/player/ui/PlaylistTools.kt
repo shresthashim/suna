@@ -2,8 +2,6 @@ package com.suna.player.ui
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -105,7 +103,7 @@ fun AddMedia(origin: Route) {
         when {
             rows == null || !library.ready || (rows.isEmpty() && model.scan.busy) ->
                 LinearProgressIndicator(Modifier.fillMaxWidth())
-            rows.isEmpty() -> Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            rows.isEmpty() -> {
                 val hint = mediaHint(category, model.access, library)
                 when {
                     query.isNotBlank() -> Empty("No matches", "Try another search or switch to All.")
