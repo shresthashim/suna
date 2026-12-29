@@ -165,3 +165,8 @@
 - Added specific messages for missing audio, video and selected-video access. The playlist picker distinguishes a full playlist from inaccessible recordings. A music video can be classified from the video menu.
 - Verified [Android 13 permission recovery](TEST_REPORT.md#guidance-for-limited-libraries) with both permissions changed separately. In landscape at 200% text size, the [playlist and lyrics actions](GALLERY.md#small-screens-and-larger-text) now fit without scrolling.
 - Passed 56 JVM and 34 Android 13 tests with zero skips. Debug lint reported zero errors and three warnings. Replaced the Android 13 measurements with the clean run on the updated APK.
+
+## 2026-12-29 · Android 14 selected videos
+
+- Passed all 34 Android 14 tests and verified the [permission and playback journey](TEST_REPORT.md#selected-videos-and-private-listening-on-android-14). Sharing a second video kept a previously hidden recording out of the library until it was explicitly restored.
+- Confirmed the same paused position in Listen and Watch after screen-off playback. With history off, play counts and daily listening stayed empty.

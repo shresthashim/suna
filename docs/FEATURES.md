@@ -13,7 +13,7 @@ Suna plays local songs and video soundtracks in one queue. It runs on Android 8.
 
 | Area | Available in the app | Evidence and limits |
 | --- | --- | --- |
-| Access | Android media permissions, selected videos, local document trees, refresh and per-volume indexing | [Full, limited and revoked access](TEST_REPORT.md#permissions-document-selection-and-storage-recovery). Android and the provider decide which folders are visible. |
+| Access | Android media permissions, selected videos, local document trees, refresh and per-volume indexing | [Permission changes](TEST_REPORT.md#permissions-document-selection-and-storage-recovery) and [selected videos](TEST_REPORT.md#selected-videos-and-private-listening-on-android-14). Android and the provider decide which folders are visible. |
 | Discovery | Albums, artists, genres, folders, music videos, favorites, history and playlists. Grid or list, sorting, multi-select and local search with recent queries and typo matching | [Library on a wide screen](GALLERY.md#a-wider-library) and [large collection checks](PERFORMANCE.md#runtime-pass). A missing tag can limit grouping. |
 | Organization | Exclude folders, set a minimum duration, show hidden files, review duplicates, favorite artists or albums and change the title, album or artist | [Changes and duplicate handling](TEST_REPORT.md#folder-only-changes-and-private-listening). Edits stay inside Suna. |
 | Home | Resume, new additions, recent and frequent plays, In rotation, Rediscover, daily mix, unplayed files and long listens | [Home selection rules](../app/src/main/java/com/suna/player/ui/Home.kt) use local tags and plays. Hide individual shelves in Appearance. |
