@@ -113,7 +113,7 @@ class WidgetPublisher(private val app: Suna) {
                 val line = lines.widgetLine(engine.clock.value.position)
                 val state = WidgetState(item, playing, item != null, line)
                 lock.withLock { publish(pins, state, art) }
-                if (lyrics != null && playing && lines.firstOrNull()?.atMs != null)
+                if (lyrics != null && lines.firstOrNull()?.atMs != null)
                     followLyrics(engine, lyrics, lines, line)
             }
         }
@@ -125,10 +125,9 @@ class WidgetPublisher(private val app: Suna) {
         val lockScreen = app.getSystemService(KeyguardManager::class.java)
         var last = initial
         engine.clock.collect { clock ->
-            if (app.settings.values.value?.let { engine.transport.value.savingPower(it) } != false ||
-                !power.isInteractive || lockScreen.isKeyguardLocked) return@collect
             val line = lines.widgetLine(clock.position) ?: return@collect
-            if (line == last) return@collect
+            if (line == last || app.settings.values.value?.let { engine.transport.value.savingPower(it) } != false ||
+                !power.isInteractive || lockScreen.isKeyguardLocked) return@collect
             val delta = RemoteViews(app.packageName, R.layout.widget_lyrics)
             delta.setTextViewText(R.id.widget_line, line)
             manager.partiallyUpdateAppWidget(ids, delta)
@@ -147,7 +146,8 @@ class WidgetPublisher(private val app: Suna) {
                     val short = size.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, if (style.strip) 56 else 120)
                     val tall = size.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, short)
                     val portrait = app.widgetViews(state, copy, narrow, tall, style)
-                    val views = if (wide == narrow && short == tall || style.square) portrait
+                    // Partial text updates target a single lyric layout in either orientation.
+                    val views = if (wide == narrow && short == tall || style.square || style == WidgetStyle.Lyrics) portrait
                         else RemoteViews(app.widgetViews(state, copy, wide, short, style), portrait)
                     manager.updateAppWidget(id, views)
                 } catch (error: RuntimeException) {
