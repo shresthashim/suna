@@ -78,3 +78,18 @@ dependencies {
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.test.compose)
 }
+
+// A device installation failure can leave an empty XML report even when AGP exits successfully.
+tasks.matching { it.name == "connectedDebugAndroidTest" }.configureEach {
+    val results = layout.buildDirectory.dir("outputs/androidTest-results/connected/debug")
+    doLast {
+        val reports = results.get().asFile.listFiles { file ->
+            file.name.startsWith("TEST-") && file.extension == "xml"
+        }.orEmpty()
+        check(reports.isNotEmpty()) { "No connected test reports were produced. Check the device and test runner." }
+        reports.forEach { report ->
+            val ranTests = report.useLines { lines -> lines.any { it.trimStart().startsWith("<testcase ") } }
+            check(ranTests) { "No tests ran in " + report.name + ". Check the APK installation and runner output." }
+        }
+    }
+}
