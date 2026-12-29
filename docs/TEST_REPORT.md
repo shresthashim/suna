@@ -161,3 +161,9 @@ Android 10 stored five genre names for the eight tagged songs in the test librar
 With storage access granted before first launch, the welcome action previously opened Android app settings. After the correction, **Open library** led to the eleven local recordings. The navigation test recreates the activity before tapping this action. All 28 connected Android 10 cases passed with zero skips, including the new genre check, welcome path and a nonzero level reading from the AAC video soundtrack.
 
 The Android 15 rerun also passed all 28 cases. Checked the new welcome action with both grants already present and the two-row Videos library. In a fresh 900 × 1950 recording, Sajha continued from 0:12 to 0:22 across Watch, Listen and Watch. Checked all 198 frames in a 540 × 220 rectangle inside the preview. No black frame met FFmpeg’s 97% black-pixel threshold at 12% luma. A debug launch under concurrent Gradle load logged 97 skipped frames before recording. See [minified performance tests](PERFORMANCE.md) for isolated measurements.
+
+## Minimizing a video
+
+On 29 December 2026 a video-only MP4 continued to play on Android 8.1 AOSP x86_64 when its last preview was removed while Suna stayed open. The matching MP4 with a soundtrack correctly continued. The [regression tests](../app/src/androidTest/java/com/suna/player/RecoveryTest.kt) now check overlapping surfaces, a 100 ms handoff gap, minimizing, restoring without autoplay and explicitly resuming the video.
+
+After the change, both cases passed on Android 15 AOSP x86_64. The 12 tests in RecoveryTest, EngineTest and NavigationTest passed with zero skips, including background track selection and controller actions. The display check on return to Watch recorded 472 ms to the first frame. The media clock and elapsed time both advanced 1,111 ms with zero rebuffers and zero audio underruns. The 45 JVM tests passed. Both emulators used 900 × 1950 at 360 dpi and software rendering.
