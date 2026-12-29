@@ -1,12 +1,20 @@
 # Inside Suna
 
-These are Android 15 emulator captures of the running app. Photos, music and videos from a personal library are unnecessary to try these screens. [Generate the same local collection](../README.md#try-the-sample-library) on a test device. Tap any capture for its original dimensions.
+The images show the running app on Android emulators. Captures use Android 15 unless a section names another version. [Generate the same local collection](../README.md#try-the-sample-library) on a test device. Tap any capture for its original dimensions.
 
 ## Start with your files
 
 | [Choose access](screenshots/welcome.webp) | [Home](screenshots/home.webp) | [Library grid](screenshots/library.webp) |
 | --- | --- | --- |
 | ![Welcome with a persimmon sun behind the mountains and separate access choices](screenshots/welcome.webp) | ![Home featuring साँझ alongside other local recordings](screenshots/home.webp) | ![Cover grid with audio, video and category filters](screenshots/library.webp) |
+
+## Choose what to share
+
+On Android 13 you can give Suna access to songs and leave videos private. To add them later, go to **Library → Videos → Manage library**. Pick a folder or change **Media access**. Here, **After Rain** stays paused while both videos appear.
+
+| [Audio only](screenshots/video-access.webp) | [Library settings](screenshots/manage-library.webp) | [Access restored](screenshots/access-restored.webp) |
+| --- | --- | --- |
+| ![Videos explains that access is off and offers Manage library](screenshots/video-access.webp) | ![Media access shows Audio, with Choose a folder below](screenshots/manage-library.webp) | ![Cloud Atlas and Sajha appear in the Videos tab with After Rain still paused](screenshots/access-restored.webp) |
 
 ## Watch a recording, then put the screen away
 
