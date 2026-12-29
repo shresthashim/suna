@@ -133,7 +133,7 @@ internal fun Context.widgetViews(
         }
         when (style) {
             WidgetStyle.QuickMix -> {
-                cover(R.drawable.playlist_sleeve)
+                cover(R.drawable.widget_mix_cover)
                 val name = state.mixTitle ?: getString(R.string.widget_daily_mix)
                 setTextViewText(R.id.widget_title, name)
                 setInt(R.id.widget_title, "setMaxLines", if (large || height < 112) 1 else 2)
