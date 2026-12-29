@@ -45,7 +45,7 @@ python3 tools/license_inventory.py
 
 Run connected tests on a dedicated Android device with no prior Suna install. The connected task installs and uninstalls the application. On Android 8 an existing install produced an empty report. The Gradle check rejects missing or empty reports. Verify the number of completed tests, errors and skips for each device. The independent [benchmark module](PERFORMANCE.md) uses a separate application ID. Never distribute a profile, benchmark or test APK.
 
-The verifier checks both APKs and the AAB for permission changes, exported components, packaged media fixtures, ZIP integrity and native library alignment. It checks the debug APK signature, release profiles, startup DEX layout and bundletool validation. The [Android 16 KB page guide](https://developer.android.com/guide/practices/page-sizes) also calls for runtime testing on a compatible system.
+The verifier compares the package, version, SDK range, media permissions, picture-in-picture settings and private playback components across all three outputs. It checks the debug APK signature and expects unsigned release artifacts. It matches the Apache, font and Protobuf license text against the source even when Android renames resources. It also checks for embedded media fixtures, duplicate ZIP entries, missing ABIs and native library alignment, then checks the release profiles, startup DEX layout and bundletool validation. The [Android 16 KB page guide](https://developer.android.com/guide/practices/page-sizes) also calls for runtime testing on a compatible system.
 
 ## Signing and staged testing
 
