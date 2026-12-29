@@ -130,3 +130,5 @@
 
 - Used the Android 10 genre table to reproduce and correct empty genre collections before API 30. Verified Jazz in search and collection views.
 - Corrected the first launch when Android has already granted all media access. Verified the welcome screen and eleven-item library in the running app. All 28 tests passed on the Android 10 emulator.
+
+- Repeated the 28 device tests on Android 15 with zero skips. Verified 45 JVM tests, debug lint with no errors, the profile APKs and a new 198-frame Watch and Listen capture. Regenerate startup profiles to replace stale class and method references in the build log.
