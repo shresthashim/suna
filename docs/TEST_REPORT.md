@@ -7,6 +7,24 @@ Start with the [Android playback checks](COMPATIBILITY.md) for comparable result
 - [Mixed playlists](#mixed-playlist-editing) · [Shuffle and Play next](#play-next-during-shuffle) · [Power and interruptions](#power-interruptions-and-output)
 - [Large collections](PERFORMANCE.md#runtime-pass) · [Startup measurements](PERFORMANCE.md) · [Release checks](RELEASE.md)
 
+## GitHub Preview 1
+
+On 29 December 2026 the [GitHub pre-release](https://github.com/shresthashim/suna/releases/tag/v0.1.0-preview.1) shipped one installable APK and its [checksum](https://github.com/shresthashim/suna/releases/download/v0.1.0-preview.1/SHA256SUMS). The embedded source revision matches the Git tag. A signed-out download returned HTTP 200 and matched the locally verified APK byte for byte.
+
+| Property | Verified value |
+| --- | --- |
+| [Source](https://github.com/shresthashim/suna/commit/9f56d543356eab4ebd959fbd606fbb042ac1201e) | `v0.1.0-preview.1` · `9f56d54` |
+| Package | `com.suna.player` · version code 2 |
+| Minimum and target | Android 8.0 (API 26) and API 37 |
+| Size | 3,334,518 bytes |
+| APK SHA-256 | `baa8cf3f80600fc98db8a9b31a270ee579884259011e2cf089c7eac9e343c231` |
+| Development certificate SHA-256 | `efe479887e6d78720352d4563184fed9a4676dab50f5d9f2428c12908c6b99d2` |
+
+- Built with R8 optimization and resource shrinking. Checked a single APK with no split requirements or test-only flag. Debugging is disabled. Verified its v2 signature and compared the certificate with the previous local debug APK. No production signing key was used.
+- Checked launcher and widget entries, the private playback service, the media permission list, 16 KB ZIP and ELF alignment, bundled ART profiles and the license texts. Both native libraries cover `arm64-v8a`, `armeabi-v7a`, `x86` and `x86_64`. The 145 preview dependencies matched the [inventory](dependencies.csv).
+- All 62 JVM tests and 14 Python checks passed. Preview lint reported zero errors, a redundant icon directory qualifier and a shortcut usage hint. Debug lint also reported two tool update warnings.
+- The revised instrumentation APK compiled. Installation, in-place upgrade and headset operation on this preview still need device checks. The [earlier emulator results](#decoder-recovery-regression-runs) used a different APK. The Android 11 workaround limits the queue exposed to the platform controller on that version.
+
 ## Index and persistence checkpoint
 
 On 28 December 2026 the Android 15 AOSP x86_64 emulator (900 × 1950, 360 dpi) executed four instrumentation tests with zero failures and zero skips. These check SDK-specific permissions, inserting and deleting a real temporary WAV through MediaStore, missing volume state and ordered queue/playlist persistence. Nine JVM tests passed for search, metadata, filtering, shuffle, timing and lyrics.

@@ -1,5 +1,7 @@
 # Progress
 
+See [GitHub Preview 1](https://github.com/shresthashim/suna/releases/tag/v0.1.0-preview.1) for the current installable build. The dated entries below preserve earlier test results and open questions at each step.
+
 ## 2026-12-28 · Discovery
 
 - Confirmed an empty GitHub repository and empty workspace. Bootstrapped main and began topic branches.
@@ -194,3 +196,9 @@
 
 - Matched the debug APK and instrumentation APK across [six complete runs](TEST_REPORT.md#decoder-recovery-regression-runs) and documented the format comparison. Rechecked the stored debug APK after an interrupted Android 11 run.
 - Further device tests and release profiling are paused. Use [disk-backed emulator storage and sequential setup](COMPATIBILITY.md#run-the-apks-directly) on a host with enough headroom. Keep Android 11 Bluetooth verification open.
+
+## 2026-12-29 · GitHub Preview 1
+
+- Built and verified the non-debuggable preview using the development signer. The debug and preview checks passed in resource-limited builds without an emulator. [Recorded the checks and limitations](TEST_REPORT.md#github-preview-1).
+- Published the [APK and checksum](https://github.com/shresthashim/suna/releases/tag/v0.1.0-preview.1) as a pre-release and compared an anonymous download against the original. Added a [README install guide](../README.md#install-on-android), QR code and direct APK link.
+- Kept production signing and store distribution on hold. Real-device installation, updates, audio routes and the Android 11 Bluetooth workaround still need testing.

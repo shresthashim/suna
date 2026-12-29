@@ -1,10 +1,10 @@
-# Suna 0.1.0 · Feature report
+# Suna 0.1.0 Preview 1 · Feature report
 
 Suna plays local songs and video soundtracks in one queue. It runs on Android 8.0 and later. The [gallery](GALLERY.md) shows the app on a phone and a tablet. The [verification record](TEST_REPORT.md) gives device details, failures and repeat runs.
 
 ## Try the main journey
 
-1. [Build and install](../README.md#build-and-install), then choose media access or a folder. The [sample library](../README.md#try-the-sample-library) gives you two videos, nine songs and matching test documents.
+1. [Install the preview](../README.md#install-on-android), then choose media access or a folder. The [sample library](../README.md#try-the-sample-library) gives you two videos, nine songs and matching test documents.
 2. Open **Library → Videos** and play **Sajha (Live Session)**. Tap **Listen**, lock the phone and use Android’s media controls. Unlock and tap **Watch** to return to the same position.
 3. Create a playlist, choose a mix of songs and videos, and edit their order. Start a shuffle. In Queue, tap the handle on a later recording and choose **Play next**.
 4. Pause and reopen Suna. Check the queue and the last position. You can turn off saved positions and history independently.
@@ -37,7 +37,7 @@ Suna plays local songs and video soundtracks in one queue. It runs on Android 8.
 | Controls | Full player, mini player, swipe gestures, widget, launcher shortcuts, screen reader actions and adjustable text | [Widget](TEST_REPORT.md#android-launcher) and [large text](GALLERY.md#small-screens-and-larger-text). Adaptive layouts respond to window size. Check actual foldable hinges, switches and TalkBack on hardware. |
 | Data | User-selected local backup, transactional restore and history clearing | [Backup contents](ARCHITECTURE.md#portable-library-backup). JSON exports can contain private details. Keep them in a trusted location. Audio, video and cover files stay separate. |
 
-## Before distribution
+## Before production
 
 - [Build verification](TEST_REPORT.md), [performance measurements](PERFORMANCE.md), [dependency inventory](DEPENDENCIES.md) and the [release checklist](RELEASE.md) cover different parts of the handoff.
 - The player has no Internet or microphone permission. There are no accounts, ads, trackers, cloud recommendations or music downloads. Android’s file picker may list other providers. Select local storage when exporting.

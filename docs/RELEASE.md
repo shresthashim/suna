@@ -25,6 +25,8 @@ These are published notices from a limited period. Image-only marks, alternate s
 
 ## GitHub preview
 
+[Preview 1](https://github.com/shresthashim/suna/releases/tag/v0.1.0-preview.1) is available as a [3.3 MB APK](https://github.com/shresthashim/suna/releases/download/v0.1.0-preview.1/suna-0.1.0-preview.1.apk). See [the download and verification record](TEST_REPORT.md#github-preview-1) and [install instructions](../README.md#install-on-android).
+
 The `preview` variant is a standalone APK for Android 8.0 and newer. It keeps `com.suna.player` and uses the Android development certificate. R8 optimization and resource shrinking are enabled. Debugging is disabled. The version suffix identifies the preview in **Settings → About Suna**. Check that the certificate matches the previous preview before offering an update.
 
 [Android checks the signing certificate on update](https://developer.android.com/studio/publish/app-signing). A different local debug key can block an in-place update. A future production key will also require a migration. Before changing installations, save a local backup from **Settings → Privacy & backup**. Back up media and artwork separately, keep a copy outside the app, and confirm the backup is readable. Removing the app clears its local data and folder grants. The [backup specification](ARCHITECTURE.md#portable-library-backup) details the exclusions.
