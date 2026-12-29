@@ -8,6 +8,9 @@ These runs use Android emulators, a synthetic media library and Suna’s debug A
 | [8.1.0](measurements/connected/api27.json) | 27 | 4 KB | 34 | 13/16 | 197 ms | 1,549 ms |
 | [9](measurements/connected/api28.json) | 28 | 4 KB | 34 | 13/16 | 292 ms | 558 ms |
 | [10](measurements/connected/api29.json) | 29 | 4 KB | 34 | 13/16 | 245 ms | 519 ms |
+| [11](measurements/connected/api30.json) | 30 | 4 KB | 34 | 13/16 | 608 ms | 586 ms |
+| [12](measurements/connected/api31.json) | 31 | 4 KB | 34 | 13/16 | 504 ms | 632 ms |
+| [12L](measurements/connected/api32.json) | 32 | 4 KB | 34 | 13/16 | 611 ms | 460 ms |
 
 ## What the measurements mean
 
@@ -21,7 +24,7 @@ These are single observations on shared host hardware. Timing varies with host l
 
 ## Decode results
 
-The Android 8.0 image had no FLAC decoder. The same 16-bit and 24-bit FLAC files played on Android 8.1, 9 and 10. [Earlier tests](TEST_REPORT.md#android-8-playback-and-legacy-storage) also caught a crash when the older MP3 decoder switched output formats.
+The Android 8.0 image had no FLAC decoder. The same 16-bit and 24-bit FLAC files played on the other images tested. On Android 8.1 and 9 both files used the PCM16 processing stage. From Android 10 through 12L the 24-bit file bypassed that stage. [Earlier tests](TEST_REPORT.md#android-8-playback-and-legacy-storage) also caught a crash when the older MP3 decoder switched output formats.
 
 ## Returning storage
 

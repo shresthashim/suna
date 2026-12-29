@@ -202,3 +202,9 @@ Suna now requests one more check on return after a drive change. All ten index a
 On the Android 10 x86_64 emulator the system media provider restarted while the virtual disk was being set up, before installing Suna. After the provider indexed **Trail Card**, Suna identified volume `6bd0-12fb` and folder `Music/SunaCard`. The twelve-entry **Sundown** playlist showed **11 of 12 available** when I ejected the active card. On remount, MediaStore kept ID 82. The song returned to the first slot with its favorite and 25,110 ms saved position.
 
 Repeated eject and remount with Android reporting **Asleep**. Suna kept the same process. On wake **Cloud Atlas** was paused, the playlist still had twelve members, and the card track kept the first position, two plays and its favorite. The provider did not crash again during these checks. The [Android 8.1 run](#reconnecting-a-card-on-android-81) covers the case where Android replaces the ID.
+
+## Android 11 and 12
+
+All 34 tests passed on each of the API 30, 31 and 32 AOSP x86_64 images at 900 × 1950 and 360 dpi. The [measurements](COMPATIBILITY.md) include the return to Watch, two audio overlaps and the 2,000-item queue. On Android 12 an initial ADB transfer ended early. Verified the nine song and two video rows after retrying the transfer, before running the suite.
+
+On Android 12L, Android's audio service reported `mHasSpatializerEffect:false`. During playback of **Cloud Atlas**, the Equalizer displayed **This device has no system spatial audio**. The session stayed in the playing state. This checks the unavailable route only.
