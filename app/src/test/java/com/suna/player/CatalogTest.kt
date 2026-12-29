@@ -27,6 +27,21 @@ class CatalogTest {
         assertTrue(scope.copy(selectedVideos = null).allows(video.copy(uri = "content://video/2")))
     }
 
+    @Test fun ejectOnlyMatchesTheRequestedDriveOnEachStorageApi() {
+        val volume = "a75e-1207"
+        val selected = "content://com.android.externalstorage.documents/tree/A75E-1207%3AMusic"
+        val legacy = sample.copy(source = "store:external:false", folder = "/storage/A75E-1207/Music")
+        assertTrue(sample.copy(source = "store:a75e-1207:true").onDrive(volume))
+        assertTrue(sample.copy(source = selected).onDrive(volume))
+        assertTrue(legacy.onDrive(volume))
+        assertTrue(legacy.copy(folder = "/storage/A75E-1207").onDrive(volume))
+        assertFalse(legacy.copy(folder = "/storage/A75E-12078/Music").onDrive(volume))
+        assertFalse(legacy.copy(folder = "Music/A75E-1207").onDrive(volume))
+        assertFalse(sample.copy(source = "store:external_primary:false").onDrive(volume))
+        assertFalse(sample.copy(source = "store:b75e-1207:false").onDrive(volume))
+        assertFalse(sample.copy(source = "content://other.documents/tree/A75E-1207%3A").onDrive(volume))
+    }
+
     @Test fun playlistDocumentsNeverBecomeTracks() {
         assertNull(supportedType("Trail.m3u8", "audio/x-mpegurl"))
         assertNull(supportedType("Trail.M3U8", "audio/mp3"))

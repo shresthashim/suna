@@ -17,6 +17,15 @@ internal data class Grants(val sources: Set<String>, val selectedVideos: Set<Str
     fun without(source: String) = copy(sources = sources - source)
 }
 
+internal fun Media.onDrive(id: String): Boolean {
+    // Android 8 and 9 combine all MediaStore drives into a single external collection.
+    if (source.startsWith("store:external:")) {
+        return folder.startsWith("/storage/") &&
+            folder.removePrefix("/storage/").substringBefore('/').equals(id, ignoreCase = true)
+    }
+    return volume(source) == id
+}
+
 internal fun Context.volumes(): Set<String> = if (Build.VERSION.SDK_INT >= 29)
     MediaStore.getExternalVolumeNames(this) else setOf("external")
 
