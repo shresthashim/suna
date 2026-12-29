@@ -2,6 +2,8 @@ package com.suna.player
 
 import android.media.AudioManager
 import android.media.Spatializer
+import android.media.session.MediaSessionManager
+import android.media.session.PlaybackState
 import android.os.Build
 import androidx.activity.ComponentActivity
 import androidx.annotation.OptIn
@@ -11,6 +13,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import com.suna.player.data.*
 import com.suna.player.playback.*
 import com.suna.player.launcher.WidgetCommand
@@ -29,6 +32,28 @@ class EngineTest {
     private suspend fun until(condition: () -> Boolean) {
         withTimeout(15_000) {
             while (!withContext(Dispatchers.Main) { condition() }) delay(100)
+        }
+    }
+
+    @androidx.annotation.RequiresApi(30)
+    private suspend fun checkAndroid11Controls() {
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        automation.adoptShellPermissionIdentity(android.Manifest.permission.MEDIA_CONTENT_CONTROL)
+        try {
+            val manager = app.getSystemService(MediaSessionManager::class.java)
+            until {
+                manager.getActiveSessions(null).any {
+                    it.packageName == app.packageName && it.metadata != null &&
+                        it.playbackState?.state == PlaybackState.STATE_PLAYING
+                }
+            }
+            val system = manager.getActiveSessions(null).single { it.packageName == app.packageName }
+            assertTrue(system.queue.isNullOrEmpty())
+            val actions = checkNotNull(system.playbackState).actions
+            assertTrue(actions and PlaybackState.ACTION_PAUSE != 0L)
+            assertTrue(actions and PlaybackState.ACTION_SKIP_TO_NEXT != 0L)
+        } finally {
+            automation.dropShellPermissionIdentity()
         }
     }
 
@@ -62,6 +87,10 @@ class EngineTest {
                             engine.play(listOf(item, item), 0, listen = true, start = 0)
                         }
                         until { player.isPlaying && player.currentPosition > 350 }
+                        if (Build.VERSION.SDK_INT == Build.VERSION_CODES.R) {
+                            checkAndroid11Controls()
+                            until { controller.mediaItemCount == 2 }
+                        }
                         until { engine.transport.value.route.fromTrack }
                         assertTrue(engine.transport.value.route.label.isNotBlank())
                         withContext(Dispatchers.Main) {
