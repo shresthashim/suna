@@ -7,6 +7,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suna.player.data.*
+import com.suna.player.domain.Query
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
@@ -42,7 +43,7 @@ class IndexTest {
                 assertNull(indexer.status.value.problem)
                 val song = db.library().library().first().single { it.file == name }
                 assertEquals("Jazz", song.genre)
-                assertTrue("jazz" in Item(song).terms)
+                assertTrue(Query("jazz").matches(Item(song).terms))
             }
         } finally {
             db.close()

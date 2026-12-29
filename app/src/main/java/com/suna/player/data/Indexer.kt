@@ -14,6 +14,7 @@ import android.provider.DocumentsContract.Document
 import android.provider.MediaStore
 import android.provider.MediaStore.MediaColumns as Columns
 import android.provider.MediaStore.Audio.AudioColumns as Audio
+import android.provider.MediaStore.Audio.Genres
 import android.webkit.MimeTypeMap
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -136,6 +137,7 @@ class Indexer(private val context: Context, private val dao: LibraryDao) {
             generation = 0
         }
         val previous = dao.files(key).associateBy { it.uri }
+        val genres = if (!video && Build.VERSION.SDK_INT < 30) legacyGenres(volume) else emptyMap()
         val incremental = Build.VERSION.SDK_INT >= 30 && !force && !partial && old != null &&
             old.version == version && old.generation <= generation
         val projection = buildList {
@@ -162,7 +164,8 @@ class Indexer(private val context: Context, private val dao: LibraryDao) {
             fun num(name: String): Long = columns[name]?.let { c.getLong(it) } ?: 0
             while (c.moveToNext()) {
                 currentCoroutineContext().ensureActive()
-                val uri = ContentUris.withAppendedId(base, num(Columns._ID)).toString()
+                val id = num(Columns._ID)
+                val uri = ContentUris.withAppendedId(base, id).toString()
                 val file = str(Columns.DISPLAY_NAME).ifBlank { "Untitled" }
                 if (isPlaylist(file, str(Columns.MIME_TYPE))) {
                     skipped.add(uri)
@@ -173,7 +176,12 @@ class Indexer(private val context: Context, private val dao: LibraryDao) {
                     else str(Columns.DATA).substringBeforeLast('/').removePrefix("/storage/emulated/0/")
                 val row = Media(
                     uri, key, file, folder, video, str(Columns.TITLE).ifBlank { file.substringBeforeLast('.') },
-                    str("artist"), str("album"), if (Build.VERSION.SDK_INT >= 30) str(Audio.GENRE) else "",
+                    str("artist"), str("album"), when {
+                        video -> ""
+                        Build.VERSION.SDK_INT >= 30 -> str(Audio.GENRE)
+                        genres != null -> genres[id].orEmpty()
+                        else -> previous[uri]?.genre.orEmpty()
+                    },
                     num("duration"), num(Columns.SIZE), num(Columns.DATE_ADDED), num(Columns.DATE_MODIFIED),
                     num(Columns.WIDTH).toInt(), num(Columns.HEIGHT).toInt(),
                     if (Build.VERSION.SDK_INT >= 30) num(Columns.BITRATE).toInt() else 0,
@@ -192,6 +200,40 @@ class Indexer(private val context: Context, private val dao: LibraryDao) {
         dao.applyScan(changes.filter { it.uri in alive }, previous.keys.filterNot(alive::contains),
             ScanPoint(key, version, generation))
         legacyUpdates[key] = android.os.SystemClock.elapsedRealtime()
+    }
+
+    // Before API 30 the audio table has no genre column. Read memberships
+    // per genre on this volume so we never have to open every recording.
+    private suspend fun legacyGenres(volume: String): Map<Long, String>? {
+        val names = Genres.getContentUri(volume)
+        val labels = arrayOf(Genres._ID, Genres.NAME)
+        val members = arrayOf(Genres.Members.AUDIO_ID)
+        val result = hashMapOf<Long, String>()
+        try {
+            val rows = resolver.query(names, labels, null, null, Genres._ID + " ASC") ?: return null
+            rows.use { cursor ->
+                while (cursor.moveToNext()) {
+                    currentCoroutineContext().ensureActive()
+                    val genre = cursor.getString(1)?.trim().orEmpty()
+                    if (genre.isEmpty() || genre == "<unknown>") continue
+                    val uri = Genres.Members.getContentUri(volume, cursor.getLong(0))
+                    val tracks = resolver.query(uri, members, null, null, null) ?: return null
+                    tracks.use {
+                        while (it.moveToNext()) {
+                            currentCoroutineContext().ensureActive()
+                            result.putIfAbsent(it.getLong(0), genre)
+                        }
+                    }
+                }
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: RuntimeException) {
+            // Some vendor providers omit genre tables. Keep the previous labels
+            // while still indexing the audio rows the provider can return.
+            return null
+        }
+        return result
     }
 
     // A document grant and a MediaStore permission are independent. A local volume's
