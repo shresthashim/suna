@@ -5,6 +5,7 @@
 ### Listening
 
 - Switch a local video between Watch and Listen. Keep the same Media3 session while the screen is off, or use fullscreen, subtitles and picture-in-picture.
+- Retry video with another decoder when the first one fails after startup and Android offers an alternative.
 - Keep your fullscreen orientation when unlocking the controls. On large Android 16 and newer displays, turn the device to rotate.
 - Create a queue from songs and videos. Move a track by dragging or using the handle menu. Save the displayed order, including shuffle, when the player closes.
 - Repeat a passage, set a sleep timer, bookmark a point and seek by tapping a synchronized lyric.
