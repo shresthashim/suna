@@ -18,6 +18,7 @@ internal class Crossfade {
 
     private var id: String? = null
     private var duration = 0L
+    private var streamDurationUs = 0L
     private var position = 0L
     private var channels = 0
     private var rate = 0
@@ -27,7 +28,13 @@ internal class Crossfade {
     private var incoming: ByteBuffer? = null
     private var prepared: String? = null
 
+    // A stream offset exactly one duration ahead can precede the last decoded
+    // buffer on OMX. Only bridge a live, explicitly requested handoff.
+    fun isSelectedBoundary(deltaUs: Long) = holding != null && request == target &&
+        deltaUs > 0 && deltaUs == streamDurationUs
+
     fun start(source: String?, offsetUs: Long, durationUs: Long, sampleRate: Int, channelCount: Int) {
+        streamDurationUs = durationUs
         val continuing = incoming?.position() == 0 && source != null && prepared == source &&
             channelCount == channels && sampleRate == rate && offsetUs in -500_000..500_000
         if (!continuing) {

@@ -88,7 +88,47 @@ class AudioPipeline : BaseAudioProcessor() {
             return object : ForwardingAudioSink(sink) {
                 override fun getAudioCapabilities() = output.audioCapabilities
 
+                private var offsetUs = C.TIME_UNSET
+                private var boundary = false
+                private var pendingSync = false
+
+                override fun setOutputStreamOffsetUs(outputStreamOffsetUs: Long) {
+                    boundary = pendingId == null && offsetUs != C.TIME_UNSET &&
+                        crossfade.isSelectedBoundary(outputStreamOffsetUs - offsetUs)
+                    offsetUs = outputStreamOffsetUs
+                    super.setOutputStreamOffsetUs(outputStreamOffsetUs)
+                }
+
+                override fun handleDiscontinuity() {
+                    // An OMX decoder may emit one last buffer in the old format here.
+                    // Let it reach the old stream before the sink resets its clock.
+                    pendingSync = boundary
+                    boundary = false
+                    if (!pendingSync) super.handleDiscontinuity()
+                }
+
+                private fun syncIfPending() {
+                    if (pendingSync) super.handleDiscontinuity()
+                    pendingSync = false
+                }
+
+                override fun handleBuffer(buffer: ByteBuffer, presentationTimeUs: Long,
+                    encodedAccessUnitCount: Int): Boolean {
+                    boundary = false
+                    if (!super.handleBuffer(buffer, presentationTimeUs, encodedAccessUnitCount)) return false
+                    syncIfPending()
+                    return true
+                }
+
+                override fun flush() {
+                    boundary = false
+                    pendingSync = false
+                    super.flush()
+                }
+
                 override fun configure(audioSinkConfig: AudioSink.AudioSinkConfig) {
+                    boundary = false
+                    syncIfPending()
                     // Float output and encoded passthrough can bypass the entire PCM16 chain.
                     nextFormat = AudioProcessor.AudioFormat.NOT_SET
                     supported = false
