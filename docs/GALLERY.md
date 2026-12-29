@@ -30,6 +30,14 @@ Open a playlist and tap **+**. Selections stay checked while you search or switc
 | --- | --- | --- |
 | ![Three songs selected for Evening Ride](screenshots/playlist-add.webp) | ![Move down and Move to end actions on Sajha](screenshots/playlist-order.webp) | ![Cloud Atlas now first, with the current song still playing](screenshots/playlist-edited.webp) |
 
+## A drive comes back
+
+The same playlist under three different access conditions. **After Rain** and the video **Sajha** live on the phone. **Trail Card** is an extra synthetic MP3 on a [virtual SD card](TEST_REPORT.md#removable-storage). Reconnecting the card restores it to the middle of the playlist.
+
+| [Files unavailable](screenshots/playlist-unavailable.webp) | [Phone only](screenshots/playlist-partial.webp) | [Drive reconnected](screenshots/playlist-restored.webp) |
+| --- | --- | --- |
+| ![Mountain Walk stays saved with a link to manage access](screenshots/playlist-unavailable.webp) | ![Two of three recordings available in Mountain Walk](screenshots/playlist-partial.webp) | ![Trail Card returns between After Rain and Sajha](screenshots/playlist-restored.webp) |
+
 ## Listen your way
 
 | [Synced lyrics](screenshots/lyrics.webp) | [Sound controls](screenshots/equalizer.webp) | [Settings](screenshots/settings.webp) |
