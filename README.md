@@ -118,7 +118,7 @@ Use **Choose a folder** and select **Music → SunaTest**. Import `Trail.m3u8` f
 
 | Start here | What you’ll find |
 | --- | --- |
-| [Product](docs/PRODUCT_SPEC.md) · [Design system](docs/DESIGN_SYSTEM.md) | The listening journey, three identity studies, artwork and design tokens |
+| [Feature report](docs/FEATURES.md) · [Product](docs/PRODUCT_SPEC.md) · [Design system](docs/DESIGN_SYSTEM.md) | What works, how to try it, three identity studies and design tokens |
 | [Architecture](docs/ARCHITECTURE.md) · [Stack](docs/TECH_STACK.md) | Storage, queue ownership, audio processing and Android compatibility |
 | [Research](docs/RESEARCH.md) · [Versions](gradle/libs.versions.toml) · [Licenses](docs/DEPENDENCIES.md) | Source references, pinned dependencies and license inventory |
 | [Tests](docs/TEST_REPORT.md) · [Performance](docs/PERFORMANCE.md) · [Known issues](docs/KNOWN_ISSUES.md) | Checks on Android, launch and search measurements, and hardware limits |

@@ -16,4 +16,4 @@ Continuity, safe volume and correct permissions come first. Artwork, browsing sp
 
 ## Acceptance
 
-Test empty, denied and partially granted libraries. Verify external changes, unavailable and corrupted files, queue mutation, play history, process recreation, interruptions, screen-off listening, video surface changes and large collections. Check narrow phones and wide layouts, font scaling, accessible transport labels and themes. The [task ledger](TASKS.md) distinguishes planned work from shipped code.
+Test empty, denied and partially granted libraries. Verify external changes, unavailable and corrupted files, queue mutation, play history, process recreation, interruptions, screen-off listening, video surface changes and large collections. Check narrow phones and wide layouts, font scaling, accessible transport labels and themes. The [feature report](FEATURES.md) links each area to the implementation and device checks. The [task ledger](TASKS.md) tracks remaining work.
