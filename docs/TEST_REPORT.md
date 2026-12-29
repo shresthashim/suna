@@ -179,3 +179,13 @@ On 29 December 2026, used the [Android virtual disk](https://source.android.com/
 - On relaunch with the drive missing, Home and Library explained how to reconnect. With media access restored, the playlist showed two of three recordings. Reconnecting restored all three without another prompt. Verified the idle video cover without an indefinite loading indicator.
 
 These checks use software storage events. Repeat with real SD and USB hardware, including abrupt removal, different devices and filesystems.
+
+## Reconnecting a card on Android 8.1
+
+The Android 8.1 AOSP x86_64 emulator (API 27, 900 × 1950, 360 dpi) used the system virtual disk with a portable volume. I added a synthetic 130-second MP3, **Trail Card**, and marked it as a favorite. Android closed the volume while the track was playing. The process survived and the remaining eleven queue entries stayed paused. On remount MediaStore changed the ID from 89 to 93. The favorite remained on the unavailable row.
+
+Two new [Room checks](../app/src/androidTest/java/com/suna/player/LibraryTest.kt) failed against the previous APK. All six library checks passed with the new matching rules. These include a playlist without a favorite, a conflicting destination and a second remount. The tests check bookmarks, play count, custom title, lyrics, resume point, repeat occurrences and shuffle ranks.
+
+In the app I saved the twelve-item queue as **Hills**. Removing the active drive left **11 of 12 available**. After remount Android assigned ID 101. The MP3 returned as the first entry, still marked as a favorite, with the recorded 22,325 ms position. The active queue stayed paused on **After Rain**. The next eject happened with the screen off. Android assigned ID 110 after the mount scan finished. A manual refresh recovered the song, revealing that the background scan could miss files published just after the mount event.
+
+Suna now requests one more check on return after a drive change. All ten index and library tests passed, including a new late-publication check. In the repeat run the emulator reported **Asleep** for eject and remount. The same process survived. Before wake, Android listed ID 125 while Room still held the unavailable ID 110. After wake, Room had moved the first slot, favorite, three plays and 19,630 ms position to ID 125. **Hills** showed all twelve entries without a manual refresh. **After Rain** was still paused. The test verified the stored position. Selecting a short song starts it at the beginning.

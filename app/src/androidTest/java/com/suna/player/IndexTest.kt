@@ -9,7 +9,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suna.player.data.*
 import com.suna.player.domain.Query
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.*
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -46,6 +46,35 @@ class IndexTest {
                 assertTrue(Query("jazz").matches(Item(song).terms))
             }
         } finally {
+            db.close()
+        }
+    }
+
+    @Test fun foregroundPicksUpRowsPublishedAfterABackgroundMount() = runBlocking {
+        val app = ApplicationProvider.getApplicationContext<Suna>()
+        grantMediaAccess()
+        val db = Room.inMemoryDatabaseBuilder(app, SunaDatabase::class.java).build()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        val catalog = Catalog(app, db, app.settings, scope)
+        val name = "Suna-Remount-" + System.nanoTime() + ".mp3"
+        try {
+            TestMedia().use { media ->
+                withContext(Dispatchers.Main) {
+                    catalog.setVisible(false)
+                    catalog.driveChanged()
+                }
+                withTimeout(10000) { catalog.indexer.status.first { it.complete } }
+                media.asset(name, "audio/mpeg", "codecs/mpeg.mp3")
+                assertFalse(catalog.dao.library().first().any { it.file == name })
+                withContext(Dispatchers.Main) {
+                    catalog.setVisible(true)
+                    catalog.scan()
+                }
+                withTimeout(10000) { catalog.dao.library().first { rows -> rows.any { it.file == name } } }
+                assertNull(catalog.indexer.status.value.problem)
+            }
+        } finally {
+            scope.coroutineContext.job.cancelAndJoin()
             db.close()
         }
     }

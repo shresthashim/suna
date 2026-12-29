@@ -34,6 +34,74 @@ class LibraryTest {
         assertTrue(dao.mark(file.uri)!!.favorite)
     }
 
+    private val card = file.copy(uri = "content://media/external/audio/media/89",
+        source = "store:external:false", folder = "/storage/F7A0-121D/Music",
+        size = 1560893, duration = 130038, modified = 1798518770)
+    private val point = ScanPoint(card.source, "legacy", 0)
+
+    @Test fun returningCardWithNewMediaIdKeepsPersonalDataAndRanks() = runBlocking {
+        val old = card.uri
+        dao.applyScan(listOf(card), emptyList(), point)
+        val mark = Mark(old, favorite = true, title = "Trail Card", plays = 12, lastPlayed = 5530)
+        dao.save(mark)
+        dao.save(Resume(old, 33112))
+        dao.save(Sidecar(old, "First line"))
+        dao.save(Bookmark(old, 4000, "Verse"))
+        dao.save(Bookmark(old, 8000, "Chorus"))
+        dao.save(Mix("mix", "Outside"))
+        dao.add("mix", listOf("phone", old, "offline"))
+        dao.snapshot(listOf(QueueRow(0, old, 1), QueueRow(1, old, 0)), Playback(current = 1), emptyList())
+        dao.applyScan(emptyList(), listOf(old), point)
+        assertTrue(dao.library().first().isEmpty())
+        assertEquals(old, dao.members("mix")[1].uri)
+
+        // MediaStore on Android 8.1 assigns a new ID and DATE_ADDED on each mount.
+        val next = card.copy(uri = "content://media/external/audio/media/93", added = 300)
+        dao.applyScan(listOf(next), emptyList(), point)
+        assertNull(dao.mark(old))
+        assertEquals(mark.copy(uri = next.uri), dao.mark(next.uri))
+        assertEquals(33112L, dao.position(next.uri))
+        assertNull(dao.position(old))
+        assertEquals(listOf(next.uri), dao.sidecarIds())
+        assertEquals("First line", dao.lyrics(next.uri)?.lyrics)
+        assertEquals(listOf(Bookmark(next.uri, 4000, "Verse"), Bookmark(next.uri, 8000, "Chorus")),
+            dao.bookmarks().first())
+        assertEquals(listOf(Entry("mix", "phone", 0), Entry("mix", next.uri, 1), Entry("mix", "offline", 2)),
+            dao.members("mix"))
+        assertEquals(listOf(QueueRow(0, next.uri, 1), QueueRow(1, next.uri, 0)), dao.queue())
+        assertEquals(1, dao.playback()?.current)
+
+        val third = next.copy(uri = "content://media/external/audio/media/97", added = 500)
+        dao.applyScan(listOf(third), listOf(next.uri), point)
+        assertEquals(listOf(mark.copy(uri = third.uri)), dao.marks().first())
+        assertEquals(Entry("mix", third.uri, 1), dao.members("mix")[1])
+    }
+
+    @Test fun aPlaylistAloneCanReconnectAfterADriveDisconnect() = runBlocking {
+        val song = card.copy(source = "store:f7a0-121d:false", folder = "Music")
+        val scan = point.copy(source = song.source)
+        dao.applyScan(listOf(song), emptyList(), scan)
+        dao.save(Mix("mix", "Outside"))
+        dao.add("mix", listOf(song.uri))
+        dao.disconnect(song.source)
+        val next = song.copy(uri = "content://media/f7a0-121d/audio/media/93")
+        dao.applyScan(listOf(next), emptyList(), scan)
+        assertEquals(listOf(Entry("mix", next.uri, 0)), dao.members("mix"))
+    }
+
+    @Test fun existingDestinationDataPreventsAPartialMove() = runBlocking {
+        val next = card.copy(uri = "other")
+        dao.applyScan(listOf(card), emptyList(), point)
+        dao.save(Mark(card.uri, favorite = true))
+        dao.save(Mix("mix", "Outside"))
+        dao.add("mix", listOf(card.uri, next.uri))
+        dao.applyScan(listOf(next), listOf(card.uri), point)
+        assertEquals(listOf(card.uri, next.uri), dao.members("mix").map(Entry::uri))
+        assertTrue(dao.mark(card.uri)!!.favorite)
+        assertNull(dao.mark(next.uri))
+        assertEquals(listOf(next), dao.library().first())
+    }
+
     @Test fun playlistMovesPreserveOfflineEntriesAndNeverChangeTheActiveQueue() = runBlocking {
         dao.save(Mix("mix", "In the hills"))
         dao.add("mix", listOf("a", "offline", "b", "discard", "c"))
