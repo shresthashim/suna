@@ -1,0 +1,49 @@
+name: Report a Suna problem
+description: Tell us how to reproduce a problem with installation, your library or playback.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This report will be public.** Leave out names, contact details, device IDs, file paths, backups and logs. You can describe the file type without attaching a recording or showing your library.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where did the problem happen?
+      options:
+        - Download, installation or update
+        - Finding files or granting access
+        - Library, playlists or search
+        - Sound, headphones or Bluetooth
+        - Video, Listen mode or screen lock
+        - Display or accessibility
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What happened?
+      description: Tell us what you did, what you expected and what happened instead.
+      placeholder: |
+        1. I opened a local MP4 and tapped Listen.
+        2. I locked the screen.
+        I expected the audio to continue, but it paused.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Suna version
+      description: Look in Settings → About Suna. If installation failed, use the version on the GitHub release page.
+      placeholder: 0.1.0-preview.1
+  - type: input
+    id: android
+    attributes:
+      label: Android version and phone or tablet model
+      placeholder: Android 14 on a Pixel 7
+  - type: input
+    id: conditions
+    attributes:
+      label: What else matters?
+      description: Include only relevant details, such as file format, permission choice, audio output or whether this was an update.
+      placeholder: Bluetooth headphones, MP4 with AAC, access to one folder

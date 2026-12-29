@@ -91,7 +91,7 @@ Download the [checksum file](https://github.com/shresthashim/suna/releases/downl
 - **No songs or videos** — Open **Settings → Media library**, check access and filters, and refresh. On recent Android versions, video and music permissions are separate.
 - **A file won’t play** — Open **File details** to check its tracks. [Compare the tested formats](docs/COMPATIBILITY.md#decode-results). Device decoders vary.
 
-[Release notes](https://github.com/shresthashim/suna/releases/tag/v0.1.0-preview.1) &nbsp; · &nbsp; [Known issues](docs/KNOWN_ISSUES.md) &nbsp; · &nbsp; [Report a problem](https://github.com/shresthashim/suna/issues)
+[Release notes](https://github.com/shresthashim/suna/releases/tag/v0.1.0-preview.1) &nbsp; · &nbsp; [Known issues](docs/KNOWN_ISSUES.md) &nbsp; · &nbsp; [Report a problem](https://github.com/shresthashim/suna/issues/new?template=bug-report.yml)
 
 </details>
 
@@ -150,6 +150,10 @@ adb push "$samples"/* /sdcard/Music/SunaTest/
 ```
 
 Use **Choose a folder** and select **Music → SunaTest**. Import `Trail.m3u8` from Playlists to hear two songs and a video together. Open **Amber Light → Lyrics** and choose `Amber Light.lrc` to try timed seeking.
+
+## Feedback
+
+If something goes wrong, [check known issues](docs/KNOWN_ISSUES.md) or [report a problem on GitHub](https://github.com/shresthashim/suna/issues/new?template=bug-report.yml). Find your version in **Settings → About Suna**. Reports are public. Describe the steps and leave private filenames, recordings, logs and backups off the issue.
 
 ## Explore the project
 
