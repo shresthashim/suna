@@ -238,3 +238,5 @@ On an AOSP x86_64 API 36 phone at 900 × 1950 and 360 dpi, paused **Sajha**, ent
 The new APK restored sensor landscape after unlocking. The screen stayed at 90° and the picture stayed paused at 0:01. Exiting fullscreen restored the activity's original unspecified orientation and the display returned to portrait. At 720 dp, rotation was left to Android with no inactive button. Rotating the display while locked kept the paused frame and the unlock control visible. Unlocking restored playback, captions, speed, aspect ratio and other controls. Reducing the display to 400 dp restored Rotate.
 
 During the manual setup Android logged a startup timeout in `com.android.systemui`. The emulator recovered after selecting Wait. Reset display size, user rotation and font scale and restarted the emulator before running the suite.
+
+The clean boot and test run recorded no crash or ANR events in Android's event log. All 34 connected tests passed. [Watch took 580 ms](measurements/connected/api36.json) with no audio underrun or rebuffer. The 2,000-item queue started playback in 402 ms.

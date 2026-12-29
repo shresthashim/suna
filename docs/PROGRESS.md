@@ -170,3 +170,8 @@
 
 - Passed all 34 Android 14 tests and verified the [permission and playback journey](TEST_REPORT.md#selected-videos-and-private-listening-on-android-14). Sharing a second video kept a previously hidden recording out of the library until it was explicitly restored.
 - Confirmed the same paused position in Listen and Watch after screen-off playback. With history off, play counts and daily listening stayed empty.
+
+## 2026-12-29 · Android 16 fullscreen controls
+
+- Reproduced a landscape reset after unlocking the controls and a rotate button with no effect on a 720 dp tablet. Verified [the corrected behavior](TEST_REPORT.md#fullscreen-orientation-on-android-16) in both layouts. Android retains control of rotation in multi-window mode.
+- Passed 59 JVM and 34 Android 16 tests, zero skips. Debug lint reported zero errors and three warnings. The clean boot and connected run showed no crash or ANR events.
