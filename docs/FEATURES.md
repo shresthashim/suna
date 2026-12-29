@@ -1,0 +1,45 @@
+# Suna 0.1.0 · Feature report
+
+Suna plays local songs and video soundtracks in one queue. It runs on Android 8.0 and later. The [gallery](GALLERY.md) shows the app on a phone and a tablet. The [verification record](TEST_REPORT.md) gives device details, failures and repeat runs.
+
+## Try the main journey
+
+1. [Build and install](../README.md#build-and-install), then choose media access or a folder. The [sample library](../README.md#try-the-sample-library) gives you two videos, nine songs and matching test documents.
+2. Open **Library → Videos** and play **Sajha (Live Session)**. Tap **Listen**, lock the phone and use Android’s media controls. Unlock and tap **Watch** to return to the same position.
+3. Create a playlist, choose a mix of songs and videos, and edit their order. Start a shuffle. In Queue, tap the handle on a later recording and choose **Play next**.
+4. Pause and reopen Suna. Check the queue and the last position. You can turn off saved positions and history independently.
+
+## Library and listening
+
+| Area | Available in the app | Evidence and limits |
+| --- | --- | --- |
+| Access | Android media permissions, selected videos, local document trees, refresh and per-volume indexing | [Full, limited and revoked access](TEST_REPORT.md#permissions-document-selection-and-storage-recovery). Android and the provider decide which folders are visible. |
+| Discovery | Albums, artists, genres, folders, music videos, favorites, history and playlists. Grid or list, sorting, multi-select and local search with recent queries and typo matching | [Library on a wide screen](GALLERY.md#a-wider-library) and [large collection checks](PERFORMANCE.md#runtime-pass). A missing tag can limit grouping. |
+| Organization | Exclude folders, set a minimum duration, show hidden files, review duplicates, favorite artists or albums and change the title, album or artist | [Changes and duplicate handling](TEST_REPORT.md#folder-only-changes-and-private-listening). Edits stay inside Suna. |
+| Home | Resume, new additions, recent and frequent plays, In rotation, Rediscover, daily mix, unplayed files and long listens | [Home selection rules](../app/src/main/java/com/suna/player/ui/Home.kt) use local tags and plays. Hide individual shelves in Appearance. |
+| Playlists | Mixed recordings, search while adding, drag or tap to reorder, custom covers, batch actions, M3U import and UTF-8 M3U8 export | [Playlist editing](TEST_REPORT.md#mixed-playlist-editing). Unavailable members keep their positions. Playlist imports only resolve local matches. |
+| Queue | Seek, skip, repeat, shuffle, artist-aware shuffle, next, append, remove, move and save as playlist | [Order and restart checks](TEST_REPORT.md#play-next-during-shuffle). Multiple occurrences of one file stay distinct. |
+| Video listening | Watch and Listen, default listening mode, thumbnail, manual music video classification, background and screen-off playback | [Playback review](TEST_REPORT.md#usability-review--playback). A video needs a playable audio track for Listen. |
+| Video controls | Fullscreen, orientation and controls lock, aspect ratios, brightness, volume and seek gestures, PiP, audio tracks and captions | [Surface and caption checks](TEST_REPORT.md#surface-transitions-and-captions). External SRT, VTT, SSA or ASS captions apply to the session. PiP needs system support. |
+| Session | One Media3 service, notification, system controls, focus handling, noisy-output pause and interruption preference | [Interruption tests](TEST_REPORT.md#power-interruptions-and-output). The emulator exercised a simulated call. Test real headsets and calls on hardware. |
+| Listening tools | A–B loop, bookmarks, sleep by time or end of track, optional sleep fade, embedded text, plain lyrics and synchronized LRC | [Lyrics and sound controls](GALLERY.md#listen-your-way). Available tags depend on the file and extractor. |
+
+## Sound and personalization
+
+| Area | Available in the app | Evidence and limits |
+| --- | --- | --- |
+| Sound | Nine bands, bass, treble, preamp, loudness, balance, stereo width, normalization, ReplayGain, saved presets, headphone profile and level display | [Audio path](ARCHITECTURE.md#audio). The PCM processor handles compatible mono and stereo streams. Metering uses decoded samples. |
+| Transitions | Gapless playback where supported, fades, one to four seconds of optional song overlap, speed and pitch | [Transition tests](TEST_REPORT.md#overlap-and-audio-capability). Overlap needs compatible streams, normal speed and pitch and sufficient duration. See the [other conditions](ARCHITECTURE.md#song-transitions). |
+| Output | Android output routing, route-aware headphone settings, system spatial audio where available and legacy virtualization | [Output behavior](ARCHITECTURE.md#spatial-output). The device, its codecs and the route determine spatial and high-resolution output. |
+| Formats | Audio and video through Media3 and Android decoders, track inspection in File details | [Sixteen test samples](TEST_REPORT.md#format-checks). Codec support varies even among files with the same extension. |
+| Statistics | Daily and weekly listening time, streaks, play counts, history and favorite tracks | [Statistics and artwork](GALLERY.md#quick-controls). History and position saving have independent switches. |
+| Appearance | Dark, AMOLED, light and adaptive themes, accent choice, cover colors, haptics and motion settings | [Design system](DESIGN_SYSTEM.md). The interface is in English. Local titles can use Devanagari and other scripts supported by the device. |
+| Controls | Full player, mini player, swipe gestures, widget, launcher shortcuts, screen reader actions and adjustable text | [Widget](TEST_REPORT.md#android-launcher) and [large text](GALLERY.md#small-screens-and-larger-text). Adaptive layouts respond to window size. Check actual foldable hinges, switches and TalkBack on hardware. |
+| Data | User-selected local backup, transactional restore and history clearing | [Backup contents](ARCHITECTURE.md#portable-library-backup). JSON exports can contain private details. Keep them in a trusted location. Audio, video and cover files stay separate. |
+
+## Before distribution
+
+- [Build verification](TEST_REPORT.md), [performance measurements](PERFORMANCE.md), [dependency inventory](DEPENDENCIES.md) and the [release checklist](RELEASE.md) cover different parts of the handoff.
+- The player has no Internet or microphone permission. There are no accounts, ads, trackers, cloud recommendations or music downloads. Android’s file picker may list other providers. Select local storage when exporting.
+- **Android Auto is outside this build.** The playback service is private. There is no browse service for a car host.
+- Name clearance, production signing and [physical device checks](KNOWN_ISSUES.md) are still open.

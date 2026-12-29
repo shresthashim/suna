@@ -2,6 +2,28 @@
 
 ## 0.1.0 · In development
 
-- Introduced the suna. identity and original Android artwork.
-- Added local media indexing, persistent library records and mixed queues.
-- Added a Media3 background session, audio-only video, PCM controls and embedded tag reading.
+### Listening
+
+- Switch a local video between Watch and Listen. Keep the same Media3 session while the screen is off, or use fullscreen, subtitles and picture-in-picture.
+- Create a queue from songs and videos. Move a track by dragging or using the handle menu. Save the displayed order, including shuffle, when the player closes.
+- Repeat a passage, set a sleep timer, bookmark a point and seek by tapping a synchronized lyric.
+- Adjust nine EQ bands, save presets and choose a headphone profile. Compatible songs support optional crossfade.
+
+### Library
+
+- Discover recordings with Android’s media index or a chosen folder. Filter short or hidden files and manage overlapping locations.
+- Search metadata and filenames, edit local labels and classify music videos.
+- Build mixed playlists across search filters. Import or export M3U playlists and restore personal data from a local backup.
+- Customize Home, see listening time by day and control history and resume preferences independently.
+
+### Android and design
+
+- Added the **suna.** wordmark, contour icon, original sleeve art, Nepali identity and custom vector controls.
+- Added light, dark, AMOLED and adaptive themes, cover-based colors, reduced motion and layouts for wider screens and larger text.
+- Added launcher shortcuts, a resizable widget and system media controls.
+
+### Upgrading a development install
+
+[Room schema 2](app/schemas/com.suna.player.data.SunaDatabase/2.json) stores shuffle order alongside the original queue. Version 1 installs keep their saved track and position. The first launch creates an order for an existing shuffled queue.
+
+See [feature coverage](docs/FEATURES.md), [verification](docs/TEST_REPORT.md) and [open release checks](docs/RELEASE.md).
