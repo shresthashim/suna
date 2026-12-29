@@ -15,6 +15,6 @@
 | P0 | Visual, engineering and usability reviews | Completed the three passes on Android 15, including adaptive and large-text review |
 | P1 | Battery Saver, focus interruptions and audio routing | Tested on Android 15, physical routes still open |
 | P1 | Format and device compatibility | [All 34 cases passed on API 26–33](COMPATIBILITY.md), newer versions in progress |
-| P1 | Explain missing access in empty library categories | Reproduced with video permission off on Android 13 |
+| P1 | Explain missing access in empty library categories | [Verified disabled audio and video access on Android 13](TEST_REPORT.md#guidance-for-limited-libraries), selected videos check in progress |
 | P0 | Build verification, screenshots and handoff | In progress |
 | Release | Trademark, signing and physical device matrix | Open |

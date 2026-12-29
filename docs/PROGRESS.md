@@ -159,3 +159,9 @@
 
 - Ran all 34 tests on each API from 26 to 33. Verified 272 completed cases without failures or skips. See the [playback measurements](COMPATIBILITY.md). Added a report tool that checks matching test names, complete sample output and isolated timing data. Six Python tests passed.
 - Checked Android 10 card events, Android 12L spatial audio availability and Android 13 media controls with audio access alone. The Videos tab needs clearer guidance when access is off.
+
+## 2026-12-29 · Limited library access
+
+- Added specific messages for missing audio, video and selected-video access. The playlist picker distinguishes a full playlist from inaccessible recordings. A music video can be classified from the video menu.
+- Verified [Android 13 permission recovery](TEST_REPORT.md#guidance-for-limited-libraries) with both permissions changed separately. In landscape at 200% text size, the [playlist and lyrics actions](GALLERY.md#small-screens-and-larger-text) now fit without scrolling.
+- Passed 56 JVM and 34 Android 13 tests with zero skips. Debug lint reported zero errors and three warnings. Replaced the Android 13 measurements with the clean run on the updated APK.
