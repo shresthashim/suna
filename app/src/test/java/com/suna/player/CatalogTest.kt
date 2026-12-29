@@ -89,6 +89,20 @@ class CatalogTest {
         assertEquals(4, customized.items.size)
     }
 
+    @Test fun folderAccessAndLegacyMediaStoreIdentifyTheSameCardRecording() {
+        val song = sample.copy(source = "store:external:false", folder = "/storage/FA42-380C/Tunes")
+        val tree = sample.copy(uri = "doc", source = "content://com.android.externalstorage.documents/tree/FA42-380C%3ATunes")
+        val other = song.copy(uri = "other", folder = "/storage/FA42-380D/Tunes")
+        val files = listOf(song, tree, other)
+        val merged = buildLibrary(files, emptyList(), filter)
+        assertEquals(listOf(song.uri, other.uri), merged.items.map(Item::uri))
+        assertEquals(tree, merged.byId["doc"]?.media)
+        val hidden = buildLibrary(files, listOf(Mark("doc", hidden = true)), filter)
+        assertEquals(listOf(other.uri), hidden.items.map(Item::uri))
+        val unmerged = buildLibrary(files, emptyList(), filter.copy(merge = false))
+        assertEquals(3, unmerged.items.size)
+    }
+
     @Test fun hidingOneAccessPathHidesTheSameRecordingButLeavesOtherDrivesAndCopiesAlone() {
         val selected = sample.copy(uri = "folder", source = tree)
         val usb = sample.copy(uri = "usb", source = "store:b:false")

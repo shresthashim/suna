@@ -27,14 +27,14 @@ internal data class Grants(
 // versions give it a separate collection and expose only the relative folder.
 internal fun Media.legacyDrive(): String? {
     if (!source.startsWith("store:external:") || !folder.startsWith("/storage/")) return null
-    return folder.removePrefix("/storage/").substringBefore('/').lowercase().takeIf(driveId::matches)
+    return folder.removePrefix("/storage/").substringBefore('/').lowercase()
 }
 
 internal fun Media.onDrive(id: String): Boolean =
-    if (source.startsWith("store:external:")) legacyDrive() == id else volume(source) == id
+    if (source.startsWith("store:external:")) legacyDrive() == id.lowercase() else volume(source) == id
 
 internal fun Media.onCard(): Boolean = when {
-    source.startsWith("store:external:") -> legacyDrive() != null
+    source.startsWith("store:external:") -> legacyDrive()?.matches(driveId) == true
     !source.startsWith("store:") || source.startsWith("store:external_primary:") -> false
     else -> volume(source)?.matches(driveId) == true
 }

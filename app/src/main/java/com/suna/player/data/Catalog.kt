@@ -46,7 +46,11 @@ private fun overlaps(candidates: Set<Item>, personal: Map<String, Mark>, hiddenA
     if (candidates.none { it.media.source.startsWith(EXTERNAL_TREE) }) return emptySet()
     val places = candidates.groupBy { item ->
         val file = item.media
-        volume(file.source)?.let { Location(it, file.folder, file.file, file.size) }
+        val legacy = file.legacyDrive()
+        if (legacy != null) {
+            val folder = file.folder.removePrefix("/storage/").substringAfter('/', "")
+            Location(legacy, folder, file.file, file.size)
+        } else volume(file.source)?.let { Location(it, file.folder, file.file, file.size) }
     }
     val skip = mutableSetOf<String>()
     for ((path, group) in places) {
