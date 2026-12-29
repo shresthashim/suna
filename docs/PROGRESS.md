@@ -149,3 +149,8 @@
 - Android 8.1 changed the MediaStore ID each time a portable volume returned. Reproduced lost links to a favorite and a playlist. The previous APK failed both new Room checks. The updated APK passed all six library tests.
 - Added conservative same-drive matching, retained playlist order and handled late rows after the screen turns back on. Verified [foreground and screen-off recovery](TEST_REPORT.md#reconnecting-a-card-on-android-81) in the running app.
 - All 52 JVM tests and all 34 Android 8.1 tests passed with zero skips. The emulator retained nine songs and two videos. Debug lint reported zero errors and three warnings.
+
+## 2026-12-29 · Further identity screening
+
+- Rechecked the competing music listing, app name and tagline. The US listing describes sound and music-selection software. A secondary source reports a renewal in 2025. The UK application found in the search is listed as withdrawn. See the [screening record and remaining checks](RELEASE.md#name-and-tagline).
+- The official US and UK case records still need direct confirmation. Distribution remains on hold.
