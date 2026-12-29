@@ -12,6 +12,8 @@ python3 tools/import_profiles.py
   -Pandroid.testInstrumentationRunnerArguments.class=com.suna.measure.MeasureSuna
 ```
 
+The startup journey allows up to 30 iterations, and the longer playback journey allows up to 40. These are limits for future profile collection. They do not change the five timed iterations in each benchmark or the historical results below.
+
 The unminified capture variant keeps class names intact. The first journey records startup and access to Home. The second selects a local recording, pauses it, opens the queue, uses system Back, scrolls and searches. The importer merges ART flags by descriptor, limits additions to Suna classes and writes startup and baseline rules into `app/src/main/baselineProfiles`. Libraries can contribute their own rules separately. R8 rewrites the profiles for the minified target. Regenerate them after changing the main journeys.
 
 The fixture inserts 48 silent twelve-second WAVs, grants read access to audio for the benchmark install and removes the URIs it created at teardown. Use a clean test library to keep results comparable. A host interruption can prevent teardown. Check the owner package and identifier before removing any residual test items.

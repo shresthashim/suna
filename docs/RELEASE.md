@@ -38,7 +38,7 @@ Publish only the verified preview APK and its checksum as GitHub pre-release ass
 - [ ] Confirm name, tagline, artwork and package availability for each target market.
 - [ ] Review [Google Play permissions](https://support.google.com/googleplay/android-developer/answer/14115180) and [target API](https://developer.android.com/google/play/requirements/target-sdk) at submission. Justify ongoing video access as a core library function and declare the playback foreground service.
 - [ ] Check data safety answers against the merged release manifest and all dependencies.
-- [ ] Test signed builds on real hardware, including audio focus changes, Bluetooth and removable storage.
+- [ ] Test signed builds on real hardware, including audio focus changes, Bluetooth, removable storage and an ARM phone with 16 KB kernel pages.
 - [ ] Use a maintainer-controlled signing key and verify install, update and restoration. Keep secrets outside the repository.
 
 ## On-device preview checks
@@ -69,6 +69,21 @@ python3 tools/license_inventory.py
 Run connected tests on a dedicated Android device with no prior Suna install. The connected task installs and uninstalls the application. On Android 8 an existing install produced an empty report. The Gradle check rejects missing or empty reports. Verify the number of completed tests, errors and skips for each device. The independent [benchmark module](PERFORMANCE.md) uses a separate application ID. Never distribute a profile, benchmark or test APK.
 
 The verifier compares the package, version, SDK range, media permissions, picture-in-picture settings and private playback components across all four outputs. It checks that the debug and preview APKs share one development signer, that the preview declares a launcher and needs no test-only install flag or split APK and that production artifacts remain unsigned. It matches the Apache, font and Protobuf license text against the source even when Android renames resources. It also checks for embedded media fixtures, duplicate ZIP entries, missing ABIs and native library alignment, then checks the release profiles, startup DEX layout and bundletool validation. The [Android 16 KB page guide](https://developer.android.com/guide/practices/page-sizes) also calls for runtime testing on a compatible system.
+
+### Running one build at a time on Ubuntu
+
+A temporary systemd scope kept the preview build and its child processes under one memory limit. This example uses a user session with delegated cgroup v2 memory and CPU controls and a populated Gradle cache.
+
+```sh
+systemd-run --user --scope --property=MemoryMax=3G --property=MemorySwapMax=0 \
+  --property=CPUQuota=140% --property=CPUWeight=20 -- \
+  env JAVA_TOOL_OPTIONS="-XX:ActiveProcessorCount=2" \
+  ./gradlew --offline --no-daemon --max-workers=1 \
+  -Dorg.gradle.jvmargs="-Xmx1800m -Dfile.encoding=UTF-8 -XX:+UseSerialGC -XX:ActiveProcessorCount=2" \
+  :app:assemblePreview
+```
+
+Check available memory and disk space first. Keep system images on disk. Close the emulator before building and wait for the build to finish before starting a device test. For a separate run with prebuilt APKs, see the [AndroidJUnitRunner instructions](COMPATIBILITY.md#run-the-apks-directly).
 
 ## Signing and staged testing
 
