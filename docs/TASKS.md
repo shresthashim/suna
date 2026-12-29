@@ -14,6 +14,7 @@
 | P1 | Recommendations, local backup, shortcuts and widgets | Implemented, backup rollback and launcher tests passed |
 | P0 | Visual, engineering and usability reviews | Completed the three passes on Android 15, including adaptive and large-text review |
 | P1 | Battery Saver, focus interruptions and audio routing | Tested on Android 15, physical routes still open |
-| P1 | Format and device compatibility | 16 samples exercised on Android 8.0, 8.1, 9, 10 and 15, further version checks in progress |
+| P1 | Format and device compatibility | [All 34 cases passed on API 26–33](COMPATIBILITY.md), newer versions in progress |
+| P1 | Explain missing access in empty library categories | Reproduced with video permission off on Android 13 |
 | P0 | Build verification, screenshots and handoff | In progress |
 | Release | Trademark, signing and physical device matrix | Open |

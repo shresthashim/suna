@@ -11,6 +11,7 @@ These runs use Android emulators, a synthetic media library and Suna’s debug A
 | [11](measurements/connected/api30.json) | 30 | 4 KB | 34 | 13/16 | 608 ms | 586 ms |
 | [12](measurements/connected/api31.json) | 31 | 4 KB | 34 | 13/16 | 504 ms | 632 ms |
 | [12L](measurements/connected/api32.json) | 32 | 4 KB | 34 | 13/16 | 611 ms | 460 ms |
+| [13](measurements/connected/api33.json) | 33 | 4 KB | 34 | 13/16 | 600 ms | 325 ms |
 
 ## What the measurements mean
 

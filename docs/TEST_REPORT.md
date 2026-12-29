@@ -208,3 +208,7 @@ Repeated eject and remount with Android reporting **Asleep**. Suna kept the same
 All 34 tests passed on each of the API 30, 31 and 32 AOSP x86_64 images at 900 × 1950 and 360 dpi. The [measurements](COMPATIBILITY.md) include the return to Watch, two audio overlaps and the 2,000-item queue. On Android 12 an initial ADB transfer ended early. Verified the nine song and two video rows after retrying the transfer, before running the suite.
 
 On Android 12L, Android's audio service reported `mHasSpatializerEffect:false`. During playback of **Cloud Atlas**, the Equalizer displayed **This device has no system spatial audio**. The session stayed in the playing state. This checks the unavailable route only.
+
+## Android 13 audio access
+
+The API 33 x86_64 image passed all 34 tests. On a fresh install I allowed Music and audio and denied Photos and videos in the two Android dialogs. Room contained exactly nine accessible audio rows and no videos. The Videos tab had a generic empty message even though video permission was off. The system media panel showed **After Rain** and its cover. Tapping Pause changed the session to paused at 22,942 ms. Tapping Play returned it to playing at 23,000 ms. The queue held nine entries.
