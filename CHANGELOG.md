@@ -1,5 +1,19 @@
 # Changes
 
+## 0.2.0-preview.1 · 29 December 2026
+
+### Home screen widgets
+
+- Choose **Minimal**, **Artwork**, **Vinyl**, **Lyrics**, **Quick mix** or **AMOLED** in Android’s widget picker. Preview each design under **Settings → Home screen widgets**. On supported launchers, add it directly from the gallery.
+- Keep several styles on the home screen. They share one queue, including video soundtracks playing in the background.
+- Tap the heart on Artwork to change a favorite. Tap the record on Vinyl to play or pause. AMOLED uses white controls on black.
+- Follow local timed lyrics, then tap the widget to open the full text. Plain lyrics show an excerpt. Battery Saver pauses line changes.
+- Start Daily mix, Favorites or a saved playlist with Quick mix. The source setting applies to all Quick mix widgets. Playing a mix replaces the current queue.
+
+### Updating
+
+This development-signed preview keeps the app ID and raises the version code from 2 to 3. Minimal retains the earlier widget’s Android component. Back up your library before updating and keep your original media separately.
+
 ## 0.1.0-preview.1 · 29 December 2026
 
 First GitHub preview for Android 8.0 and newer. The single APK supports ARM and x86 devices in 32-bit and 64-bit configurations. It uses a development certificate and has debugging disabled.

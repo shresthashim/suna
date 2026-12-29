@@ -15,6 +15,7 @@ body:
         - Library, playlists or search
         - Sound, headphones or Bluetooth
         - Video, Listen mode or screen lock
+        - Home screen widgets or launcher shortcuts
         - Display or accessibility
         - Other
     validations:
@@ -35,7 +36,7 @@ body:
     attributes:
       label: Suna version
       description: Look in Settings → About Suna. If installation failed, use the version on the GitHub release page.
-      placeholder: 0.1.0-preview.1
+      placeholder: 0.2.0-preview.1
   - type: input
     id: android
     attributes:

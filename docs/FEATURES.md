@@ -1,4 +1,4 @@
-# Suna 0.1.0 Preview 1 · Feature report
+# Suna 0.2.0 Preview 1 · Feature report
 
 Suna plays local songs and video soundtracks in one queue. It runs on Android 8.0 and later. The [gallery](GALLERY.md) shows the app on a phone and a tablet. The [verification record](TEST_REPORT.md) gives device details, failures and repeat runs.
 
@@ -8,6 +8,23 @@ Suna plays local songs and video soundtracks in one queue. It runs on Android 8.
 2. Open **Library → Videos** and play **Sajha (Live Session)**. Tap **Listen**, lock the phone and use Android’s media controls. Unlock and tap **Watch** to return to the same position.
 3. Create a playlist, choose a mix of songs and videos, and edit their order. Start a shuffle. In Queue, tap the handle on a later recording and choose **Play next**.
 4. Pause and reopen Suna. Check the queue and the last position. You can turn off saved positions and history independently.
+
+## Home screen widgets
+
+Open **Settings → Home screen widgets**, pick a style and tap **Add**. If your launcher handles placement itself, touch and hold an empty spot on the home screen and choose **Widgets → Suna**. The grid sizes below are starting points. Android launchers can size and group widgets differently.
+
+| Style | Suggested size | Try it |
+| --- | :---: | --- |
+| **Minimal** | 4 × 1 | See the song and artist. Pause, skip or go back. A narrower strip keeps the main control visible. |
+| **Artwork** | 4 × 2 | See a large cover with matching colors. Tap the heart to add or remove a favorite. |
+| **Vinyl** | 2 × 2 | Tap the record or its play button to pause and resume. The cover becomes the center label. |
+| **Lyrics** | 4 × 2 | Follow local timed lyrics. Tap to open the full text or import a file. Untimed text shows the first line. |
+| **Quick mix** | 2 × 2 | Start Daily mix, Favorites or a saved playlist. Choose **Quick mix → Mix source** in the gallery. |
+| **AMOLED** | 4 × 1 | Use white transport controls on a pure black strip without cover art. |
+
+Pin several styles at once. They all control one player, including when you listen to a video with the screen off. Placing or resizing a widget never starts music. Quick mix uses one source setting for all its pins. Tapping an available mix replaces the queue. If the collection is empty, tap to choose another source.
+
+To try Lyrics, play a song and load a matching LRC file in **Lyrics**. Timed lines advance with playback when the screen is awake and unlocked. Battery Saver pauses line changes. The launcher displays widget text and artwork, so choose what you want visible there.
 
 ## Library and listening
 
@@ -34,7 +51,7 @@ Suna plays local songs and video soundtracks in one queue. It runs on Android 8.
 | Formats | Audio and video through Media3 and Android decoders, track inspection in File details | [Sixteen samples across Android versions](COMPATIBILITY.md). Codec support varies even among files with the same extension. |
 | Statistics | Daily and weekly listening time, streaks, play counts, history and favorite tracks | [Statistics and artwork](GALLERY.md#quick-controls). History and position saving have independent switches. |
 | Appearance | Dark, AMOLED, light and adaptive themes, accent choice, cover colors, haptics and motion settings | [Design system](DESIGN_SYSTEM.md). The interface is in English. Local titles can use Devanagari and other scripts supported by the device. |
-| Controls | Full player, mini player, swipe gestures, widget, launcher shortcuts, screen reader actions and adjustable text | [Widget](TEST_REPORT.md#android-launcher) and [large text](GALLERY.md#small-screens-and-larger-text). Adaptive layouts respond to window size. Check actual foldable hinges, switches and TalkBack on hardware. |
+| Controls | Full player, mini player, swipe gestures, six home screen widgets, launcher shortcuts, screen reader actions and adjustable text | [Widgets](#home-screen-widgets) and [large text](GALLERY.md#small-screens-and-larger-text). Adaptive layouts respond to window size. Check actual foldable hinges, switches and TalkBack on hardware. |
 | Data | User-selected local backup, transactional restore and history clearing | [Backup contents](ARCHITECTURE.md#portable-library-backup). JSON exports can contain private details. Keep them in a trusted location. Audio, video and cover files stay separate. |
 
 ## Before production
