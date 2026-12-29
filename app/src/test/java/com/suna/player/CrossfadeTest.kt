@@ -58,6 +58,25 @@ class CrossfadeTest {
         }
     }
 
+    @Test fun lateMp3BufferIsKeptOnlyForTheSelectedBoundary() {
+        val fade = tail()
+        assertFalse(fade.isSelectedBoundary(3_000_000))
+        assertTrue(fade.isSelectedBoundary(5_000_000))
+        val last = pcm(1, 128)
+        assertNull(fade.beforeInput(last.remaining()))
+        fade.process(last, last.remaining())
+        assertFalse(last.hasRemaining())
+        assertNull(fade.finish("b", 8000, 2))
+        assertFalse(fade.isSelectedBoundary(5_000_000))
+        fade.start("b", 0, 5_000_000, 8000, 2)
+        val opening = pcm(8100, -12000)
+        fade.process(opening, opening.remaining())
+        assertEquals(8001L, fade.mixedFrames)
+        assertEquals(24000, opening.getShort(0).toInt())
+        assertEquals(-12000, opening.getShort(8000 * 4).toInt())
+        assertFalse(tail().apply { request = null }.isSelectedBoundary(5_000_000))
+    }
+
     @Test fun seekingCannotReplayAnOldTail() {
         val fade = tail()
         fade.finish("b", 8000, 2)

@@ -129,3 +129,27 @@ The JVM suite exercises 6,480 insertions across queues of one to 80 items. It ch
 On Android 15, moved After Rain from fifth to next in a nine-song shuffled queue. Paused Sajha at 13,794 ms, force-stopped Suna and reopened it. The saved position and nine ranks matched. The Android media session Next command started After Rain and the queue highlighted the second row.
 
 The Android test runner initially loaded an older serialization library than Room's schema reader required. Aligning the debug build with that reader let the [version 1 migration test](../app/src/androidTest/java/com/suna/player/MigrationTest.kt) open a real database, validate the migrated schema and check repeated queue rows, position and listening mode. The production dependency set stayed unchanged. The full rerun passed 44 JVM and 26 Android 15 tests with zero skips.
+
+## Android 8 playback and legacy storage
+
+On 29 December 2026, an AOSP Android 8.0 x86_64 emulator at 900 × 1950 and 360 dpi found nine songs and two videos after the single storage prompt. The first MP3 from Library, Amber Light, triggered a native crash in `libstagefright`. The Google OMX decoder switched from PCM float to PCM16. With integer output on Android 8, the same song played from the same row. Played Sajha (Live Session), switched from Watch to Listen and turned off the screen. While Android reported Asleep, media commands paused at 10,448 ms, resumed and paused at 14,140 ms. Suna restored the video at 14,140 ms after a force-stop.
+
+The tests publish unique files through the media scanner on Android 8 and 9. They check each returned URI against the created path before cleanup. On newer systems they use pending MediaStore entries. No production write permission is involved. The first Android 8 codec test expected FLAC playback on a system with a FLAC encoder alone. The revised test checks decoder availability on API 26, requires FLAC playback from [API 27](https://developer.android.com/media/media3/exoplayer/supported-formats) and tests error reporting and recovery after each unavailable format.
+
+Eleven of the sixteen samples played on Android 8.0. MP3, WAV, AAC in M4A, ADTS, Vorbis and Opus produced audio. MP4, MKV, MOV, WebM and AVI produced audio and video. Both FLAC samples, ALAC, WMA and the MPEG program stream reported errors. Each advanced to a playable MP3 when queued with one.
+
+WAV crossfade worked on the first try. MP3 initially mixed zero frames. The older decoder supplied a final buffer after the stream offset changed. An intermediate fix mixed the audio but moved the title to the third song before the old output finished. With the clock correction, a diagnostic run wrote 396,898 stereo frames at 44.1 kHz for the first two songs. Android started the 48 kHz output 9,130 ms after the first play call. Suna reported the new item after 9,132 ms from its initial playing state. These separate timing observations measure the software path. Acoustic timing still needs hardware.
+
+An early Gradle run reported success despite an APK install failure and an XML count of zero. Reproduced that failure and verified that the new guard rejected it. Used a clean installation for the repeat.
+
+The rerun passed all 45 JVM tests and all 26 Android 8.0 cases with zero errors, failures or skips. The Watch transition recorded 158 ms to the first frame, 642 ms of media progress in 645 ms elapsed, zero audio underruns and zero rebuffers. The final overlap checks mixed 44,100 WAV frames and 44,102 MP3 frames. The third track started at 9,102 ms and 9,125 ms respectively. A MediaStore query found zero rows in the test package’s media directory after teardown.
+
+## Android 9 follow-up
+
+The Android 9 AOSP x86_64 system also crashed on the MP3 decoder's switch from floating-point output to integer samples. Extended integer output through Android 9. With this change, all 26 tests passed without skips. The 16-bit and 24-bit FLAC files played on this device. The WAV and MP3 transitions mixed 44,100 and 44,102 frames. The Watch transition test measured 226 ms to the first frame, no audio underruns and no rebuffers. There were no test rows left in MediaStore.
+
+## Effects on standard audio
+
+A stronger codec assertion caught a 16-bit FLAC file playing without the PCM effects on Android 15. Media3 can request float samples from a decoder when the output supports them. The player now asks for integer PCM when decoding a standard-precision source. High-resolution source formats retain their existing path.
+
+On the AOSP Android 10 x86_64 emulator, MP3, WAV, 16-bit FLAC, AAC, Vorbis, Opus and the MP4 soundtrack all reached the PCM16 stage. The 24-bit 96 kHz FLAC advanced with PCM16 processing bypassed. The output route sets the final precision. All 26 Android 10 tests passed, including the MP3 transition at 9,125 ms and the Watch switch with zero underruns and zero rebuffers.

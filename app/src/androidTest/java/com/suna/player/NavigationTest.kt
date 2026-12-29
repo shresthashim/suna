@@ -1,17 +1,13 @@
 package com.suna.player
 
-import android.Manifest
-import android.content.ContentValues
 import android.graphics.Bitmap
 import android.graphics.Color
-import android.os.Build
 import android.os.SystemClock
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
-import android.provider.MediaStore
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.lifecycle.Lifecycle
@@ -21,7 +17,6 @@ import com.suna.player.data.*
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.first
 import org.junit.Assert.*
-import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -66,24 +61,16 @@ class NavigationTest {
     }
 
     @Test fun onboardingSearchPlaybackAndPlaylist() {
-        assumeTrue(Build.VERSION.SDK_INT >= 29)
         val app = screen.activity.application as Suna
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val resolver = app.contentResolver
-        val uri = checkNotNull(resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, ContentValues().apply {
-            put(MediaStore.Video.Media.DISPLAY_NAME, "Suna-Navigation-" + System.nanoTime() + ".mp4")
-            put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
-            put(MediaStore.Video.Media.IS_PENDING, 1)
-        }))
+        val media = TestMedia()
         try {
-            resolver.openOutputStream(uri)!!.use { dest -> instrumentation.context.assets.open("fixture.mp4").use { it.copyTo(dest) } }
-            resolver.update(uri, ContentValues().apply { put(MediaStore.Video.Media.IS_PENDING, 0) }, null, null)
+            val nameOnDisk = "Suna-Navigation-" + System.nanoTime() + ".mp4"
+            val uri = media.asset(nameOnDisk, "video/mp4", "fixture.mp4")
             runBlocking { app.settings.set(Pref.welcomed, false) }
             waitFor(hasText("Skip for now"))
             screen.onNodeWithText("Choose a folder").assertHasClickAction().assertIsDisplayed()
             screen.onNodeWithText("Skip for now").performClick()
-            instrumentation.uiAutomation.grantRuntimePermission(app.packageName,
-                if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_VIDEO else Manifest.permission.READ_EXTERNAL_STORAGE)
+            grantMediaAccess(video = true)
             app.catalog.scan(true)
             waitFor(hasContentDescription("Settings"))
             screen.onNodeWithText("Search").performClick()
@@ -157,7 +144,7 @@ class NavigationTest {
             waitFor(hasText("Mountain mix"))
         } finally {
             screen.runOnUiThread { app.engine.value?.player?.pause() }
-            resolver.delete(uri, null, null)
+            media.close()
         }
     }
 

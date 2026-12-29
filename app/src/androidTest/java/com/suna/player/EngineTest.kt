@@ -1,10 +1,8 @@
 package com.suna.player
 
-import android.content.ContentValues
 import android.media.AudioManager
 import android.media.Spatializer
 import android.os.Build
-import android.provider.MediaStore
 import androidx.activity.ComponentActivity
 import androidx.annotation.OptIn
 import androidx.lifecycle.Lifecycle
@@ -13,7 +11,6 @@ import androidx.media3.common.util.UnstableApi
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import com.suna.player.data.*
 import com.suna.player.playback.*
 import com.suna.player.launcher.WidgetCommand
@@ -22,7 +19,6 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import org.junit.Assert.*
-import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -37,19 +33,9 @@ class EngineTest {
     }
 
     @Test fun switchesTracksAndKeepsAudioInBackground() {
-        assumeTrue(Build.VERSION.SDK_INT >= 29)
-        val resolver = app.contentResolver
-        val clips = MediaStore.Video.Media.EXTERNAL_CONTENT_URI
-        val name = "Suna-Playback-" + System.nanoTime() + ".mp4"
-        val uri = checkNotNull(resolver.insert(clips, ContentValues().apply {
-            put(MediaStore.Video.Media.DISPLAY_NAME, name)
-            put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
-            put(MediaStore.Video.Media.IS_PENDING, 1)
-        }))
-        try {
-            val assets = InstrumentationRegistry.getInstrumentation().context.assets
-            resolver.openOutputStream(uri)!!.use { dest -> assets.open("fixture.mp4").use { it.copyTo(dest) } }
-            resolver.update(uri, ContentValues().apply { put(MediaStore.Video.Media.IS_PENDING, 0) }, null, null)
+        TestMedia().use { media ->
+            val name = "Suna-Playback-" + System.nanoTime() + ".mp4"
+            val uri = media.asset(name, "video/mp4", "fixture.mp4")
             val item = Item(Media(uri.toString(), "test", name, "Movies", true))
             ActivityScenario.launch(ComponentActivity::class.java).use { activity ->
                 runBlocking {
@@ -82,7 +68,7 @@ class EngineTest {
                             assertFalse(engine.pipeline.meter)
                             engine.meterVisible(owner, true)
                         }
-                        until { engine.pipeline.meter }
+                        until { engine.pipeline.meter && engine.pipeline.level > 0f }
                         withContext(Dispatchers.Main) {
                             assertFalse(player.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO))
                             assertTrue(player.currentTracks.isTypeSelected(C.TRACK_TYPE_AUDIO))
@@ -129,8 +115,6 @@ class EngineTest {
                     }
                 }
             }
-        } finally {
-            resolver.delete(uri, null, null)
         }
     }
 }

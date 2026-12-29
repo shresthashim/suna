@@ -1,18 +1,14 @@
 package com.suna.player
 
-import android.content.ContentValues
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.net.Uri
-import android.provider.MediaStore
 import androidx.activity.ComponentActivity
 import androidx.media3.common.Player
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.filters.SdkSuppress
-import androidx.test.platform.app.InstrumentationRegistry
 import com.suna.player.data.Item
 import com.suna.player.data.Media
 import com.suna.player.data.Pref
@@ -26,26 +22,13 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
-@SdkSuppress(minSdkVersion = 29)
 class RecoveryTest {
     private val app = ApplicationProvider.getApplicationContext<Suna>()
-    private val inserted = mutableListOf<Uri>()
+    private val media = TestMedia()
 
     private suspend fun fixture(asset: String?): Item = withContext(Dispatchers.IO) {
         val name = "Suna-Recovery-" + System.nanoTime() + ".mp4"
-        val resolver = app.contentResolver
-        val uri = checkNotNull(resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, ContentValues().apply {
-            put(MediaStore.MediaColumns.DISPLAY_NAME, name)
-            put(MediaStore.MediaColumns.MIME_TYPE, "video/mp4")
-            put(MediaStore.MediaColumns.IS_PENDING, 1)
-        }))
-        inserted += uri
-        val assets = InstrumentationRegistry.getInstrumentation().context.assets
-        checkNotNull(resolver.openOutputStream(uri)).use { out ->
-            if (asset == null) out.write(ByteArray(8192) { 42 })
-            else assets.open(asset).use { it.copyTo(out) }
-        }
-        resolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
+        val uri = media.asset(name, "video/mp4", asset ?: "fixture.mp4", damaged = asset == null)
         Item(Media(uri.toString(), "lab", name, "Movies", true, duration = 12000))
     }
 
@@ -73,7 +56,7 @@ class RecoveryTest {
                 }
             }
         } finally {
-            inserted.forEach { app.contentResolver.delete(it, null, null) }
+            media.close()
         }
     }
 
@@ -97,8 +80,7 @@ class RecoveryTest {
         val removed = fixture("fixture.mp4")
         val silent = fixture("silent.mp4")
         withContext(Dispatchers.IO) {
-            val uri = inserted.removeAt(0)
-            assertEquals(1, app.contentResolver.delete(uri, null, null))
+            media.remove(Uri.parse(removed.uri))
         }
         play(listOf(removed), 0, listen = true, start = 0)
         transport.first { it.current == removed && it.error != null }

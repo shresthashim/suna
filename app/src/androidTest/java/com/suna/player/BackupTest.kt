@@ -1,11 +1,9 @@
 package com.suna.player
 
-import android.Manifest
 import android.os.Build
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import com.suna.player.data.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
@@ -27,8 +25,7 @@ class BackupTest {
     private val day = "2026-01-15"
 
     @Before fun open() {
-        InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(app.packageName,
-            if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE)
+        grantMediaAccess()
         val db = Room.inMemoryDatabaseBuilder(app, SunaDatabase::class.java).build()
         catalog = Catalog(app, db, app.settings, scope)
     }
