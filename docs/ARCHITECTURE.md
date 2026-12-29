@@ -16,6 +16,8 @@ The engine disables video and subtitle tracks whenever a surface is unavailable 
 
 When the player finds a video without playable audio, Listen or background playback pauses. In Watch, opening fullscreen can briefly leave the video without a surface. The engine gives the new surface 600 ms to appear, then checks the current tracks and screen again. If there is still no picture or sound, it pauses until the viewer chooses Play. Attaching a surface, changing tracks or pressing Pause cancels the pending check.
 
+[VideoDecoders](../app/src/main/java/com/suna/player/playback/VideoDecoders.kt) keeps Android's decoder order by default. If an active video decoder fails after initialization, the player can prepare the current item once with that decoder excluded. This needs a valid surface, an identified decoder and a different candidate for the same format. Audio, secure and tunneled queries keep the platform list. The player leaves play intent and queue untouched. The exclusion expires at the next item. A second failure goes through normal error handling.
+
 ## Audio
 
 The custom AudioSink stage accepts mono or stereo PCM16. Inert processing copies samples unchanged. A level meter can observe decoded samples without a system recording permission. Peaking filters have independent channel history, gain and stereo controls ramp, and a soft knee bounds boosted output. Track-level ReplayGain takes precedence over album gain. Without tags the level follower only attenuates. Unsupported PCM layouts bypass processing. Output quality and decoder selection depend on the device and route.

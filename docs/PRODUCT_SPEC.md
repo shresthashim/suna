@@ -4,7 +4,7 @@ Suna (सुन) is a music and video library for people who own their files. Th
 
 ## Primary journey
 
-1. Choose Android media access or a specific folder. When Android has already granted full access, open Library directly or go to Home. Skipping leaves all settings available.
+1. Choose Android media access or a specific folder. With existing access to audio, video or selected videos, open Library directly or go to Home. Skipping leaves all settings available.
 2. Find audio, music videos and videos in one library. Filter by collection or folder, and search by metadata or filename.
 3. Play a track or create a mixed playlist. The mini player remains available across destinations.
 4. Switch between watching and listening in place. Leave the app or lock the device and control playback through Android.

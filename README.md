@@ -76,7 +76,7 @@ sdkmanager "platform-tools" "platforms;android-37.1" "build-tools;36.0.0"
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Launch **Suna** and choose **Allow media access** or **Choose a folder**. Open a video from Library and switch between **Watch** and **Listen**. To make audio the default, enable **Settings → Playback → Listen to videos by default**.
+Launch **Suna** and choose **Allow media access** or **Choose a folder**. If Android already shares songs or videos with Suna, tap **Open library**. Open a video from Library and switch between **Watch** and **Listen**. To make audio the default, enable **Settings → Playback → Listen to videos by default**.
 
 <details>
 <summary><strong>Build checks and unsigned release outputs</strong></summary>

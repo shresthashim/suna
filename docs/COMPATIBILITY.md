@@ -14,9 +14,12 @@ These runs use Android emulators, a synthetic media library and Suna’s debug A
 | [13](measurements/connected/api33.json) | 33 | 4 KB | 34 | 13/16 | 618 ms | 289 ms |
 | [14](measurements/connected/api34.json) | 34 | 4 KB | 34 | 13/16 | 614 ms | 1,499 ms |
 | [16](measurements/connected/api36.json) | 36 | 4 KB | 34 | 13/16 | 580 ms | 402 ms |
+| [17](measurements/connected/api37-16kb.json) | 37.0 | 16 KB | 34 | 13/16 | 891 ms | 633 ms |
+| [17](measurements/connected/api37.json) | 37.2 | 4 KB | 34 | 13/16 | 791 ms | 570 ms |
 
 ## What the measurements mean
 
+- **Pages** shows the app's page size. The Android 17 Google APIs x86_64 image [simulates 16 KB userspace](https://source.android.com/docs/core/architecture/16kb-page-size/16kb). Its kernel reported 4 KB. A 16 KB ARM device is still needed for hardware validation.
 - **Tests passed** includes checks for unavailable decoders. A missing decoder must produce a playback error and allow recovery to the next valid recording. No test in these runs was skipped.
 - **Samples played** counts the [16 synthetic files](../tools/make_codec_samples.py) that produced output. [CodecTest](../app/src/androidTest/java/com/suna/player/CodecTest.kt) checks audio position advancement and selected tracks. Video has its own first-frame callback.
 - **Watch** measures the interval from just before tapping Watch in Listen mode to the first rendered frame. The [navigation test](../app/src/androidTest/java/com/suna/player/NavigationTest.kt) also inspects the displayed picture. The clock advanced with zero audio underruns and zero rebuffers during each measured transition.
@@ -28,6 +31,8 @@ These are single observations on shared host hardware. Timing varies with host l
 ## Decode results
 
 The Android 8.0 image had no FLAC decoder. The same 16-bit and 24-bit FLAC files played on the other images tested. On Android 8.1 and 9 both files used the PCM16 processing stage. On the tested images from Android 10 onward the 24-bit file bypassed that stage. [Earlier tests](TEST_REPORT.md#android-8-playback-and-legacy-storage) also caught a crash when the older MP3 decoder switched output formats.
+
+On the Android 17 image with 16 KB userspace, the first H.264 and VP9 decoders failed after initialization. [The recovery run](TEST_REPORT.md#recovering-a-video-decoder-on-android-17) used alternate Android decoders. All tests ran in airplane mode on that image.
 
 ## Returning storage
 
@@ -43,3 +48,21 @@ python3 tools/device_report.py
 ```
 
 Run the [report tool](../tools/device_report.py) immediately, before disconnecting or running another test. It compares Gradle's XML with every case in the last runner log and checks for a complete set of playback samples. Only version, page size, counts and measurements for the known fixtures leave the tool. If the log has rotated, repeat the run. Keep raw logs local.
+
+### Run the APKs directly
+
+When an emulator leaves little memory for Gradle, build both APKs before starting it. The following commands use the same AndroidJUnitRunner tests. Use a disposable emulator with no previous Suna installation. Run each step on the same device.
+
+```sh
+./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
+# Start the emulator, then check its identity and wait for Android to finish booting.
+adb devices
+adb install app/build/outputs/apk/debug/app-debug.apk
+adb install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+report=$(mktemp)
+adb shell am instrument -w -r --no-window-animation \
+  com.suna.player.test/androidx.test.runner.AndroidJUnitRunner > "$report"
+python3 tools/device_report.py --instrumentation "$report"
+```
+
+The terminal status alone can be the same for a passing and failing run. The report tool requires a successful start and finish pair for every expected method, a matching test count and the complete device log. Inspect any failure in the temporary file. Keep the raw output private. After checking the results, remove the two test installations from the disposable emulator before another clean run.

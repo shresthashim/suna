@@ -81,7 +81,7 @@ fun SunaScreen(model: Model) {
 @Composable
 private fun Welcome() {
     val model = ui
-    val granted = model.access.full
+    val granted = model.access.any
     BoxWithConstraints(Modifier.fillMaxSize().background(Ink)) {
         val wide = maxWidth > maxHeight && maxWidth > 580.dp
         val artHeight = when {
@@ -113,7 +113,7 @@ private fun Welcome() {
                 Spacer(Modifier.height(16.dp))
                 Text(stringResource(R.string.tagline), style = type.displaySmall, color = Paper)
                 Spacer(Modifier.height(8.dp))
-                Text("Find local music and videos, or choose a folder.",
+                Text(welcomeHint(model.access),
                     style = type.bodyLarge, color = Color(0xffccc7bf))
                 Spacer(Modifier.height(24.dp))
                 Button(onClick = {

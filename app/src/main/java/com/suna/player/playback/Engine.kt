@@ -74,7 +74,8 @@ class Engine(private val app: Suna) : Player.Listener {
     val spatial = SpatialAudio(app, audio)
     val pipeline = AudioPipeline()
     val tags = MutableStateFlow(Tags())
-    val player = ExoPlayer.Builder(app, pipeline.renderers(app, output))
+    private val decoders = VideoDecoders()
+    val player = ExoPlayer.Builder(app, pipeline.renderers(app, output).setMediaCodecSelector(decoders))
         // Preserve the current sync sample in the encoded buffer when it fits. Re-enabling
         // video can then attach at the audio position without a seek that resets both streams.
         .setLoadControl(DefaultLoadControl.Builder()
@@ -587,6 +588,7 @@ class Engine(private val app: Suna) : Player.Listener {
     }
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+        decoders.nextItem()
         surfaceWait?.cancel()
         val previous = state.current?.uri
         accrue()
@@ -666,6 +668,12 @@ class Engine(private val app: Suna) : Player.Listener {
     }
 
     override fun onPlayerError(error: PlaybackException) {
+        if (player.playerError === error && player.playbackState == Player.STATE_IDLE &&
+            player.currentMediaItem != null && decoders.retry(error)) {
+            // Preparing the same item retains position, queue and playWhenReady.
+            player.prepare()
+            return
+        }
         val message = when (error.errorCode) {
             PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND, PlaybackException.ERROR_CODE_IO_NO_PERMISSION ->
                 "Can't access this file. Check the folder or media permission."

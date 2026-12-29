@@ -5,6 +5,15 @@ import com.suna.player.data.Access
 import com.suna.player.data.Library
 import com.suna.player.design.Empty
 
+internal fun welcomeHint(access: Access): String = when {
+    access.full -> "Browse music and videos on this device."
+    access.partial && access.audio -> "Browse your music and selected videos."
+    access.partial -> "Browse the videos you selected."
+    access.audio -> "Browse your music. You can add videos later."
+    access.video -> "Browse your videos. You can add music later."
+    else -> "Find local music and videos, or choose a folder."
+}
+
 internal enum class MediaHint(val title: String, val detail: String) {
     AudioOff("Audio access is off", "Choose a music folder or change what Android shares with Suna."),
     VideoOff("Video access is off", "Choose a video folder or change what Android shares with Suna."),
