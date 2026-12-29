@@ -110,7 +110,43 @@ abstract class LibraryDao {
     open suspend fun applyScan(changed: List<Media>, removed: List<String>, point: ScanPoint) {
         if (changed.isNotEmpty()) store(changed)
         removed.chunked(500).forEach { missing(it) }
+        if (changed.any { it.onCard() }) reconnect(point.source)
         checkpoint(point)
+    }
+
+    @Query("""
+        SELECT * FROM Media WHERE source = :source AND uri IN (
+            SELECT uri FROM Mark UNION ALL SELECT uri FROM Entry UNION ALL
+            SELECT uri FROM Bookmark UNION ALL SELECT uri FROM Sidecar UNION ALL
+            SELECT uri FROM Resume UNION ALL SELECT uri FROM QueueRow
+        )
+    """)
+    protected abstract suspend fun referenced(source: String): List<Media>
+    @Query("UPDATE Mark SET uri = :current WHERE uri = :old")
+    protected abstract suspend fun moveMark(old: String, current: String)
+    @Query("UPDATE Entry SET uri = :current WHERE uri = :old")
+    protected abstract suspend fun moveEntries(old: String, current: String)
+    @Query("UPDATE Bookmark SET uri = :current WHERE uri = :old")
+    protected abstract suspend fun moveBookmarks(old: String, current: String)
+    @Query("UPDATE Sidecar SET uri = :current WHERE uri = :old")
+    protected abstract suspend fun moveLyrics(old: String, current: String)
+    @Query("UPDATE Resume SET uri = :current WHERE uri = :old")
+    protected abstract suspend fun movePosition(old: String, current: String)
+    @Query("UPDATE QueueRow SET uri = :current WHERE uri = :old")
+    protected abstract suspend fun moveQueueRows(old: String, current: String)
+
+    // Run inside applyScan, after both sides of the mount change are visible.
+    private suspend fun reconnect(source: String) {
+        val saved = referenced(source)
+        if (saved.none { !it.available && it.onCard() }) return
+        for ((old, current) in cardReconnections(saved, files(source))) {
+            moveMark(old, current)
+            moveEntries(old, current)
+            moveBookmarks(old, current)
+            moveLyrics(old, current)
+            movePosition(old, current)
+            moveQueueRows(old, current)
+        }
     }
 
     @Transaction

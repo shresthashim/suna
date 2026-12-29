@@ -23,13 +23,20 @@ internal data class Grants(
     fun without(source: String) = copy(sources = sources - source)
 }
 
-internal fun Media.onDrive(id: String): Boolean {
-    // Android 8 and 9 combine all MediaStore drives into a single external collection.
-    if (source.startsWith("store:external:")) {
-        return folder.startsWith("/storage/") &&
-            folder.removePrefix("/storage/").substringBefore('/').equals(id, ignoreCase = true)
-    }
-    return volume(source) == id
+// Before API 29 the removable drive's UUID is part of DATA. Later MediaStore
+// versions give it a separate collection and expose only the relative folder.
+internal fun Media.legacyDrive(): String? {
+    if (!source.startsWith("store:external:") || !folder.startsWith("/storage/")) return null
+    return folder.removePrefix("/storage/").substringBefore('/').lowercase().takeIf(driveId::matches)
+}
+
+internal fun Media.onDrive(id: String): Boolean =
+    if (source.startsWith("store:external:")) legacyDrive() == id else volume(source) == id
+
+internal fun Media.onCard(): Boolean = when {
+    source.startsWith("store:external:") -> legacyDrive() != null
+    !source.startsWith("store:") || source.startsWith("store:external_primary:") -> false
+    else -> volume(source)?.matches(driveId) == true
 }
 
 // ExternalStorageProvider uses the filesystem UUID for portable drives. Other providers
