@@ -143,3 +143,13 @@ WAV crossfade worked on the first try. MP3 initially mixed zero frames. The olde
 An early Gradle run reported success despite an APK install failure and an XML count of zero. Reproduced that failure and verified that the new guard rejected it. Used a clean installation for the repeat.
 
 The rerun passed all 45 JVM tests and all 26 Android 8.0 cases with zero errors, failures or skips. The Watch transition recorded 158 ms to the first frame, 642 ms of media progress in 645 ms elapsed, zero audio underruns and zero rebuffers. The final overlap checks mixed 44,100 WAV frames and 44,102 MP3 frames. The third track started at 9,102 ms and 9,125 ms respectively. A MediaStore query found zero rows in the test package’s media directory after teardown.
+
+## Android 9 follow-up
+
+The Android 9 AOSP x86_64 system also crashed on the MP3 decoder's switch from floating-point output to integer samples. Extended integer output through Android 9. With this change, all 26 tests passed without skips. The 16-bit and 24-bit FLAC files played on this device. The WAV and MP3 transitions mixed 44,100 and 44,102 frames. The Watch transition test measured 226 ms to the first frame, no audio underruns and no rebuffers. There were no test rows left in MediaStore.
+
+## Effects on standard audio
+
+A stronger codec assertion caught a 16-bit FLAC file playing without the PCM effects on Android 15. Media3 can request float samples from a decoder when the output supports them. The player now asks for integer PCM when decoding a standard-precision source. High-resolution source formats retain their existing path.
+
+On the AOSP Android 10 x86_64 emulator, MP3, WAV, 16-bit FLAC, AAC, Vorbis, Opus and the MP4 soundtrack all reached the PCM16 stage. The 24-bit 96 kHz FLAC advanced with PCM16 processing bypassed. The output route sets the final precision. All 26 Android 10 tests passed, including the MP3 transition at 9,125 ms and the Watch switch with zero underruns and zero rebuffers.

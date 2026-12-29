@@ -120,3 +120,8 @@
 - Replaced the Android 10 test gates with real MediaStore fixtures for Android 8 and 9. Confirmed deletion of the generated provider rows. Device tests now use local content URIs for all sixteen codec samples on legacy storage.
 - Fixed an Android 8.0 native MP3 decoder crash and the missing MP3 overlap on this system. Verified the title change against audio output timing. Added a regression test for the final buffer.
 - Caught a false success from a failed Android test APK install, then verified the Gradle guard rejects empty reports. The clean run passed 45 JVM and 26 Android 8.0 tests. See the [compatibility notes](TEST_REPORT.md#android-8-playback-and-legacy-storage).
+
+## 2026-12-29 · Audio precision
+
+- Reproduced the native decoder crash on Android 9. After extending the integer output guard through API 28, all 26 cases passed.
+- Caught effects bypass on a standard FLAC file with a new assertion on Android 15. Reserved floating-point decoding for higher-precision sources. Verified PCM16 processing on standard files and the separate high-resolution path on Android 10. All 26 cases passed there.
