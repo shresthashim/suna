@@ -125,3 +125,8 @@
 
 - Reproduced the native decoder crash on Android 9. After extending the integer output guard through API 28, all 26 cases passed.
 - Caught effects bypass on a standard FLAC file with a new assertion on Android 15. Reserved floating-point decoding for higher-precision sources. Verified PCM16 processing on standard files and the separate high-resolution path on Android 10. All 26 cases passed there.
+
+## 2026-12-29 · Library compatibility
+
+- Used the Android 10 genre table to reproduce and correct empty genre collections before API 30. Verified Jazz in search and collection views.
+- Corrected the first launch when Android has already granted all media access. Verified the welcome screen and eleven-item library in the running app. All 28 tests passed on the Android 10 emulator.
