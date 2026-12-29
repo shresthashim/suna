@@ -137,3 +137,9 @@
 
 - Reproduced silent video advancing with no visible preview on Android 8.1. Added a short handoff window and checked that a playable soundtrack still continues in the mini player.
 - The two new cases passed on Android 15, followed by a 12-test playback and navigation run and 45 JVM tests. See [minimizing a video](TEST_REPORT.md#minimizing-a-video).
+
+## 2026-12-29 · Removable storage
+
+- Ejecting the active virtual SD card on Android 15 caused Android to terminate the process. With the new storage listener the process survived, including during screen-off playback. A preloaded card track could leave the queue without interrupting the current phone track.
+- Corrected a stale library row under a persisted folder grant. Checked unavailable, partial and reconnected [playlist screens](GALLERY.md#a-drive-comes-back) and a paused video thumbnail. The playlist kept all three slots.
+- 47 JVM tests passed and debug lint reported no errors. One Android 15 run ended when the emulator went offline. Confirmed the leftover zero-byte test URI, cleaned it up and repeated the suite. All 30 tests passed with zero skips. The original nine audio files and two videos remained.
