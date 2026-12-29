@@ -1,13 +1,16 @@
 package com.suna.player.playback
 
 import android.content.Context
+import android.media.MediaFormat
 import android.os.Build
 import androidx.annotation.OptIn
 import androidx.media3.common.C
+import androidx.media3.common.MimeTypes
 import androidx.media3.common.Timeline
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.BaseAudioProcessor
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.util.Util
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.audio.AudioOutputProvider
 import androidx.media3.exoplayer.audio.AudioSink
@@ -15,6 +18,7 @@ import androidx.media3.exoplayer.audio.AudioTrackAudioOutputProvider
 import androidx.media3.exoplayer.audio.ForwardingAudioOutputProvider
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.audio.ForwardingAudioSink
+import androidx.media3.exoplayer.mediacodec.MediaCodecAdapter
 import java.nio.ByteBuffer
 
 @OptIn(UnstableApi::class)
@@ -73,6 +77,23 @@ class AudioPipeline : BaseAudioProcessor() {
     }
 
     internal fun renderers(context: Context, routes: OutputRoutes): DefaultRenderersFactory = object : DefaultRenderersFactory(context) {
+        override fun getCodecAdapterFactory(): MediaCodecAdapter.Factory {
+            val factory = super.getCodecAdapterFactory()
+            return MediaCodecAdapter.Factory { config ->
+                // Media3 requests float even for ordinary 16-bit FLAC and lossy sources
+                // when the sink accepts it. Keep processing available at standard precision.
+                val source = config.format
+                val codec = config.mediaFormat
+                val key = MediaFormat.KEY_PCM_ENCODING
+                if (MimeTypes.isAudio(source.sampleMimeType) && source.sampleMimeType != MimeTypes.AUDIO_RAW &&
+                    !Util.isEncodingHighResolutionPcm(source.pcmEncoding) &&
+                    codec.containsKey(key) && codec.getInteger(key) == C.ENCODING_PCM_FLOAT) {
+                    codec.setInteger(key, C.ENCODING_PCM_16BIT)
+                }
+                factory.createAdapter(config)
+            }
+        }
+
         override fun buildAudioSink(context: Context, enableFloatOutput: Boolean,
             enableAudioOutputPlaybackParams: Boolean): AudioSink {
             val output = AudioTrackAudioOutputProvider.Builder(context).build()

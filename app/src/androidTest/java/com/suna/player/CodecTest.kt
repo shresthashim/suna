@@ -99,7 +99,7 @@ class CodecTest {
             val soundOutput = sound && player.currentTracks.isTypeSelected(C.TRACK_TYPE_AUDIO)
             val videoOutput = picture && player.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO)
             Log.i("SunaCodec", "$name sound=$soundOutput picture=$videoOutput clock=" + player.currentPosition +
-                " error=$error gain=" + tags.gain + " lyrics=" + !tags.lyrics.isNullOrBlank() +
+                " pcm16=${pipeline.supported} error=$error gain=" + tags.gain + " lyrics=" + !tags.lyrics.isNullOrBlank() +
                 " audio=" + tags.audio + " video=" + tags.video)
             if (!soundOutput && !videoOutput) {
                 assertNotNull("Unplayable $name advanced without an explanation", transport.value.error)
@@ -109,15 +109,13 @@ class CodecTest {
                 assertEquals("Across the hills", tags.lyrics)
                 assertEquals(-3.5f, tags.gain)
             }
-            if (name == "mpeg.mp3" && Build.VERSION.SDK_INT <= 28) {
-                assertTrue("Legacy MP3 must use the PCM16 stage", pipeline.supported)
-            }
             if (name == "lossless.flac" && Build.VERSION.SDK_INT == 26 && !hasFlacDecoder) {
                 assertFalse("Unexpected sound without a decoder", soundOutput)
                 assertNotNull("Missing FLAC decoder needs an explanation", error)
             } else if (name in core) {
                 assertNull(name, error)
                 assertTrue(name, soundOutput && player.currentPosition >= 420)
+                assertTrue("$name bypassed the audio effects stage", pipeline.supported)
                 if (item.video) assertTrue(name, videoOutput)
             }
             return soundOutput || videoOutput

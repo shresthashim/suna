@@ -68,7 +68,7 @@ class EngineTest {
                             assertFalse(engine.pipeline.meter)
                             engine.meterVisible(owner, true)
                         }
-                        until { engine.pipeline.meter }
+                        until { engine.pipeline.meter && engine.pipeline.level > 0f }
                         withContext(Dispatchers.Main) {
                             assertFalse(player.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO))
                             assertTrue(player.currentTracks.isTypeSelected(C.TRACK_TYPE_AUDIO))
