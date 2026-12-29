@@ -13,3 +13,6 @@ captures/
 *.log
 __pycache__/
 dist/
+
+# Local product notes
+/docs/IDEAS.md
