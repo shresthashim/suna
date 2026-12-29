@@ -48,7 +48,7 @@ The library switches to two columns on wider screens. On narrow phones, larger t
 <details>
 <summary><strong>Which formats played in testing?</strong></summary>
 
-The [Android playback checks](docs/COMPATIBILITY.md) show which of 16 test files produced sound and picture on each version. The Android 15 emulator played MP3, WAV, FLAC, AAC, Vorbis and Opus. MP4, MKV, MOV, WebM and AVI produced both audio and video. ALAC, WMA and the MPEG program stream were unsupported on that device.
+The [format comparison](docs/COMPATIBILITY.md#decode-results) follows 16 test recordings across Android versions. MP3, WAV, AAC, Vorbis and Opus played on every image tested. FLAC played from Android 8.1 onward. The MP4, MKV, MOV, WebM and AVI samples produced sound and picture. The ALAC, WMA and MPEG program stream samples produced no output.
 
 A filename alone doesn’t tell you the codec. Open **File details** to inspect the tracks without stopping your current song. [See the exact combinations and recovery checks](docs/TEST_REPORT.md#format-checks).
 

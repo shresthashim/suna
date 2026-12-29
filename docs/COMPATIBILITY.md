@@ -4,9 +4,9 @@ These runs use Android emulators, a synthetic media library and Suna’s debug A
 
 | Android · results | API | Pages | Tests passed | Samples played | Watch | 2,000 entries |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| [8.0.0](measurements/connected/api26.json) | 26 | 4 KB | 34 | 11/16 | 173 ms | 515 ms |
-| [8.1.0](measurements/connected/api27.json) | 27 | 4 KB | 34 | 13/16 | 197 ms | 1,549 ms |
-| [9](measurements/connected/api28.json) | 28 | 4 KB | 34 | 13/16 | 292 ms | 558 ms |
+| [8.0.0](measurements/connected/api26.json) | 26 | 4 KB | 34 | 11/16 | 256 ms | 702 ms |
+| [8.1.0](measurements/connected/api27.json) | 27 | 4 KB | 34 | 13/16 | 235 ms | 687 ms |
+| [9](measurements/connected/api28.json) | 28 | 4 KB | 34 | 13/16 | 324 ms | 756 ms |
 | [10](measurements/connected/api29.json) | 29 | 4 KB | 34 | 13/16 | 245 ms | 519 ms |
 | [11](measurements/connected/api30.json) | 30 | 4 KB | 34 | 13/16 | 608 ms | 586 ms |
 | [12](measurements/connected/api31.json) | 31 | 4 KB | 34 | 13/16 | 504 ms | 632 ms |
@@ -30,7 +30,18 @@ These are single observations on shared host hardware. Timing varies with host l
 
 ## Decode results
 
-The Android 8.0 image had no FLAC decoder. The same 16-bit and 24-bit FLAC files played on the other images tested. On Android 8.1 and 9 both files used the PCM16 processing stage. On the tested images from Android 10 onward the 24-bit file bypassed that stage. [Earlier tests](TEST_REPORT.md#android-8-playback-and-legacy-storage) also caught a crash when the older MP3 decoder switched output formats.
+Each row groups files that produced the same result. These observations apply to the [sample encodings](../tools/make_codec_samples.py) and images listed above. Two files with the same extension can need different decoders.
+
+| Test files | Android 8.0 | Android 8.1 and 9 | Android 10 and later |
+| --- | --- | --- | --- |
+| MP3, PCM WAV, AAC in M4A and ADTS, Ogg Vorbis and Opus | Audio | Audio | Audio |
+| 16-bit FLAC | No output | Audio | Audio |
+| 24-bit FLAC at 96 kHz | No output | Audio via PCM16 | Audio, bypassed PCM16 |
+| H.264 with AAC in MP4, MKV and MOV | Sound and picture | Sound and picture | Sound and picture |
+| VP9 with Opus in WebM and MPEG-4 Visual with MP3 in AVI | Sound and picture | Sound and picture | Sound and picture |
+| ALAC in M4A, WMA v2, MPEG-2 program stream with MP2 | No output | No output | No output |
+
+The Android 8.0 image had no FLAC decoder. On 8.1 and 9 both FLAC files used Suna's integer effects stage. Bypassing that stage on newer images cannot establish the final bit depth at the speakers. [Earlier tests](TEST_REPORT.md#android-8-playback-and-legacy-storage) also caught a crash when the older MP3 decoder switched output formats.
 
 On the Android 17 image with 16 KB userspace, the first H.264 and VP9 decoders failed after initialization. [The recovery run](TEST_REPORT.md#recovering-a-video-decoder-on-android-17) used alternate Android decoders. All tests ran in airplane mode on that image.
 
