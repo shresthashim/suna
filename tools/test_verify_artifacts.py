@@ -13,6 +13,13 @@ def manifest():
     for name in sorted(audit.ALLOWED):
         limit = ' android:maxSdkVersion="32"' if name.endswith('READ_EXTERNAL_STORAGE') else ''
         permissions.append(f'<uses-permission android:name="{name}"{limit}/>')
+    widgets = "".join(
+        f'<receiver android:name="com.suna.player.launcher.{name}Widget" android:exported="false">'
+        '<meta-data android:name="android.appwidget.provider" android:resource="@xml/widget"/>'
+        '<intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>'
+        '</receiver>'
+        for name in ("Player", "Artwork", "Vinyl", "Lyrics", "QuickMix", "Amoled")
+    )
     return f"""<manifest xmlns:android="http://schemas.android.com/apk/res/android"
         package="com.suna.player" android:versionCode="2" android:versionName="0.1.0-preview.1">
       <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="37"/>
@@ -27,7 +34,7 @@ def manifest():
         </activity>
         <service android:name="com.suna.player.playback.PlaybackService" android:exported="false"
             android:foregroundServiceType="mediaPlayback"/>
-        <receiver android:name="com.suna.player.launcher.PlayerWidget" android:exported="false"/>
+        {widgets}
       </application>
     </manifest>"""
 
@@ -53,6 +60,9 @@ class PackageChecks(unittest.TestCase):
             ('android:exported="false"', 'android:exported="true"'),
             ('android:supportsPictureInPicture="true"', ''),
             ('mediaPlayback', 'location'),
+            ('QuickMixWidget', 'OtherWidget'),
+            ('android.appwidget.provider', 'unknown'),
+            ('android.appwidget.action.APPWIDGET_UPDATE', 'unknown'),
             ('com.suna.player"', 'com.suna.player.benchmark"'),
             ('</application>', '<service android:exported="true" android:name="test"/></application>'),
         ]:
