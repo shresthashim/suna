@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 from xml.etree import ElementTree
@@ -89,23 +90,29 @@ def check_notices(archive, prefix):
               f"Missing or changed notice {notice} in {archive.filename}")
 
 
-def check_signing(apk, debug):
-    if debug:
-        run("apksigner", "verify", apk)
-        return
+def signer_digest(apk):
+    info = run("apksigner", "verify", "--verbose", "--print-certs", apk)
+    digests = re.findall(r"^Signer #\d+ certificate SHA-256 digest: ([0-9a-fA-F]{64})$", info, re.M)
+    check(len(digests) == 1, f"Expected exactly one signer for {apk}")
+    check("Verified using v2 scheme (APK Signature Scheme v2): true" in info,
+          f"Missing APK v2 signature for Android 8 in {apk}")
+    return digests[0].lower()
+
+
+def check_unsigned(apk):
     result = subprocess.run(["apksigner", "verify", apk], capture_output=True, text=True)
     check(result.returncode != 0 and "Missing META-INF/MANIFEST.MF" in result.stderr + result.stdout,
           f"Expected a Gradle unsigned release APK, review apksigner output for {apk}")
 
 
-def verify_archive(path, bundle=False, debug=False):
+def verify_archive(path, bundle=False, debug=False, preview=False):
     prefix = "base/" if bundle else ""
     with zipfile.ZipFile(path) as archive, tempfile.TemporaryDirectory() as directory:
         check(archive.testzip() is None, f"Bad ZIP entry in {path}")
         files = archive.namelist()
         check(len(files) == len(set(files)), f"Duplicate ZIP entries in {path}")
         check_notices(archive, prefix)
-        if not debug:
+        if not (debug or preview):
             check(not any(name.upper().startswith("META-INF/") and
                           name.upper().endswith((".RSA", ".DSA", ".EC", ".SF")) for name in files),
                   f"Unexpected JAR signature in {path}")
@@ -136,18 +143,37 @@ def verify_archive(path, bundle=False, debug=False):
     print(path.name, path.stat().st_size, "bytes", hashlib.sha256(path.read_bytes()).hexdigest())
 
 
+def verify_apk(apk, *, debug=False, preview=False):
+    check(not (debug and preview), "A preview cannot be debuggable")
+    version = check_manifest(run("apkanalyzer", "manifest", "print", apk), debug)
+    run("zipalign", "-c", "-P", 16, 4, apk)
+    if debug or preview:
+        signer = signer_digest(apk)
+    else:
+        check_unsigned(apk)
+        signer = None
+    verify_archive(apk, debug=debug, preview=preview)
+    return version, signer
+
+
+def compare_preview(debug, preview):
+    (name, code), development_key = debug
+    (preview_name, preview_code), preview_key = preview
+    check(preview_key and preview_key == development_key, "Preview requires the development certificate")
+    check(preview_code == code and re.fullmatch(re.escape(name) + r"-preview\.[1-9]\d*", preview_name),
+          "Preview name or version code does not match this build")
+    print(f"Verified preview {preview_name} ({code}), development certificate SHA-256 {preview_key}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bundletool", required=True, type=Path, help="Path to the bundletool all-in-one JAR")
     jar = parser.parse_args().bundletool
-    versions = set()
-    for name in ("debug/app-debug.apk", "release/app-release-unsigned.apk"):
-        apk = OUTPUT / "apk" / name
-        debug = name.startswith("debug/")
-        versions.add(check_manifest(run("apkanalyzer", "manifest", "print", apk), debug))
-        run("zipalign", "-c", "-P", 16, 4, apk)
-        check_signing(apk, debug)
-        verify_archive(apk, debug=debug)
+    debug = verify_apk(OUTPUT / "apk/debug/app-debug.apk", debug=True)
+    preview = verify_apk(OUTPUT / "apk/preview/app-preview.apk", preview=True)
+    compare_preview(debug, preview)
+    release, _ = verify_apk(OUTPUT / "apk/release/app-release-unsigned.apk")
+    versions = {debug[0], release}
 
     bundle = OUTPUT / "bundle/release/app-release.aab"
     command = ("java", "-Xmx256m", "-jar", jar)
