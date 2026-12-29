@@ -41,6 +41,8 @@ def extract(document):
                 [number(frame) for frame in run] if sampled else number(run)
                 for run in source["runs"]
             ]
+            if sampled and not all(metric["runs"]):
+                raise ValueError(f"Found an empty frame sample for {key}")
             if sampled and list(map(len, metric["runs"])) != row["metrics"]["frameCount"]["runs"]:
                 raise ValueError(f"Frame count differs for {key}")
     if len(result) != len(LAUNCHES) + 1:
