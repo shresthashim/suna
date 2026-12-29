@@ -11,6 +11,8 @@ import java.util.concurrent.atomic.AtomicLong
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ViewModelProvider
+import com.suna.player.ui.Model
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.suna.player.data.*
@@ -67,6 +69,16 @@ class NavigationTest {
         runBlocking { app.settings.set(Pref.welcomed, false) }
         screen.activityRule.scenario.recreate()
         waitFor(hasText("Open library"))
+        // Revoking live permissions would kill the instrumentation process.
+        // Exercise each limited welcome state, then open with the actual grants.
+        for (access in listOf(Access(true, false, false), Access(false, true, false),
+            Access(false, false, true), Access(true, false, true))) {
+            screen.activityRule.scenario.onActivity { ViewModelProvider(it)[Model::class.java].access = access }
+            screen.onNodeWithText("Open library").assertIsDisplayed().assertHasClickAction()
+            screen.onNodeWithText("Allow media access").assertDoesNotExist()
+            screen.onNodeWithText("Choose a folder").assertIsDisplayed()
+        }
+        screen.activityRule.scenario.onActivity { ViewModelProvider(it)[Model::class.java].refreshAccess() }
         screen.onNodeWithText("Open library").performClick()
         waitFor(hasContentDescription("Refresh"))
         screen.onNodeWithContentDescription("Refresh").assertIsDisplayed()
