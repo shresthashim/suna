@@ -7,7 +7,7 @@ These runs use Android emulators, a synthetic media library and Suna’s debug A
 | [8.0.0](measurements/connected/api26.json) | 26 | 4 KB | 34 | 11/16 | 256 ms | 702 ms |
 | [8.1.0](measurements/connected/api27.json) | 27 | 4 KB | 34 | 13/16 | 235 ms | 687 ms |
 | [9](measurements/connected/api28.json) | 28 | 4 KB | 34 | 13/16 | 324 ms | 756 ms |
-| [10](measurements/connected/api29.json) | 29 | 4 KB | 34 | 13/16 | 245 ms | 519 ms |
+| [10](measurements/connected/api29.json) | 29 | 4 KB | 34 | 13/16 | 221 ms | 549 ms |
 | [11](measurements/connected/api30.json) | 30 | 4 KB | 34 | 13/16 | 608 ms | 586 ms |
 | [12](measurements/connected/api31.json) | 31 | 4 KB | 34 | 13/16 | 504 ms | 632 ms |
 | [12L](measurements/connected/api32.json) | 32 | 4 KB | 34 | 13/16 | 611 ms | 460 ms |
