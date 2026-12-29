@@ -11,7 +11,7 @@ android {
         applicationId = "com.suna.player"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
+        versionCode = 2
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -28,6 +28,14 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+        }
+        // An installable GitHub preview. Production outputs stay unsigned.
+        create("preview") {
+            initWith(getByName("release"))
+            versionNameSuffix = "-preview.1"
+            isDebuggable = false
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
         }
         create("benchmark") {
             initWith(getByName("release"))
