@@ -1,22 +1,19 @@
 package com.suna.player
 
-import android.content.ContentValues
-import android.net.Uri
+import android.media.MediaCodecList
+import android.media.MediaFormat
 import android.os.Build
-import android.provider.MediaStore
 import android.util.Log
 import android.view.SurfaceView
 import androidx.activity.ComponentActivity
 import androidx.annotation.OptIn
 import androidx.media3.common.C
-import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.platform.app.InstrumentationRegistry
 import com.suna.player.data.Item
 import com.suna.player.data.Media
 import com.suna.player.data.inspectStreams
@@ -28,14 +25,12 @@ import kotlinx.coroutines.flow.first
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.File
 
 /** Check actual output callbacks. Decoder availability alone does not prove playback. */
 @RunWith(AndroidJUnit4::class)
 @OptIn(UnstableApi::class)
 class CodecTest {
     private val app = ApplicationProvider.getApplicationContext<Suna>()
-    private val assets = InstrumentationRegistry.getInstrumentation().context.assets
     private val audio = mapOf(
         "mpeg.mp3" to "audio/mpeg", "linear.wav" to "audio/wav", "lossless.flac" to "audio/flac",
         "high-resolution.flac" to "audio/flac", "aac.m4a" to "audio/mp4", "adts.aac" to "audio/aac",
@@ -51,35 +46,27 @@ class CodecTest {
 
     private suspend fun withSample(name: String, mime: String, run: suspend (Item) -> Unit) {
         val isVideo = name in video
-        val resolver = app.contentResolver
-        val uri = withContext(Dispatchers.IO) {
-            if (Build.VERSION.SDK_INT >= 29) {
-                val table = if (isVideo) MediaStore.Video.Media.EXTERNAL_CONTENT_URI
-                    else MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
-                checkNotNull(resolver.insert(table, ContentValues().apply {
-                    put(MediaStore.MediaColumns.DISPLAY_NAME, "Suna-Codec-" + System.nanoTime() + "-" + name)
-                    put(MediaStore.MediaColumns.MIME_TYPE, mime)
-                    put(MediaStore.MediaColumns.IS_PENDING, 1)
-                }))
-            } else Uri.fromFile(File.createTempFile("suna-sample", name, app.cacheDir))
-        }
+        val media = TestMedia()
         try {
-            withContext(Dispatchers.IO) {
-                checkNotNull(resolver.openOutputStream(uri)).use { destination ->
-                    assets.open("codecs/" + name).use { it.copyTo(destination) }
-                }
+            val uri = withContext(Dispatchers.IO) {
+                media.asset("Suna-Codec-" + System.nanoTime() + "-" + name, mime, "codecs/" + name)
             }
             run(Item(Media(uri.toString(), "lab", name, "", isVideo, duration = 2400, mime = mime)))
         } finally {
-            withContext(Dispatchers.IO + NonCancellable) {
-                if (uri.scheme == "file") File(checkNotNull(uri.path)).delete() else resolver.delete(uri, null, null)
-            }
+            withContext(Dispatchers.IO + NonCancellable) { media.close() }
         }
+    }
+
+    // Media3 uses Android's FLAC decoder. API 26 can have only the encoder.
+    private val hasFlacDecoder by lazy {
+        MediaCodecList(MediaCodecList.REGULAR_CODECS).findDecoderForFormat(
+            MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_FLAC, 44100, 1)
+        ) != null
     }
 
     private suspend fun Engine.measure(item: Item): Boolean {
         val name = item.media.file
-        if (name == "avc.mp4" && Build.VERSION.SDK_INT >= 29) {
+        if (name == "avc.mp4") {
             val before = player.currentMediaItem
             val streams = app.inspectStreams(item.media)
             assertTrue(streams.any { it.codec == "H.264" && it.width == 192 && it.height == 108 })
@@ -99,15 +86,7 @@ class CodecTest {
         player.addListener(frame)
         player.addAnalyticsListener(output)
         try {
-            if (Build.VERSION.SDK_INT >= 29) {
-                play(listOf(item), 0, listen = false, start = 0)
-            } else {
-                // The pre-scoped-storage test does not request write access. Pass its private
-                // cache file directly to the same service player, bypassing production URI input.
-                player.setMediaItem(MediaItem.Builder().setUri(item.uri).setMediaId(item.uri).setTag(item).build())
-                player.prepare()
-                player.play()
-            }
+            play(listOf(item), 0, listen = false, start = 0)
             withTimeout(8_000) {
                 while (player.currentMediaItem?.mediaId != item.uri) delay(25)
                 while (player.playerError == null && player.playWhenReady && player.playbackState != Player.STATE_ENDED) {
@@ -130,7 +109,13 @@ class CodecTest {
                 assertEquals("Across the hills", tags.lyrics)
                 assertEquals(-3.5f, tags.gain)
             }
-            if (name in core) {
+            if (name == "mpeg.mp3" && Build.VERSION.SDK_INT < 28) {
+                assertTrue("Oreo MP3 must use the PCM16 stage", pipeline.supported)
+            }
+            if (name == "lossless.flac" && Build.VERSION.SDK_INT == 26 && !hasFlacDecoder) {
+                assertFalse("Unexpected sound without a decoder", soundOutput)
+                assertNotNull("Missing FLAC decoder needs an explanation", error)
+            } else if (name in core) {
                 assertNull(name, error)
                 assertTrue(name, soundOutput && player.currentPosition >= 420)
                 if (item.video) assertTrue(name, videoOutput)
@@ -166,7 +151,7 @@ class CodecTest {
                         engine.videoSurface(true, view)
                         for ((name, mime) in audio + video) withSample(name, mime) { item ->
                             val playable = engine.measure(item)
-                            if (!playable && Build.VERSION.SDK_INT >= 29) {
+                            if (!playable) {
                                 withSample("mpeg.mp3", "audio/mpeg") { next ->
                                     try {
                                         engine.play(listOf(item, next), 0, listen = false, start = 0)

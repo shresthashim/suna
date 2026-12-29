@@ -89,12 +89,16 @@ internal class TestMedia : Closeable {
         } else {
             // Before scoped storage the test process cannot delete provider rows. Limit
             // the shell operation to the exact scanner result for this newly created file.
-            check(Regex("content://media/external/(audio|video)/media/[0-9]+").matches(uri.toString()))
+            // Some containers (including Opus on API 26) get a generic file URI.
+            check(Regex("content://media/external/(audio/media|video/media|file)/[0-9]+").matches(uri.toString()))
             resolver.query(uri, arrayOf(MediaStore.MediaColumns.DATA), null, null, null)!!.use { cursor ->
                 check(cursor.moveToFirst() && File(cursor.getString(0)).canonicalFile == file.canonicalFile)
             }
             val reply = shell("content delete --uri " + uri)
             check(!file.exists() || file.delete()) { reply }
+            resolver.query(uri, arrayOf(MediaStore.MediaColumns._ID), null, null, null)!!.use {
+                check(!it.moveToFirst()) { reply }
+            }
         }
         owned.remove(uri)
     }
