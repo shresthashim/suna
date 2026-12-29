@@ -1,6 +1,7 @@
 package com.suna.player.playback
 
 import android.content.Context
+import android.os.Build
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.Timeline
@@ -98,5 +99,8 @@ class AudioPipeline : BaseAudioProcessor() {
                 }
             }
         }
-    }.setEnableDecoderFallback(true).setEnableAudioFloatOutput(true)
+    }.setEnableDecoderFallback(true)
+        // Android 8.0's OMX MP3 decoder can crash in DataConverter when it switches
+        // from requested float to PCM16 on its first buffer. Keep the safe sink on Oreo.
+        .setEnableAudioFloatOutput(Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
 }
