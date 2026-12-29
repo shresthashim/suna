@@ -175,3 +175,9 @@
 
 - Reproduced a landscape reset after unlocking the controls and a rotate button with no effect on a 720 dp tablet. Verified [the corrected behavior](TEST_REPORT.md#fullscreen-orientation-on-android-16) in both layouts. Android retains control of rotation in multi-window mode.
 - Passed 59 JVM and 34 Android 16 tests, zero skips. Debug lint reported zero errors and three warnings. The clean boot and connected run showed no crash or ANR events.
+
+## 2026-12-29 · Android 17 with 16 KB userspace
+
+- Verified [first launch with pre-granted access](TEST_REPORT.md#android-17-first-launch-in-airplane-mode) for songs or videos separately. The welcome screen offers Open library for either permission or selected videos.
+- The first Android 17 run had five failures. Reproduced the H.264 failure manually. Added a one-time video decoder retry, kept a paused session paused and repeated the entire suite in airplane mode. [All 34 tests passed](TEST_REPORT.md#recovering-a-video-decoder-on-android-17).
+- The 4 GB AVD ran the test APK directly after Gradle built it. Validated raw AndroidJUnitRunner results and matching logs. Nine Python tests and 62 JVM tests passed. Debug lint reported no errors and three warnings.

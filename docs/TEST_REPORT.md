@@ -240,3 +240,21 @@ The new APK restored sensor landscape after unlocking. The screen stayed at 90°
 During the manual setup Android logged a startup timeout in `com.android.systemui`. The emulator recovered after selecting Wait. Reset display size, user rotation and font scale and restarted the emulator before running the suite.
 
 The clean boot and test run recorded no crash or ANR events in Android's event log. All 34 connected tests passed. [Watch took 580 ms](measurements/connected/api36.json) with no audio underrun or rebuffer. The 2,000-item queue started playback in 402 ms.
+
+## Android 17 first launch in airplane mode
+
+On a Google APIs x86_64 Android 17 system image with simulated 16 KB userspace, enabled airplane mode before starting Suna. The device reported `getconf PAGE_SIZE` of 16,384 bytes and a 4 KB kernel page size. The display was 900 × 1950 at 360 dpi.
+
+With only video access granted before first launch, **Open library** went directly to two videos. With only audio access on a fresh installation it went to nine songs. Verified the grants again after entry. Android showed no prompt for the other permission. The earlier APK on Android 16 had requested audio on the video-only install. The Compose test separately exercises audio, video, selected videos and audio with selected videos by changing the welcome screen state before restoring real grants.
+
+## Recovering a video decoder on Android 17
+
+The first direct instrumentation run executed 34 tests and failed five. The decoder, playback, navigation and two minimize tests failed. **Sajha** also failed during manual Watch at 0:00. Switching to Listen and tapping Play worked. The logs showed that `c2.goldfish.h264.decoder` initialized, failed to queue codec configuration data and raised `ERROR_CODE_DECODING_FAILED`. Simply enabling initialization fallback had left this failure unhandled.
+
+With [one retry](ARCHITECTURE.md#listening) in place, the same system image and fixtures passed all 34 tests without skips in airplane mode. Android's `c2.android.avc.decoder` and `c2.android.vp9.decoder` took over from the failing Goldfish components. MP4, MKV, MOV, WebM and AVI all produced sound and picture. Watch returned in 891 ms with zero rebuffers or audio underruns in this transition. [Measurements](measurements/connected/api37-16kb.json) came from the [direct runner](COMPATIBILITY.md#run-the-apks-directly). The new verifier also rejected the original failed run.
+
+| [Video access only](screenshots/video-only-start.webp) | [Listen paused at 0:03](screenshots/listen-paused.webp) | [Watch paused at 0:03](screenshots/watch-paused.webp) |
+| --- | --- | --- |
+| ![Suna in airplane mode offers Open library for videos](screenshots/video-only-start.webp) | ![Paused Sajha in Listen with cover art](screenshots/listen-paused.webp) | ![Sajha still paused after the alternate video decoder displayed a frame](screenshots/watch-paused.webp) |
+
+In a separate manual test, paused Sajha in Listen and switched to Watch. The H.264 failure and change of decoder both appeared in the log. The one-item queue stayed paused and the app showed 0:03 before and after. Android reported 3,450 and 3,552 ms respectively. Pressing Play then advanced to 6,505 ms. This checks recovery near the playhead. It does not establish sample-accurate recovery.
