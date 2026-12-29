@@ -5,6 +5,7 @@ import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.net.Uri
 import androidx.activity.ComponentActivity
+import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -90,6 +91,63 @@ class RecoveryTest {
             player.playWhenReady) delay(50)
         assertFalse(player.isPlaying)
         assertNull(player.playerError)
+    }
+
+    @Test fun minimizingSilentVideoPausesUntilTheListenerReturns() = testPlayer {
+        val preview = Any()
+        val fullscreen = Any()
+        val silent = fixture("silent.mp4")
+        try {
+            videoSurface(true, preview)
+            play(listOf(silent), 0, listen = false, start = 0)
+            while (!player.isPlaying || !player.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO)) delay(40)
+            // Moving between two live surfaces must not pause a silent film.
+            videoSurface(true, fullscreen)
+            videoSurface(false, preview, dispose = true)
+            val before = player.currentPosition
+            while (player.currentPosition < before + 450) delay(40)
+            assertTrue(player.playWhenReady)
+
+            // A transient gap during a surface handoff also keeps the clock moving.
+            videoSurface(false, fullscreen, dispose = true)
+            delay(100)
+            videoSurface(true, preview)
+            delay(850)
+            assertTrue(player.playWhenReady)
+            assertTrue(player.currentPosition > before + 800)
+
+            videoSurface(false, preview, dispose = true)
+            delay(1_500)
+            assertFalse("A video with no sound kept playing with no picture", player.playWhenReady)
+            val paused = player.currentPosition
+            videoSurface(true, preview)
+            delay(300)
+            assertFalse(player.playWhenReady)
+            assertEquals(paused, player.currentPosition)
+            toggle()
+            while (!player.isPlaying || player.currentPosition < paused + 300) delay(40)
+        } finally {
+            videoSurface(false, fullscreen, dispose = true)
+            videoSurface(false, preview, dispose = true)
+        }
+    }
+
+    @Test fun minimizingWatchKeepsTheSoundtrackAndClockRunning() = testPlayer {
+        val preview = Any()
+        val clip = fixture("fixture.mp4")
+        try {
+            videoSurface(true, preview)
+            play(listOf(clip), 0, listen = false, start = 0)
+            while (!player.isPlaying || !player.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO)) delay(40)
+            val before = player.currentPosition
+            videoSurface(false, preview, dispose = true)
+            while (player.currentPosition < before + 1_200) delay(40)
+            assertTrue(player.isPlaying)
+            assertTrue(player.currentTracks.isTypeSelected(C.TRACK_TYPE_AUDIO))
+            assertFalse(player.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO))
+        } finally {
+            videoSurface(false, preview, dispose = true)
+        }
     }
 
     @Test fun privatePlaybackStoresNeitherActivityNorNewResumePositions() = testPlayer {

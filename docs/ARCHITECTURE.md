@@ -14,6 +14,8 @@ Suna uses a single Android application module with package boundaries. Applicati
 
 The engine disables video and subtitle tracks whenever a surface is unavailable or listening mode is active. Audio keeps the same media item and position. The foreground service manages playback even if Android destroys the activity. Restoring a queue after a cold launch never autoplays it.
 
+When the player finds a video without playable audio, Listen or background playback pauses. In Watch, opening fullscreen can briefly leave the video without a surface. The engine gives the new surface 600 ms to appear, then checks the current tracks and screen again. If there is still no picture or sound, it pauses until the viewer chooses Play. Attaching a surface, changing tracks or pressing Pause cancels the pending check.
+
 ## Audio
 
 The custom AudioSink stage accepts mono or stereo PCM16. Inert processing copies samples unchanged. A level meter can observe decoded samples without a system recording permission. Peaking filters have independent channel history, gain and stereo controls ramp, and a soft knee bounds boosted output. Track-level ReplayGain takes precedence over album gain. Without tags the level follower only attenuates. Unsupported PCM layouts bypass processing. Output quality and decoder selection depend on the device and route.
