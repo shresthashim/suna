@@ -119,3 +119,13 @@ A library test hides an overlapping recording through each access method. It che
 On Android 15, created Evening Ride while listening to a different queue. Picked Kathmandu at Dawn, two videos and Northbound across the video filter and a text search. Moved the first recording to the end, paused, force-stopped the app and verified the order on relaunch. The Room test checks both directions, an unavailable file between the endpoints and an unchanged playing queue.
 
 At 320 dp width and 160% text, the title broke mid-word and Shuffle wrapped. Moved the view and order controls below the artwork. Rechecked at 160% and 200%, selected a song, opened the mini player and returned to the same selection. The Compose test also recreates the activity with a selected video hidden by the Songs filter. It verifies the saved URI and the exclusion of that entry on reopening the picker. [See the screens](GALLERY.md#make-a-collection).
+
+## Play next during shuffle
+
+An insertion at the next original index with Media3's default shuffle order placed the new item next in just 21 of 100 deterministic seeds. The test used order `[2, 0, 3, 1]`, current index 2 and `cloneAndInsert(3, 1)` with seeds 0 through 99. This isolated the order calculation from playback.
+
+The JVM suite exercises 6,480 insertions across queues of one to 80 items. It checks placement after the current occurrence and at the end, preserving the remaining order. The service test adds the same clip twice, advances, moves an item, removes the preceding row, checks saved ranks and turns off shuffle.
+
+On Android 15, moved After Rain from fifth to next in a nine-song shuffled queue. Paused Sajha at 13,794 ms, force-stopped Suna and reopened it. The saved position and nine ranks matched. The Android media session Next command started After Rain and the queue highlighted the second row.
+
+The Android test runner initially loaded an older serialization library than Room's schema reader required. Aligning the debug build with that reader let the [version 1 migration test](../app/src/androidTest/java/com/suna/player/MigrationTest.kt) open a real database, validate the migrated schema and check repeated queue rows, position and listening mode. The production dependency set stayed unchanged. The full rerun passed 44 JVM and 26 Android 15 tests with zero skips.

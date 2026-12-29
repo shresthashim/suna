@@ -7,6 +7,7 @@
 | P0 | MediaStore, folder grants, indexing and durable library | Tested full, partial, revoked and overlapping access on Android 15 |
 | P0 | Single playback service, queue, audio-only video and resume | Implemented and core path tested |
 | P0 | Onboarding, home, library, search, playlists, video, player, settings | Implemented, UI navigation tested |
+| P0 | Shuffle order and migration from the first database | Verified next, move, remove, restore and original order in Android 15 tests |
 | P1 | Original brand, design system and adaptable layouts | Reviewed phone, tablet, large-text and high-contrast cases |
 | P1 | Mixed playlist picker, filtering and saved order | Tested on Android 15 and in Room with an offline member |
 | P1 | Sound shaping, sleep, loops, bookmarks, lyrics and output | Implemented, transition tests passed, hardware checks pending |
