@@ -8,7 +8,10 @@ import tempfile
 from xml.etree import ElementTree
 import zipfile
 
-OUTPUT = Path(__file__).resolve().parents[1] / "app/build/outputs"
+APP = Path(__file__).resolve().parents[1] / "app"
+OUTPUT = APP / "build/outputs"
+NOTICES = ("apache_license.txt", "plus_jakarta_license.txt", "protobuf_license.txt")
+ABIS = {"arm64-v8a", "armeabi-v7a", "x86", "x86_64"}
 PACKAGE = "com.suna.player"
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 ALLOWED = {
@@ -32,27 +35,67 @@ def run(*args):
 def check_manifest(xml, debug):
     root = ElementTree.fromstring(xml)
     check(root.get("package") == PACKAGE, "Unexpected package ID")
+    version = (root.get(ANDROID + "versionName"), root.get(ANDROID + "versionCode"))
+    check(all(version), "Missing build version")
+    sdk = root.find("uses-sdk")
+    check(sdk is not None and sdk.get(ANDROID + "minSdkVersion") == "26"
+          and sdk.get(ANDROID + "targetSdkVersion") == "37", "Review supported Android versions")
     permissions = {tag.get(ANDROID + "name") for tag in root if tag.tag.startswith("uses-permission")}
     check(permissions == ALLOWED, f"Review changed permissions {permissions ^ ALLOWED}")
-    for permission in root.findall("uses-permission"):
+    for permission in root:
+        if not permission.tag.startswith("uses-permission"):
+            continue
         if permission.get(ANDROID + "name") == "android.permission.READ_EXTERNAL_STORAGE":
             check(permission.get(ANDROID + "maxSdkVersion") == "32", "Legacy read permission must end at Android 12L")
     application = root.find("application")
     check(application is not None, "Missing application")
     for flag in ("allowBackup", "usesCleartextTraffic"):
         check(application.get(ANDROID + flag) == "false", f"Check {flag}")
+    check((application.get(ANDROID + "debuggable") == "true") == debug, "Wrong debuggable flag")
     if not debug:
-        check(application.get(ANDROID + "debuggable") != "true", "Debuggable release")
         check(application.find("profileable") is None, "Profileable release")
+    components = {(element.tag, element.get(ANDROID + "name")): element for element in application}
+    activity = components.get(("activity", PACKAGE + ".MainActivity"))
+    check(activity is not None and activity.get(ANDROID + "exported") == "true"
+          and activity.get(ANDROID + "supportsPictureInPicture") == "true", "Check main activity and PiP")
+    player = components.get(("service", PACKAGE + ".playback.PlaybackService"))
+    check(player is not None and player.get(ANDROID + "exported") == "false",
+          "Expected a private playback service")
+    # apkanalyzer and bundletool print this flag with different hex padding.
+    service_type = player.get(ANDROID + "foregroundServiceType")
+    check(service_type in {"mediaPlayback", "0x2", "0x00000002", "2"}, "Wrong foreground service type")
+    widget = components.get(("receiver", PACKAGE + ".launcher.PlayerWidget"))
+    check(widget is not None and widget.get(ANDROID + "exported") == "false",
+          "Expected a private widget receiver")
+    exported = {
+        ("activity", PACKAGE + ".MainActivity"): None,
+        ("activity", "androidx.media3.session.BluetoothValidationActivity"): "android.permission.BLUETOOTH_PRIVILEGED",
+        ("receiver", "androidx.profileinstaller.ProfileInstallReceiver"): "android.permission.DUMP",
+    }
     for component in application:
-        if component.get(ANDROID + "exported") != "true":
-            continue
-        name = component.get(ANDROID + "name")
-        if name == PACKAGE + ".MainActivity":
-            continue
-        permission = component.get(ANDROID + "permission")
-        check(permission in {"android.permission.DUMP", "android.permission.BLUETOOTH_PRIVILEGED"},
-              f"Unexpected exported component {name}")
+        if component.get(ANDROID + "exported") == "true":
+            key = (component.tag, component.get(ANDROID + "name"))
+            check(key in exported and exported[key] == component.get(ANDROID + "permission"),
+                  f"Unexpected exported component or permission for {key}")
+    return version
+
+
+def check_notices(archive, prefix):
+    # The resource shrinker can rename res/raw/apache_license.txt to e.g. res/_R.txt.
+    texts = {archive.read(name) for name in archive.namelist()
+             if name.startswith(prefix + "res/") and name.endswith(".txt")}
+    for notice in NOTICES:
+        check((APP / "src/main/res/raw" / notice).read_bytes() in texts,
+              f"Missing or changed notice {notice} in {archive.filename}")
+
+
+def check_signing(apk, debug):
+    if debug:
+        run("apksigner", "verify", apk)
+        return
+    result = subprocess.run(["apksigner", "verify", apk], capture_output=True, text=True)
+    check(result.returncode != 0 and "Missing META-INF/MANIFEST.MF" in result.stderr + result.stdout,
+          f"Expected a Gradle unsigned release APK, review apksigner output for {apk}")
 
 
 def verify_archive(path, bundle=False, debug=False):
@@ -60,6 +103,12 @@ def verify_archive(path, bundle=False, debug=False):
     with zipfile.ZipFile(path) as archive, tempfile.TemporaryDirectory() as directory:
         check(archive.testzip() is None, f"Bad ZIP entry in {path}")
         files = archive.namelist()
+        check(len(files) == len(set(files)), f"Duplicate ZIP entries in {path}")
+        check_notices(archive, prefix)
+        if not debug:
+            check(not any(name.upper().startswith("META-INF/") and
+                          name.upper().endswith((".RSA", ".DSA", ".EC", ".SF")) for name in files),
+                  f"Unexpected JAR signature in {path}")
         profile = ("BUNDLE-METADATA/com.android.tools.build.profiles/" if bundle else "assets/dexopt/")
         # AGP compiles profiles only for non-debuggable variants.
         if not debug:
@@ -72,9 +121,11 @@ def verify_archive(path, bundle=False, debug=False):
                   "R8 didn't apply the startup profile to any DEX file")
         media = (".mp4", ".mp3", ".wav", ".flac", ".m4a", ".aac", ".ogg", ".opus",
                  ".wma", ".mkv", ".mov", ".webm", ".avi", ".mpg")
-        check(not any(name.startswith(prefix + "assets/") and name.lower().endswith(media)
-                      for name in files), "Unexpected audio or video fixture")
+        check(not any(name.lower().endswith(media) for name in files), "Unexpected audio or video fixture")
         native = [name for name in files if name.startswith(prefix + "lib/") and name.endswith(".so")]
+        libraries = {Path(name).name for name in native}
+        check(libraries and set(native) == {prefix + f"lib/{abi}/{lib}" for abi in ABIS for lib in libraries},
+              f"Check native libraries for the four supported ABIs in {path}")
         for name in native:
             local = Path(directory) / "lib.so"
             local.write_bytes(archive.read(name))
@@ -89,19 +140,20 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bundletool", required=True, type=Path, help="Path to the bundletool all-in-one JAR")
     jar = parser.parse_args().bundletool
+    versions = set()
     for name in ("debug/app-debug.apk", "release/app-release-unsigned.apk"):
         apk = OUTPUT / "apk" / name
         debug = name.startswith("debug/")
-        check_manifest(run("apkanalyzer", "manifest", "print", apk), debug)
+        versions.add(check_manifest(run("apkanalyzer", "manifest", "print", apk), debug))
         run("zipalign", "-c", "-P", 16, 4, apk)
-        if debug:
-            run("apksigner", "verify", apk)
+        check_signing(apk, debug)
         verify_archive(apk, debug=debug)
 
     bundle = OUTPUT / "bundle/release/app-release.aab"
     command = ("java", "-Xmx256m", "-jar", jar)
     run(*command, "validate", f"--bundle={bundle}")
-    check_manifest(run(*command, "dump", "manifest", f"--bundle={bundle}"), False)
+    versions.add(check_manifest(run(*command, "dump", "manifest", f"--bundle={bundle}"), False))
+    check(len(versions) == 1, f"Version mismatch between artifacts {versions}")
     verify_archive(bundle, bundle=True)
 
 
