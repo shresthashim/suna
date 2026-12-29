@@ -42,6 +42,17 @@ class CatalogTest {
         assertFalse(sample.copy(source = "content://other.documents/tree/A75E-1207%3A").onDrive(volume))
     }
 
+    @Test fun folderGrantsSurviveDriveRemovalWithoutShowingOfflineTracks() {
+        val root = "content://com.android.externalstorage.documents/tree/"
+        val card = root + "A75E-1207%3AMusic"
+        val usb = root + "A1B2C3D4-2026-45DE-A9BA-123456789ABC%3AMovies"
+        val grants = setOf(card, usb, root + "primary%3AMusic", root + "home%3ADocuments",
+            "content://other.documents/tree/A75E-1207%3AMusic")
+        assertEquals(setOf(card, usb), disconnectedTrees(grants, emptySet()))
+        assertEquals(setOf(usb), disconnectedTrees(grants, setOf("a75e-1207")))
+        assertTrue(disconnectedTrees(grants, setOf("a75e-1207", "a1b2c3d4-2026-45de-a9ba-123456789abc")).isEmpty())
+    }
+
     @Test fun playlistDocumentsNeverBecomeTracks() {
         assertNull(supportedType("Trail.m3u8", "audio/x-mpegurl"))
         assertNull(supportedType("Trail.M3U8", "audio/mp3"))

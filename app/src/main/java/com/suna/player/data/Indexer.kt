@@ -90,6 +90,10 @@ class Indexer(private val context: Context, private val dao: LibraryDao) {
                         }
                     }
                     for (tree in options[Pref.folders]) {
+                        if (tree in allowed.offlineTrees) {
+                            scannedTrees.remove(tree)
+                            continue
+                        }
                         attempt(tree) {
                             if (tree !in allowed.sources) throw SecurityException()
                             val generation = treeGeneration(tree, volumes)
