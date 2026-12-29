@@ -37,7 +37,7 @@ python3 tools/verify_artifacts.py --bundletool "$BUNDLETOOL"
 python3 tools/license_inventory.py
 ```
 
-Run connected tests on a dedicated Android device. The normal connected task installs and uninstalls the application. The independent [benchmark module](PERFORMANCE.md) uses a separate application ID. Never distribute a profile, benchmark or test APK.
+Run connected tests on a dedicated Android device with no prior Suna install. The connected task installs and uninstalls the application. On Android 8 an existing install produced an empty report. The Gradle check rejects missing or empty reports. Verify the number of completed tests, errors and skips for each device. The independent [benchmark module](PERFORMANCE.md) uses a separate application ID. Never distribute a profile, benchmark or test APK.
 
 The verifier checks both APKs and the AAB for permission changes, exported components, packaged media fixtures, ZIP integrity and native library alignment. It checks the debug APK signature, release profiles, startup DEX layout and bundletool validation. The [Android 16 KB page guide](https://developer.android.com/guide/practices/page-sizes) also calls for runtime testing on a compatible system.
 

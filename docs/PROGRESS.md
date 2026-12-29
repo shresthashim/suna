@@ -114,3 +114,9 @@
 - A migration test exposed a Kotlin serialization mismatch in the Android test runtime. Aligned the debug runtime with Room's test helper. The migration and playback tests then passed, including duplicate tracks. Verified nine saved ranks and the system Next command after a force-stop.
 - The interrupted full test run left no results. Rebuilt the Android 15 lab, validated the bundletool checksum and rebuilt the debug and profile APKs. All 44 JVM tests passed. Debug lint reported three warnings and no errors.
 - The repeat run passed all 26 connected tests on Android 15 with no failures or skips. Corrected the sample library copy command after the directory-dot form failed on the fresh emulator.
+
+## 2026-12-29 · Android 8 playback
+
+- Replaced the Android 10 test gates with real MediaStore fixtures for Android 8 and 9. Confirmed deletion of the generated provider rows. Device tests now use local content URIs for all sixteen codec samples on legacy storage.
+- Fixed an Android 8.0 native MP3 decoder crash and the missing MP3 overlap on this system. Verified the title change against audio output timing. Added a regression test for the final buffer.
+- Caught a false success from a failed Android test APK install, then verified the Gradle guard rejects empty reports. The clean run passed 45 JVM and 26 Android 8.0 tests. See the [compatibility notes](TEST_REPORT.md#android-8-playback-and-legacy-storage).

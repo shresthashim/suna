@@ -81,7 +81,7 @@ Launch **Suna** and choose **Allow media access** or **Choose a folder**. Open a
 <details>
 <summary><strong>Build checks and unsigned release outputs</strong></summary>
 
-Run connected tests on a dedicated emulator or test device. Android's test runner installs and removes the application. Keep personal app data on a different device.
+Run connected tests on a dedicated emulator or test device with no prior Suna install. Android's test runner installs and removes the application. Keep personal app data on a different device.
 
 ```sh
 ./gradlew :app:testDebugUnitTest :app:lintDebug
