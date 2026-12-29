@@ -230,3 +230,11 @@ All 34 tests passed on the API 34 x86_64 AOSP emulator at 900 × 1950 and 360 dp
 3. Shared **Sajha**. Room now had two accessible videos, while only Sajha appeared in the library. Re-enabling Cloud Atlas in **Duplicates and hidden files** showed both recordings. The full video grant remained off.
 4. Turned off **Remember history** and opened History. **Privacy settings** returned to the correct switch. Played Sajha, switched to Listen and put the display to sleep. With Android reporting `Asleep`, two pauses around a system Play command gave positions of 16,889 and 22,289 ms. On wake the player showed 0:22. Watch displayed the paused picture at the same position.
 5. Room still contained both queue rows. The sum of plays, latest history timestamp and daily listening row count were all zero. History continued to show **History is off**. Resume positions use a separate preference.
+
+## Fullscreen orientation on Android 16
+
+On an AOSP x86_64 API 36 phone at 900 × 1950 and 360 dpi, paused **Sajha**, entered fullscreen, tapped Rotate, then locked and unlocked the controls. The previous build changed Android's orientation request from sensor landscape to locked to unspecified. The video returned to portrait. At 1620 × 2160 (720 dp smallest width), Android ignored the same landscape request, leaving a visible button with no effect.
+
+The new APK restored sensor landscape after unlocking. The screen stayed at 90° and the picture stayed paused at 0:01. Exiting fullscreen restored the activity's original unspecified orientation and the display returned to portrait. At 720 dp, rotation was left to Android with no inactive button. Rotating the display while locked kept the paused frame and the unlock control visible. Unlocking restored playback, captions, speed, aspect ratio and other controls. Reducing the display to 400 dp restored Rotate.
+
+During the manual setup Android logged a startup timeout in `com.android.systemui`. The emulator recovered after selecting Wait. Reset display size, user rotation and font scale and restarted the emulator before running the suite.
