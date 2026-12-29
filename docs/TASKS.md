@@ -4,7 +4,7 @@
 | --- | --- | --- |
 | P0 | Inspect workspace, SDK, naming and library choices | Initial review complete |
 | P0 | Native Android project, Gradle wrapper and toolchain | Build verified |
-| P0 | MediaStore, folder grants, indexing and durable library | Tested full, partial, revoked and overlapping access on Android 15 |
+| P0 | MediaStore, folder grants, indexing and durable library | Verified grant changes on Android 15 and replacement card IDs after a screen-off reconnect on 8.1 |
 | P0 | Single playback service, queue, audio-only video and resume | Implemented and core path tested |
 | P0 | Onboarding, home, library, search, playlists, video, player, settings | Implemented, UI navigation tested |
 | P0 | Shuffle order and migration from the first database | Verified next, move, remove, restore and original order in Android 15 tests |
@@ -14,6 +14,6 @@
 | P1 | Recommendations, local backup, shortcuts and widgets | Implemented, backup rollback and launcher tests passed |
 | P0 | Visual, engineering and usability reviews | Completed the three passes on Android 15, including adaptive and large-text review |
 | P1 | Battery Saver, focus interruptions and audio routing | Tested on Android 15, physical routes still open |
-| P1 | Format and device compatibility | 16 samples exercised on Android 8.0, 9, 10 and 15, further version checks in progress |
+| P1 | Format and device compatibility | 16 samples exercised on Android 8.0, 8.1, 9, 10 and 15, further version checks in progress |
 | P0 | Build verification, screenshots and handoff | In progress |
 | Release | Trademark, signing and physical device matrix | Open |

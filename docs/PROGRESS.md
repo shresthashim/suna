@@ -143,3 +143,9 @@
 - Ejecting the active virtual SD card on Android 15 caused Android to terminate the process. With the new storage listener the process survived, including during screen-off playback. A preloaded card track could leave the queue without interrupting the current phone track.
 - Corrected a stale library row under a persisted folder grant. Checked unavailable, partial and reconnected [playlist screens](GALLERY.md#a-drive-comes-back) and a paused video thumbnail. The playlist kept all three slots.
 - 47 JVM tests passed and debug lint reported no errors. One Android 15 run ended when the emulator went offline. Confirmed the leftover zero-byte test URI, cleaned it up and repeated the suite. All 30 tests passed with zero skips. The original nine audio files and two videos remained.
+
+## 2026-12-29 · Card reconnects with new media IDs
+
+- Android 8.1 changed the MediaStore ID each time a portable volume returned. Reproduced lost links to a favorite and a playlist. The previous APK failed both new Room checks. The updated APK passed all six library tests.
+- Added conservative same-drive matching, retained playlist order and handled late rows after the screen turns back on. Verified [foreground and screen-off recovery](TEST_REPORT.md#reconnecting-a-card-on-android-81) in the running app.
+- All 52 JVM tests and all 34 Android 8.1 tests passed with zero skips. The emulator retained nine songs and two videos. Debug lint reported zero errors and three warnings.
