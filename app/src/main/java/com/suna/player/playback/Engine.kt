@@ -121,7 +121,7 @@ class Engine(private val app: Suna) : Player.Listener {
         override fun onAudioDevicesRemoved(removed: Array<out AudioDeviceInfo>) = output.refresh()
     }
 
-    private val drives = app.observeDrives(::eject) { catalog.scan(change = true) }
+    private val drives = app.observeDrives(::eject, catalog::driveChanged)
 
     init {
         player.addListener(this)

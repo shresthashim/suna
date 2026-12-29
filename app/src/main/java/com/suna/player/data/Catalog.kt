@@ -145,6 +145,7 @@ class Catalog(
     }
     private var observation: Job? = null
     private var scheduled: Job? = null
+    private var recheckDrive = false
 
     fun report(text: String) { messages.tryEmit(text) }
 
@@ -165,9 +166,20 @@ class Catalog(
         scheduled = task("Couldn't read the library") { indexer.scan(settings.read(), force, change) }
     }
 
+    internal fun driveChanged() {
+        // Mount can precede the scanner's final notification. While the screen is
+        // off there is no content observer to see that notification.
+        recheckDrive = true
+        scan(change = true)
+    }
+
     fun setVisible(visible: Boolean) {
         observation?.cancel()
         if (!visible) return
+        if (recheckDrive) {
+            recheckDrive = false
+            scan(change = true)
+        }
         observation = scope.launch {
             settings.values.filterNotNull().map { it[Pref.observe] to it[Pref.folders] }
                 .distinctUntilChanged().collectLatest { (observe, trees) ->
