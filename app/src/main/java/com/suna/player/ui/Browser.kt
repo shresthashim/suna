@@ -104,6 +104,7 @@ fun Browser(route: Route, twoColumns: Boolean) {
         }
     }
     val rows = result.items
+    val savedCount = if (mix == null) 0 else entries[mix.id].orEmpty().size
     val count = if (grouped) result.groups.size else rows.size
     val title = when {
         cat == "Playlist" -> mix?.name ?: "Playlist"
@@ -191,8 +192,12 @@ fun Browser(route: Route, twoColumns: Boolean) {
                     search -> Empty("No matches", "Try a shorter name or another filter.")
                     lists || cat == "Playlists" -> Empty("Make your first mix", "Pick songs and videos, then put them in your own order.",
                         "New playlist") { model.create() }
+                    mix != null && savedCount > 0 -> Empty("Recordings unavailable",
+                        "This playlist is saved. Reconnect your drive or check access and library filters.",
+                        "Manage library") { model.go(Page.Storage) }
                     mix != null -> Empty("Nothing in this playlist", "Pick songs and videos from your library.",
                         "Add recordings") { model.go(Page.AddMedia, key = mix.id) }
+                    model.library.items.isEmpty() && model.scan.offlineTrees.isNotEmpty() -> DisconnectedDrive()
                     model.library.items.isEmpty() -> Empty("No media here", "Choose folders, permissions or filters.",
                         "Manage library") { model.go(Page.Storage) }
                     else -> Empty("Nothing here yet", "This view fills as you listen and organize your library.")
@@ -207,14 +212,15 @@ fun Browser(route: Route, twoColumns: Boolean) {
                                 "Playlist" -> R.drawable.playlist_sleeve
                                 else -> R.drawable.album_sleeve
                             })
-                        val summary = quantity(R.plurals.items, rows.size) + " · " + rows.sumOf(Item::duration) / 60000 + " min"
+                        val summary = if (rows.size < savedCount) "${rows.size} of $savedCount available"
+                            else quantity(R.plurals.items, rows.size) + " · " + rows.sumOf(Item::duration) / 60000 + " min"
                         if (mix == null) Small(summary, Modifier.padding(top = 12.dp))
                         else Row(Modifier.widthIn(max = 480.dp).fillMaxWidth().padding(horizontal = if (grid) 0.dp else 8.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                             if (rows.size > 1) Action(R.drawable.ic_move, "Reorder playlist") {
                                 model.go(Page.OrderPlaylist, key = mix.id)
                             } else Spacer(Modifier.width(48.dp))
-                            Small(summary, max = 2)
+                            Small(summary, Modifier.weight(1f, fill = false), max = 2)
                             LayoutToggle(grid)
                         }
                     }
@@ -250,7 +256,12 @@ fun Browser(route: Route, twoColumns: Boolean) {
                     else -> R.drawable.album_sleeve
                 }
                 val first = group.rows.firstOrNull()
-                val subtitle = (if (group.mix != null) "Playlist · " else "") + quantity(R.plurals.items, group.rows.size)
+                val total = group.mix?.let { entries[it.id].orEmpty().size } ?: 0
+                val subtitle = when {
+                    group.rows.size < total -> "${group.rows.size} of $total available"
+                    group.mix != null -> "Playlist · " + quantity(R.plurals.items, group.rows.size)
+                    else -> quantity(R.plurals.items, group.rows.size)
+                }
                 val open = {
                     if (search) model.rememberSearch()
                     model.go(Page.Collection, if (group.mix != null) "Playlist" else cat, group.key)

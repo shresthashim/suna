@@ -53,6 +53,13 @@ internal fun collection(items: List<Item>, name: String, key: String = ""): List
 }
 
 @Composable
+internal fun DisconnectedDrive() {
+    val model = ui
+    Empty("Drive disconnected", "Reconnect your drive to see its recordings. Your playlists are saved.",
+        "Manage library") { model.go(Page.Storage) }
+}
+
+@Composable
 fun Home(twoColumns: Boolean) {
     val model = ui
     val items = model.library.items
@@ -82,7 +89,8 @@ fun Home(twoColumns: Boolean) {
         }
         if (items.isEmpty()) {
             if (!model.scan.busy && model.library.ready) item("empty") {
-                Empty("Your library starts here",
+                if (model.scan.offlineTrees.isNotEmpty()) DisconnectedDrive()
+                else Empty("Your library starts here",
                     if (model.access.any) "No matching files yet. Try another folder or adjust your library filters."
                     else "Let Suna find music and videos on your device, or pick one folder.",
                     "Manage library") { model.go(Page.Storage) }

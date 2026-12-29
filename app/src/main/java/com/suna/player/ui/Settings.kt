@@ -219,7 +219,8 @@ private fun Storage() {
         if (folders.isNotEmpty()) {
             item { Section("Selected folders") }
             items(folders.toList()) { uri ->
-                RowAction(uri.toUri().lastPathSegment ?: "Folder", R.drawable.ic_folder, trailing = {
+                val hint = if (uri in model.scan.offlineTrees) "Drive disconnected. Reconnect it to see these files." else null
+                RowAction(uri.toUri().lastPathSegment ?: "Folder", R.drawable.ic_folder, hint, trailing = {
                     Action(R.drawable.ic_close, "Remove folder") {
                         model.request = Request("Stop reading this folder?", "Files will remain on your device.",
                             button = "Remove") {

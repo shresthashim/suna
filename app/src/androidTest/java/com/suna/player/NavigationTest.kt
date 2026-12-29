@@ -156,6 +156,13 @@ class NavigationTest {
             screen.onNodeWithText("Add").assertIsNotEnabled()
             screen.onNodeWithContentDescription("Back").performClick()
             waitFor(hasText("Mountain mix"))
+            // Removing the only test file should leave a recoverable playlist.
+            screen.runOnUiThread { app.engine.value?.player?.pause() }
+            media.remove(uri)
+            app.catalog.scan(force = true)
+            waitFor(hasText("Recordings unavailable"))
+            screen.onNodeWithText("Manage library").assertHasClickAction()
+            assertEquals(1, runBlocking { app.catalog.dao.members(mix.id).size })
         } finally {
             screen.runOnUiThread { app.engine.value?.player?.pause() }
             media.close()

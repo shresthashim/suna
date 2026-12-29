@@ -42,7 +42,12 @@ internal fun accessForGrants(grants: List<Boolean>): Access {
     return Access(grants.first(), video, !video && grants.getOrNull(2) == true)
 }
 
-data class Scan(val busy: Boolean = false, val problem: String? = null, val complete: Boolean = false)
+data class Scan(
+    val busy: Boolean = false,
+    val problem: String? = null,
+    val complete: Boolean = false,
+    val offlineTrees: Set<String> = emptySet(),
+)
 
 class Indexer(private val context: Context, private val dao: LibraryDao) {
     val status = MutableStateFlow(Scan())
@@ -57,7 +62,7 @@ class Indexer(private val context: Context, private val dao: LibraryDao) {
     suspend fun scan(options: Options, force: Boolean = false, change: Boolean = false) =
         withContext(Dispatchers.IO) {
             lock.withLock {
-                status.value = Scan(busy = true)
+                status.value = Scan(busy = true, offlineTrees = status.value.offlineTrees)
                 val sources = mutableSetOf<String>()
                 var issue: String? = null
                 suspend fun attempt(source: String, block: suspend () -> Unit) {
@@ -119,7 +124,7 @@ class Indexer(private val context: Context, private val dao: LibraryDao) {
                     grants.value = Grants(emptySet())
                     issue = "Couldn't refresh the library. Try again when storage is available."
                 } finally {
-                    status.value = Scan(problem = issue, complete = true)
+                    status.value = Scan(problem = issue, complete = true, offlineTrees = grants.value?.offlineTrees.orEmpty())
                 }
             }
         }
