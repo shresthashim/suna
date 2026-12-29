@@ -4,7 +4,20 @@
 
 **One offline library for your songs and videos.** Start a live session, tap **Listen**, and slip your phone into your pocket. The sound keeps playing when the screen locks. Tap **Watch** to pick up the picture at the same point.
 
-[See the gallery](docs/GALLERY.md) &nbsp; · &nbsp; [Build and install](#build-and-install) &nbsp; · &nbsp; [Try the sample library](#try-the-sample-library) &nbsp; · &nbsp; [Read the test report](docs/TEST_REPORT.md)
+[![Download the Suna APK for Android](brand/download-apk.svg)](https://github.com/shresthashim/suna/releases/download/v0.1.0-preview.1/suna-0.1.0-preview.1.apk)
+
+**Android 8.0+** &nbsp; · &nbsp; **3.3 MB** &nbsp; · &nbsp; [0.1.0 Preview 1](https://github.com/shresthashim/suna/releases/tag/v0.1.0-preview.1) &nbsp; · &nbsp; [Install help](#install-on-android) &nbsp; · &nbsp; [SHA-256](https://github.com/shresthashim/suna/releases/download/v0.1.0-preview.1/SHA256SUMS)
+
+<details>
+<summary><strong>Scan with your phone to open the release</strong></summary>
+
+<a href="https://github.com/shresthashim/suna/releases/tag/v0.1.0-preview.1"><img src="docs/releases/preview-1.png" width="196" height="196" alt="QR code for the Suna Preview 1 release on GitHub"></a>
+
+Choose [`suna-0.1.0-preview.1.apk`](https://github.com/shresthashim/suna/releases/download/v0.1.0-preview.1/suna-0.1.0-preview.1.apk) under **Assets**.
+
+</details>
+
+[Gallery](docs/GALLERY.md) &nbsp; · &nbsp; [Build from source](#build-and-install) &nbsp; · &nbsp; [Sample library](#try-the-sample-library) &nbsp; · &nbsp; [Test report](docs/TEST_REPORT.md)
 
 | Home | Now playing | Library |
 | :---: | :---: | :---: |
@@ -60,11 +73,33 @@ Suna has **no Internet permission, ads, accounts or analytics**. The [Android ma
 
 Turn off history or clear it in **Settings → Privacy & backup**. To stop saving positions, turn off **Settings → Playback → Resume playback**. The queue stays in order. Backups and playlists can contain filenames, folders and listening details. Pick a local destination in the system file chooser to keep exports on the device.
 
+## Install on Android
+
+1. [Download the Suna APK](https://github.com/shresthashim/suna/releases/download/v0.1.0-preview.1/suna-0.1.0-preview.1.apk) on your phone. One file works on 32-bit and 64-bit ARM and x86 devices.
+2. Open the APK in **Downloads** and tap **Install**. If Android asks, review the [install permission for your browser or file manager](https://support.google.com/pixelphone/answer/7391672). You can switch it off again after installation. Keep Play Protect enabled.
+3. Open **Suna**. Choose **Allow media access** for your library, or **Choose a folder** to share just one collection. If you already granted access, tap **Open library**.
+4. Pick a video in **Library → Videos**, tap **Listen** and lock the screen. Return to **Watch** to bring back the picture.
+
+This GitHub preview is signed with a development certificate and has debugging disabled. Before switching from another build, save a local backup in **Settings → Privacy & backup**. Android can refuse updates signed with a different key. [Check what a backup includes](docs/ARCHITECTURE.md#portable-library-backup) before removing an existing install.
+
+<details>
+<summary><strong>Check your download or troubleshoot installation</strong></summary>
+
+Download the [checksum file](https://github.com/shresthashim/suna/releases/download/v0.1.0-preview.1/SHA256SUMS) into the same folder as the APK. On Linux, run `sha256sum -c SHA256SUMS`. The expected SHA-256 for Preview 1 is `baa8cf3f80600fc98db8a9b31a270ee579884259011e2cf089c7eac9e343c231`.
+
+- **App not installed** — Check for a different Suna installation, a newer version, limited storage or a device policy. Keep your library backup and existing installation until you know why Android refused the update.
+- **No songs or videos** — Open **Settings → Media library**, check access and filters, and refresh. On recent Android versions, video and music permissions are separate.
+- **A file won’t play** — Open **File details** to check its tracks. [Compare the tested formats](docs/COMPATIBILITY.md#decode-results). Device decoders vary.
+
+[Release notes](https://github.com/shresthashim/suna/releases/tag/v0.1.0-preview.1) &nbsp; · &nbsp; [Known issues](docs/KNOWN_ISSUES.md) &nbsp; · &nbsp; [Report a problem](https://github.com/shresthashim/suna/issues)
+
+</details>
+
 ## Build and install
 
 **Android 8.0+** &nbsp; · &nbsp; `com.suna.player` &nbsp; · &nbsp; Kotlin and Jetpack Compose
 
-This is a development build. The [release checklist](docs/RELEASE.md) tracks name clearance, physical device testing and production signing. There is no public store release.
+For a ready-to-install build, use the [GitHub preview](https://github.com/shresthashim/suna/releases/tag/v0.1.0-preview.1). The commands below build a local debug APK. The [release checklist](docs/RELEASE.md) tracks name clearance, physical device testing and production signing.
 
 Install JDK 21 and the Android SDK. Set `ANDROID_HOME` and put `sdkmanager` and `adb` on your path. The first build downloads the pinned Gradle distribution and dependencies.
 
@@ -76,7 +111,7 @@ sdkmanager "platform-tools" "platforms;android-37.1" "build-tools;36.0.0"
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Launch **Suna** and choose **Allow media access** or **Choose a folder**. If Android already shares songs or videos with Suna, tap **Open library**. Open a video from Library and switch between **Watch** and **Listen**. To make audio the default, enable **Settings → Playback → Listen to videos by default**.
+To play videos as audio by default, enable **Settings → Playback → Listen to videos by default**.
 
 <details>
 <summary><strong>Build checks and unsigned release outputs</strong></summary>
@@ -85,6 +120,7 @@ Run connected tests on a dedicated emulator or test device with no prior Suna in
 
 ```sh
 ./gradlew :app:testDebugUnitTest :app:lintDebug
+./gradlew :app:assemblePreview :app:lintPreview
 ./gradlew :app:connectedDebugAndroidTest
 ./gradlew :app:assembleRelease :app:bundleRelease
 ```
@@ -92,10 +128,11 @@ Run connected tests on a dedicated emulator or test device with no prior Suna in
 | Output | Path |
 | --- | --- |
 | Installable debug APK | `app/build/outputs/apk/debug/app-debug.apk` |
+| Installable local preview | `app/build/outputs/apk/preview/app-preview.apk` |
 | Unsigned release APK | `app/build/outputs/apk/release/app-release-unsigned.apk` |
 | Unsigned Android App Bundle | `app/build/outputs/bundle/release/app-release.aab` |
 
-A release needs the maintainer's signing key. Keep credentials outside the repository. See [release preparation](docs/RELEASE.md).
+A local preview uses your development key. A production release needs the maintainer's signing key. Keep credentials outside the repository. See [release preparation](docs/RELEASE.md).
 
 The [performance guide](docs/PERFORMANCE.md) covers profile generation and Android Macrobenchmark. The benchmark app uses a separate package. Its test audio and benchmark tools stay out of the installable player.
 
