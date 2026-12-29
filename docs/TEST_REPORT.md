@@ -25,6 +25,14 @@ On 29 December 2026 the [GitHub pre-release](https://github.com/shresthashim/sun
 - All 62 JVM tests and 14 Python checks passed. Preview lint reported zero errors, a redundant icon directory qualifier and a shortcut usage hint. Debug lint also reported two tool update warnings.
 - The revised instrumentation APK compiled. Installation, in-place upgrade and headset operation on this preview still need device checks. The [earlier emulator results](#decoder-recovery-regression-runs) used a different APK. The Android 11 workaround limits the queue exposed to the platform controller on that version.
 
+### Local production artifacts
+
+Built the unsigned APK and Android App Bundle from the same application sources. Release lint reported zero errors, three warnings and one hint. [The artifact verifier](../tools/verify_artifacts.py) checked debug, preview, release APK and release bundle together. Only the GitHub preview and its checksum are public download assets.
+
+- The release APK was 3,322,218 bytes. The unsigned AAB was 7,384,211 bytes. Both included baseline profiles.
+- Google bundletool 1.18.3 validated the bundle and reported `PAGE_ALIGNMENT_16K`. R8 identified one startup DEX out of two. All eight native library files matched the preview. A physical 16 KB ARM device remains on the [release checklist](RELEASE.md).
+- The profile and benchmark test targets compiled. Six additional Python tests checked the [benchmark exporter](../tools/benchmark_report.py), for 20 passing tool tests. Feeding the earlier Android 15 measurements through the exporter retained all 387 frame samples and excluded the added test identifiers. No new device timings were collected for Preview 1.
+
 ## Index and persistence checkpoint
 
 On 28 December 2026 the Android 15 AOSP x86_64 emulator (900 × 1950, 360 dpi) executed four instrumentation tests with zero failures and zero skips. These check SDK-specific permissions, inserting and deleting a real temporary WAV through MediaStore, missing volume state and ordered queue/playlist persistence. Nine JVM tests passed for search, metadata, filtering, shuffle, timing and lyrics.

@@ -12,6 +12,8 @@ python3 tools/import_profiles.py
   -Pandroid.testInstrumentationRunnerArguments.class=com.suna.measure.MeasureSuna
 ```
 
+The startup journey allows up to 30 iterations, and the longer playback journey allows up to 40. These are limits for future profile collection. They do not change the five timed iterations in each benchmark or the historical results below.
+
 The unminified capture variant keeps class names intact. The first journey records startup and access to Home. The second selects a local recording, pauses it, opens the queue, uses system Back, scrolls and searches. The importer merges ART flags by descriptor, limits additions to Suna classes and writes startup and baseline rules into `app/src/main/baselineProfiles`. Libraries can contribute their own rules separately. R8 rewrites the profiles for the minified target. Regenerate them after changing the main journeys.
 
 The fixture inserts 48 silent twelve-second WAVs, grants read access to audio for the benchmark install and removes the URIs it created at teardown. Use a clean test library to keep results comparable. A host interruption can prevent teardown. Check the owner package and identifier before removing any residual test items.
@@ -24,6 +26,12 @@ The fixture inserts 48 silent twelve-second WAVs, grants read access to audio fo
 - `LargeLibraryTest` writes 10,000 synthetic rows into in-memory Room, reads and filters them, searches with and without a typo, shuffles, saves the queue and reconciles 2,101 removals. `CollectionScaleTest` is a separate JVM test using 50,000 records before exclusions. Neither measures disk throughput for scanning 50,000 media files.
 
 Find generated logs and Perfetto traces under `benchmark/build/outputs/connected_android_test_additional_output`. Only share traces from synthetic libraries. Inspect versioned APK profiles and packaged permission boundaries with [the build verifier](../tools/verify_artifacts.py).
+
+To prepare numbers for review, pass the AndroidX JSON file to [benchmark_report.py](../tools/benchmark_report.py). It requires all four measurements, checks each iteration and frame count, and writes a new file with numeric samples only. Record the device, build variant and test conditions alongside each report.
+
+```sh
+python3 tools/benchmark_report.py path/to/com.suna.measure-benchmarkData.json sample.json
+```
 
 ## Initial capture · 28 December 2026
 

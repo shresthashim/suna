@@ -16,6 +16,7 @@ class GenerateProfiles {
 
     @Test fun launch() = profile.collect(
         packageName = TARGET,
+        maxIterations = 30,
         includeInStartupProfile = true,
         filterPredicate = { "Lcom/suna/player/" in it },
     ) {
@@ -27,6 +28,8 @@ class GenerateProfiles {
 
     @Test fun listen() = profile.collect(
         packageName = TARGET,
+        // Playback and search previously reached the default 15-iteration ceiling.
+        maxIterations = 40,
         filterPredicate = { "Lcom/suna/player/" in it },
     ) {
         pressHome()

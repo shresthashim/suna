@@ -202,3 +202,9 @@ See [GitHub Preview 1](https://github.com/shresthashim/suna/releases/tag/v0.1.0-
 - Built and verified the non-debuggable preview using the development signer. The debug and preview checks passed in resource-limited builds without an emulator. [Recorded the checks and limitations](TEST_REPORT.md#github-preview-1).
 - Published the [APK and checksum](https://github.com/shresthashim/suna/releases/tag/v0.1.0-preview.1) as a pre-release and compared an anonymous download against the original. Added a [README install guide](../README.md#install-on-android), QR code and direct APK link.
 - Kept production signing and store distribution on hold. Real-device installation, updates, audio routes and the Android 11 Bluetooth workaround still need testing.
+
+## 2026-12-29 · Preview handoff
+
+- Validated the public download, rendered README links and GitHub feedback form. Added [device checks](RELEASE.md#on-device-preview-checks) for install, upgrade, offline playback and Bluetooth.
+- Verified the [local unsigned APK and bundle](TEST_REPORT.md#local-production-artifacts). Preserved the R8 mappings privately. The preview, lint and release builds ran separately with a 3 GiB hard limit and zero swap allocation in each build scope.
+- Compiled both benchmark targets and tested export of numeric measurements without trace paths. Keep the earlier Android 15 timing data labeled as historical.
