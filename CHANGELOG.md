@@ -12,6 +12,7 @@
 ### Library
 
 - Discover recordings with Android’s media index or a chosen folder. Filter short or hidden files and manage overlapping locations.
+- See why a category is empty and choose more files from the library or playlist picker.
 - Search metadata and filenames, edit local labels and classify music videos.
 - Keep playlist slots while an SD card is away. Reconnect favorites, bookmarks and other saved details when Android assigns an unchanged file a new media ID and Suna can identify it uniquely.
 - Build mixed playlists across search filters. Import or export M3U playlists and restore personal data from a local backup.

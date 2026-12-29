@@ -70,6 +70,12 @@ The same playlist under three different access conditions. **After Rain** and th
 | --- | --- | --- |
 | ![Welcome with separate artwork and text](screenshots/large-welcome.webp) | ![Listen, Watch and the track menu still visible at double text size](screenshots/large-player.webp) | ![Seven horizontal bars with full day and time labels](screenshots/large-stats.webp) |
 
+On Android 13 in landscape at 200% text size, the artwork makes room for **Manage library** and **Choose lyrics**.
+
+| [Missing audio access](screenshots/large-picker.webp) | [Missing lyrics](screenshots/large-lyrics.webp) |
+| --- | --- |
+| ![Riverside song picker explaining how to change access](screenshots/large-picker.webp) | ![Cloud Atlas with space for instructions and the Choose lyrics button](screenshots/large-lyrics.webp) |
+
 ## Quick controls
 
 | [Move a track](screenshots/queue-move.webp) | [Track activity](screenshots/statistics.webp) | [Android widget](screenshots/widget.webp) |

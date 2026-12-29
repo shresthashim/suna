@@ -212,3 +212,11 @@ On Android 12L, Android's audio service reported `mHasSpatializerEffect:false`. 
 ## Android 13 audio access
 
 The API 33 x86_64 image passed all 34 tests. On a fresh install I allowed Music and audio and denied Photos and videos in the two Android dialogs. Room contained exactly nine accessible audio rows and no videos. The Videos tab had a generic empty message even though video permission was off. The system media panel showed **After Rain** and its cover. Tapping Pause changed the session to paused at 22,942 ms. Tapping Play returned it to playing at 23,000 ms. The queue held nine entries.
+
+## Guidance for limited libraries
+
+On the same Android 13 emulator (900 × 1950, 360 dpi), installed the new debug APK over the prior build. Audio access stayed on and video access stayed off. **Library → Videos** explained the missing permission. **Manage library → Media access** led to Android settings. After allowing Photos and videos, [both videos appeared](GALLERY.md#choose-what-to-share). **After Rain** was still paused in the same nine-song queue.
+
+With the **Music video** switch off for **Sajha**, the empty category led back to Videos. Enabling the switch in the video menu returned Sajha to Music videos. Saved the queue as **Riverside** and selected **Cloud Atlas** in the playlist picker. The Songs filter explained that the playlist already contained all available songs. Switching back to Videos kept the selection. After adding the video and revoking audio access, Riverside retained ten slots with one available. The Songs tab and the picker both explained that audio access was off.
+
+At 200% font scale in landscape, the original picker showed its illustration with the action below the fold. On the new APK, **Manage library** and **Choose lyrics** for **Cloud Atlas** both fit beside their explanations. [Compare the two views](GALLERY.md#small-screens-and-larger-text). Opening **Manage library** and pressing Back kept Riverside and the Songs filter. Verified the smaller illustration at 100% and the full artwork in portrait at both font scales. Restored default display settings before the clean test run.
