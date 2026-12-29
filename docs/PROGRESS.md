@@ -185,3 +185,7 @@
 ## 2026-12-29 · Standard Android 17 image
 
 - API 37.2 reported 4 KB pages. [All 34 cases passed](TEST_REPORT.md#standard-android-17-image) in airplane mode with the same two APKs as the 16 KB run. Neither Android 17 run recorded an app crash or ANR.
+
+## 2026-12-29 · App name overlap
+
+- Verified two different Apple listing IDs and developers using Suna in music software. Added both links to the [screening record](RELEASE.md#name-and-tagline). The app name and tagline remain provisional. The US and UK case portals did not provide authoritative current status during this check.
