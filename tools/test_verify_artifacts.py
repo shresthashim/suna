@@ -19,7 +19,12 @@ def manifest():
       {''.join(permissions)}
       <application android:allowBackup="false" android:usesCleartextTraffic="false">
         <activity android:name="com.suna.player.MainActivity" android:exported="true"
-            android:supportsPictureInPicture="true"/>
+            android:supportsPictureInPicture="true">
+          <intent-filter>
+            <action android:name="android.intent.action.MAIN"/>
+            <category android:name="android.intent.category.LAUNCHER"/>
+          </intent-filter>
+        </activity>
         <service android:name="com.suna.player.playback.PlaybackService" android:exported="false"
             android:foregroundServiceType="mediaPlayback"/>
         <receiver android:name="com.suna.player.launcher.PlayerWidget" android:exported="false"/>
@@ -40,6 +45,9 @@ class PackageChecks(unittest.TestCase):
             ('<uses-sdk', '<uses-permission-sdk-23 android:name="android.permission.RECORD_AUDIO"/><uses-sdk'),
             ('android:maxSdkVersion="32"', ''),
             ('<application ', '<application android:debuggable="true" '),
+            ('<application ', '<application android:testOnly="true" '),
+            ('<uses-sdk', '<uses-split android:name="another.apk"/><uses-sdk'),
+            ('android.intent.category.LAUNCHER', 'android.intent.category.DEFAULT'),
             ('android:allowBackup="false"', 'android:allowBackup="true"'),
             ('</application>', '<profileable android:shell="true"/></application>'),
             ('android:exported="false"', 'android:exported="true"'),

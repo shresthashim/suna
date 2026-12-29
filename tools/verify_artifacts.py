@@ -50,6 +50,8 @@ def check_manifest(xml, debug):
             check(permission.get(ANDROID + "maxSdkVersion") == "32", "Legacy read permission must end at Android 12L")
     application = root.find("application")
     check(application is not None, "Missing application")
+    check(application.get(ANDROID + "testOnly") != "true", "Test-only APK cannot be installed from Files")
+    check(not root.get("split") and not root.findall("uses-split"), "Expected a standalone APK")
     for flag in ("allowBackup", "usesCleartextTraffic"):
         check(application.get(ANDROID + flag) == "false", f"Check {flag}")
     check((application.get(ANDROID + "debuggable") == "true") == debug, "Wrong debuggable flag")
@@ -59,6 +61,11 @@ def check_manifest(xml, debug):
     activity = components.get(("activity", PACKAGE + ".MainActivity"))
     check(activity is not None and activity.get(ANDROID + "exported") == "true"
           and activity.get(ANDROID + "supportsPictureInPicture") == "true", "Check main activity and PiP")
+    check(any(
+        any(a.get(ANDROID + "name") == "android.intent.action.MAIN" for a in intent.findall("action")) and
+        any(c.get(ANDROID + "name") == "android.intent.category.LAUNCHER" for c in intent.findall("category"))
+        for intent in activity.findall("intent-filter")
+    ), "No launcher intent on MainActivity")
     player = components.get(("service", PACKAGE + ".playback.PlaybackService"))
     check(player is not None and player.get(ANDROID + "exported") == "false",
           "Expected a private playback service")
