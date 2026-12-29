@@ -28,6 +28,8 @@ The three shortcuts are generic actions. The widget's non-exported receiver only
 
 The clipped and scrolling preview uses a Media3 Compose PlayerSurface with a TextureView. Fullscreen and PiP use a SurfaceView for direct composition. Track selection requires an active foreground owner and a nonzero Android surface size. A departing owner releases its output, and only the last owner can clear the player surface. The fullscreen transition avoids animating the surface's alpha. A separate SubtitleView follows the player's cues and system caption style, with space for the transport controls.
 
+Fullscreen keeps the chosen phone orientation separate from the temporary control lock. Unlocking reapplies the choice. Leaving fullscreen restores the activity’s previous request. In multi-window mode, and on Android 16 or later with a smallest width of at least 600 dp, the system controls rotation. The [player](../app/src/main/java/com/suna/player/ui/Video.kt) hides the rotate action there and still locks its own gestures and controls.
+
 ## Song transitions
 
 Crossfade is off initially. A single Media3 AudioSink receives a configuration for the next song before draining a compatible gapless stream. The custom processor retains at most the requested one to four seconds plus a quarter-second tolerance from the outgoing PCM. When the queued identity, sample rate and channel layout match the next configuration, the processor combines that tail with the opening frames of the next song. Complementary smoothstep weights sum to one. No second player, audio focus request or background decoder is involved.
