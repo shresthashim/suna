@@ -17,6 +17,8 @@ These runs use Android emulators, a synthetic media library and Suna’s debug A
 | [17](measurements/connected/api37-16kb.json) | 37.0 | 16 KB | 34 | 13/16 | 891 ms | 633 ms |
 | [17](measurements/connected/api37.json) | 37.2 | 4 KB | 34 | 13/16 | 791 ms | 570 ms |
 
+The [decoder recovery build](TEST_REPORT.md#decoder-recovery-regression-runs) passed 34 tests on each of Android 8.0, 8.1, 9, 10 and the two Android 17 images. Android 11 through 14 and Android 16 show earlier completed runs. Android 15 has [separate playback and performance checks](TEST_REPORT.md).
+
 ## What the measurements mean
 
 - **Pages** shows the app's page size. The Android 17 Google APIs x86_64 image [simulates 16 KB userspace](https://source.android.com/docs/core/architecture/16kb-page-size/16kb). Its kernel reported 4 KB. A 16 KB ARM device is still needed for hardware validation.
@@ -62,7 +64,7 @@ Run the [report tool](../tools/device_report.py) immediately, before disconnecti
 
 ### Run the APKs directly
 
-When an emulator leaves little memory for Gradle, build both APKs before starting it. The following commands use the same AndroidJUnitRunner tests. Use a disposable emulator with no previous Suna installation. Run each step on the same device.
+On a memory-constrained host, keep the system image and virtual device on disk. A RAM-backed directory such as `/dev/shm` competes with the emulator for memory. Finish downloading and extracting one image, then build both APKs before starting that emulator. Shut it down before preparing another image. The following commands use the same AndroidJUnitRunner tests. Use a disposable emulator with no previous Suna installation. Run each step on the same device.
 
 ```sh
 ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
