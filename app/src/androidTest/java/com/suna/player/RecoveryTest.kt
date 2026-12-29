@@ -108,7 +108,15 @@ class RecoveryTest {
             while (player.currentPosition < before + 450) delay(40)
             assertTrue(player.playWhenReady)
 
+            // A transient gap during a surface handoff also keeps the clock moving.
             videoSurface(false, fullscreen, dispose = true)
+            delay(100)
+            videoSurface(true, preview)
+            delay(850)
+            assertTrue(player.playWhenReady)
+            assertTrue(player.currentPosition > before + 800)
+
+            videoSurface(false, preview, dispose = true)
             delay(1_500)
             assertFalse("A video with no sound kept playing with no picture", player.playWhenReady)
             val paused = player.currentPosition
