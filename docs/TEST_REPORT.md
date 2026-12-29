@@ -7,6 +7,16 @@ Start with the [Android playback checks](COMPATIBILITY.md) for comparable result
 - [Mixed playlists](#mixed-playlist-editing) · [Shuffle and Play next](#play-next-during-shuffle) · [Power and interruptions](#power-interruptions-and-output)
 - [Large collections](PERFORMANCE.md#runtime-pass) · [Startup measurements](PERFORMANCE.md) · [Release checks](RELEASE.md)
 
+## Home screen widgets on Android 12
+
+The gallery and controls were exercised on an isolated Android 12 (API 31, x86_64) AOSP emulator with Quickstep. No personal media or Google account was used. The first display was 720 × 1512 at 300 dpi. The smaller repeat runs used 576 × 1216 at 240 dpi with airplane mode on.
+
+- The [launcher tests](../app/src/androidTest/java/com/suna/player/LauncherTest.kt) checked six private providers, disabled periodic updates, both empty and populated layouts, cover replacement, favorite state and controls at 100% and 200% font scale. The [local tests](../app/src/test/java/com/suna/player/WidgetTest.kt) covered stable Daily mix selection, unavailable entries, favorites and lyric timing.
+- The first suite completed 35 of 36 cases. Video navigation reported a Media3 listener disposal on the instrumentation thread. A separate run showed the emulator’s System UI error dialog over the video. A later attempt timed out on a focus change. The interrupted run left a duplicate fixture, which was removed after matching its digest. With the smaller display and the Android fullscreen prompt acknowledged, the navigation path passed alone and as part of a complete 36-test run. The Watch transition in that run took 551 ms, with zero rebuffers or audio underruns.
+- A separate test host bound all six real providers at once. Tapping the record resumed the same paused item, the AMOLED strip paused it, and Artwork changed its favorite state. Skipping from Minimal changed the title on all players. Quick mix started the eleven-item Daily mix and then the one-item Favorites collection. Static placement did not start playback.
+- Lyrics opened the correct recording and imported a three-line LRC file. The first background run kept displaying the first line. The player now publishes the existing background clock while a listener needs it. A fresh service start from Quick mix then showed the expected lines at the start, around six seconds and around nine seconds without opening the activity. The [service test](../app/src/androidTest/java/com/suna/player/EngineTest.kt) also checks background clock advancement.
+- Quickstep presented the system pin dialog for each style from Settings. Pinning Artwork left the current item paused. Physical OEM launchers, power use and Bluetooth output still need device checks.
+
 ## GitHub Preview 1
 
 On 29 December 2026 the [GitHub pre-release](https://github.com/shresthashim/suna/releases/tag/v0.1.0-preview.1) shipped one installable APK and its [checksum](https://github.com/shresthashim/suna/releases/download/v0.1.0-preview.1/SHA256SUMS). The embedded source revision matches the Git tag. A signed-out download returned HTTP 200 and matched the locally verified APK byte for byte.

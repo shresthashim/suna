@@ -12,6 +12,7 @@
 | P1 | Mixed playlist picker, filtering and saved order | Tested on Android 15 and in Room with an offline member |
 | P1 | Sound shaping, sleep, loops, bookmarks, lyrics and output | Implemented, transition tests passed, hardware checks pending |
 | P1 | Recommendations, local backup, shortcuts and widgets | Implemented, backup rollback and launcher tests passed |
+| P1 | Six home screen widgets and Settings gallery | [Android 12 launcher and background checks](TEST_REPORT.md#home-screen-widgets-on-android-12). Physical launchers still need verification |
 | P0 | Visual, engineering and usability reviews | Completed the three passes on Android 15, including adaptive and large-text review |
 | P1 | Battery Saver, focus interruptions and audio routing | Tested on Android 15, physical routes still open |
 | P1 | Format and device compatibility | [Six runs on the decoder recovery build](TEST_REPORT.md#decoder-recovery-regression-runs). Android 11 Bluetooth and the remaining version checks are open |
