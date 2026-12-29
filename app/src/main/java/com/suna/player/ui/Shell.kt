@@ -81,6 +81,7 @@ fun SunaScreen(model: Model) {
 @Composable
 private fun Welcome() {
     val model = ui
+    val granted = model.access.full
     BoxWithConstraints(Modifier.fillMaxSize().background(Ink)) {
         val wide = maxWidth > maxHeight && maxWidth > 580.dp
         val artHeight = when {
@@ -115,11 +116,17 @@ private fun Welcome() {
                 Text("Find local music and videos, or choose a folder.",
                     style = type.bodyLarge, color = Color(0xffccc7bf))
                 Spacer(Modifier.height(24.dp))
-                Button(onClick = { model.choose(FileAction.Permissions) },
+                Button(onClick = {
+                    if (granted) {
+                        model.home(Page.Library)
+                        model.welcome()
+                    } else model.choose(FileAction.Permissions)
+                },
                     Modifier.fillMaxWidth().heightIn(min = 56.dp),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Ember, contentColor = Ink)) {
-                    Text("Allow media access", style = type.labelLarge, textAlign = TextAlign.Center)
+                    Text(if (granted) "Open library" else "Allow media access",
+                        style = type.labelLarge, textAlign = TextAlign.Center)
                 }
                 Spacer(Modifier.height(8.dp))
                 OutlinedButton(onClick = { model.choose(FileAction.Folder) },
@@ -130,7 +137,8 @@ private fun Welcome() {
                     Text("Choose a folder", style = type.labelLarge, textAlign = TextAlign.Center)
                 }
                 TextButton(onClick = { model.welcome() }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                    Text("Skip for now", style = type.titleSmall, color = Color(0xffc3beb6))
+                    Text(if (granted) "Go to Home" else "Skip for now",
+                        style = type.titleSmall, color = Color(0xffc3beb6))
                 }
             }
         }
@@ -264,7 +272,7 @@ internal fun FileRequests() {
                 FileAction.Permissions -> {
                     val requested = permissions()
                     val denied = requested.filter { context.checkSelfPermission(it) != android.content.pm.PackageManager.PERMISSION_GRANTED }
-                    if ((model.access.audio && model.access.video) ||
+                    if (model.access.full ||
                         (model.options[Pref.welcomed] && !model.access.partial && denied.isNotEmpty() &&
                         denied.none { activity?.shouldShowRequestPermissionRationale(it) == true } &&
                         model.options[Pref.asked])) {

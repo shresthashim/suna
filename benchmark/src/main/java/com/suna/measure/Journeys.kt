@@ -9,11 +9,15 @@ import androidx.test.uiautomator.Until
 internal fun MacrobenchmarkScope.requireNode(selector: BySelector): UiObject2 =
     checkNotNull(device.wait(Until.findObject(selector), 10_000)) { "Suna did not display $selector" }
 
+internal fun MacrobenchmarkScope.finishWelcome() {
+    val start = requireNode(By.text(java.util.regex.Pattern.compile("Skip for now|Go to Home|Library")))
+    if (start.text != "Library") start.click()
+}
+
 internal fun MacrobenchmarkScope.enterLibrary() {
     startActivityAndWait()
     check(device.wait(Until.hasObject(By.pkg(TARGET)), 10_000))
-    val start = requireNode(By.text(java.util.regex.Pattern.compile("Skip for now|Library")))
-    if (start.text == "Skip for now") start.click()
+    finishWelcome()
     requireNode(By.text("Library")).click()
     requireNode(By.desc("Refresh"))
     requireNode(By.textStartsWith(PREFIX))

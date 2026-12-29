@@ -153,3 +153,11 @@ The Android 9 AOSP x86_64 system also crashed on the MP3 decoder's switch from f
 A stronger codec assertion caught a 16-bit FLAC file playing without the PCM effects on Android 15. Media3 can request float samples from a decoder when the output supports them. The player now asks for integer PCM when decoding a standard-precision source. High-resolution source formats retain their existing path.
 
 On the AOSP Android 10 x86_64 emulator, MP3, WAV, 16-bit FLAC, AAC, Vorbis, Opus and the MP4 soundtrack all reached the PCM16 stage. The 24-bit 96 kHz FLAC advanced with PCM16 processing bypassed. The output route sets the final precision. All 26 Android 10 tests passed, including the MP3 transition at 9,125 ms and the Watch switch with zero underruns and zero rebuffers.
+
+## Genres and first launch
+
+Android 10 stored five genre names for the eight tagged songs in the test library. Querying a genre column on the audio table failed there. A new test using an MP3 tagged Jazz reproduced an empty genre after refresh. The indexer now reads the per-volume genre table on older Android versions. The repeat confirmed the tag and matched a lowercase search query. In the running app, Library showed Ambient, Electronic, Folk, Indie, Jazz and an Unclassified group. Both the Jazz collection and search returned Kathmandu at Dawn and After Rain.
+
+With storage access granted before first launch, the welcome action previously opened Android app settings. After the correction, **Open library** led to the eleven local recordings. The navigation test recreates the activity before tapping this action. All 28 connected Android 10 cases passed with zero skips, including the new genre check, welcome path and a nonzero level reading from the AAC video soundtrack.
+
+The Android 15 rerun also passed all 28 cases. Checked the new welcome action with both grants already present and the two-row Videos library. In a fresh 900 × 1950 recording, Sajha continued from 0:12 to 0:22 across Watch, Listen and Watch. Checked all 198 frames in a 540 × 220 rectangle inside the preview. No black frame met FFmpeg’s 97% black-pixel threshold at 12% luma. A debug launch under concurrent Gradle load logged 97 skipped frames before recording. See [minified performance tests](PERFORMANCE.md) for isolated measurements.

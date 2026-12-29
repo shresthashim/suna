@@ -21,8 +21,7 @@ class GenerateProfiles {
     ) {
         pressHome()
         startActivityAndWait()
-        val start = requireNode(By.text(java.util.regex.Pattern.compile("Skip for now|Library")))
-        if (start.text == "Skip for now") start.click()
+        finishWelcome()
         requireNode(By.desc("Settings"))
     }
 
