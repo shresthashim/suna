@@ -18,7 +18,6 @@ import androidx.media3.exoplayer.ExoPlayer
 import com.suna.player.Suna
 import com.suna.player.data.*
 import com.suna.player.domain.resumeAt
-import com.suna.player.domain.smartShuffle
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
@@ -31,6 +30,7 @@ data class Transport(
     val loading: Boolean = false,
     val waitingForFocus: Boolean = false,
     val shuffle: Boolean = false,
+    val order: List<Int> = emptyList(),
     val repeat: Int = 0,
     val listen: Boolean = false,
     val error: String? = null,
@@ -44,6 +44,8 @@ data class Transport(
     val trackRevision: Int = 0,
 ) {
     val current get() = queue.getOrNull(index)
+    val displayedIndex get() = if (order.isEmpty()) index else order.indexOf(index)
+    fun inPlayOrder() = if (order.isEmpty()) queue else order.map(queue::get)
     val showPause get() = playing || loading || waitingForFocus
     fun savingPower(options: Options) = systemSaver || options[Pref.powerSave]
 }
@@ -171,9 +173,13 @@ class Engine(private val app: Suna) : Player.Listener {
     private suspend fun restore() {
         val options = app.settings.read()
         val saved = dao.playback() ?: return
-        val items = withContext(Dispatchers.IO) {
+        val (items, order) = withContext(Dispatchers.IO) {
             val library = catalog.snapshot(options)
-            dao.queue().mapNotNull { row -> library.byId[row.uri]?.let { row.rank to it.playable() } }
+            val available = dao.queue().mapNotNull { row -> library.byId[row.uri]?.let { row to it } }
+            val order = if (saved.shuffle) restoredOrder(available.map { it.first })
+                ?: newOrder(available.map { it.second }, false, available.indexOfFirst { it.first.rank == saved.current })
+            else null
+            available.map { (row, item) -> row.rank to item.playable() } to order
         }
         if (selection != 0 || items.isEmpty()) return
         val index = items.indexOfFirst { it.first == saved.current }
@@ -183,6 +189,7 @@ class Engine(private val app: Suna) : Player.Listener {
         val duration = (items.getOrNull(index)?.second?.localConfiguration?.tag as? Item)?.duration ?: 0
         player.setMediaItems(items.map { it.second }, index.coerceAtLeast(0),
             if (index != -1 && options[Pref.remember]) resumeAt(saved.position, duration) else 0)
+        if (order != null) player.useOrder(order)
         refreshQueue()
         updateVideo()
         publish()
@@ -335,20 +342,19 @@ class Engine(private val app: Suna) : Player.Listener {
         additions = null
         recovery?.cancel()
         operation = requestPlayback {
-            val smart = shuffle && settings[Pref.smart]
-            val ordered = withContext(Dispatchers.Default) {
-                if (smart) smartShuffle(items) { it.artist } else items
-            }
-            val at = if (smart) 0 else if (shuffle) ordered.indices.random() else index
-            val first = ordered[at]
+            val smart = settings[Pref.smart]
+            val order = if (shuffle) withContext(Dispatchers.Default) { newOrder(items, smart) } else null
+            val at = order?.first() ?: index
+            val first = items[at]
             val startAt = start ?: if (settings[Pref.remember] && (first.video || first.duration >= 600_000))
                 resumeAt(dao.position(first.uri) ?: 0, first.duration) else 0
-            val playlist = prepareItems(ordered)
+            val playlist = prepareItems(items)
             initialized = true
             transport.value = state.copy(listen = listen, error = null, loopA = null, loopB = null)
-            player.shuffleModeEnabled = shuffle && !smart
+            player.shuffleModeEnabled = shuffle
             updateVideo()
             player.setMediaItems(playlist, at, startAt)
+            if (order != null) player.useOrder(order)
             player.prepare()
             player.play()
         }
@@ -364,8 +370,11 @@ class Engine(private val app: Suna) : Player.Listener {
             if (generation != selection) return@requestPlayback
             val playlist = prepareItems(items)
             if (generation != selection || player.mediaItemCount == 0) return@requestPlayback
-            val at = if (next) player.currentMediaItemIndex + 1 else player.mediaItemCount
+            val current = player.currentMediaItemIndex
+            val at = if (next) current + 1 else player.mediaItemCount
+            val order = player.playOrder()
             player.addMediaItems(at, playlist)
+            if (order.isNotEmpty()) player.useOrder(insertInOrder(order, current, at, playlist.size, next))
             catalog.report(if (next) "Playing next" else "Added to queue")
         }
     }
@@ -376,7 +385,7 @@ class Engine(private val app: Suna) : Player.Listener {
         } else if (player.mediaItemCount > 0) {
             failures = 0
             transport.value = state.copy(error = null)
-            if (player.playbackState == Player.STATE_ENDED) player.seekToDefaultPosition(0)
+            if (player.playbackState == Player.STATE_ENDED) player.seekToDefaultPosition(state.order.firstOrNull() ?: 0)
             if (player.playbackState == Player.STATE_IDLE) player.prepare()
             player.play()
         }
@@ -395,7 +404,7 @@ class Engine(private val app: Suna) : Player.Listener {
         if (player.currentPosition > 3000 || !player.hasPreviousMediaItem()) seek(0) else player.seekToPreviousMediaItem()
     }
     fun next() {
-        if (player.hasNextMediaItem()) player.seekToNextMediaItem() else if (player.mediaItemCount > 0) player.seekToDefaultPosition(0)
+        if (player.hasNextMediaItem()) player.seekToNextMediaItem() else if (player.mediaItemCount > 0) player.seekToDefaultPosition(state.order.firstOrNull() ?: 0)
     }
     fun seek(ms: Long) {
         val duration = player.duration.takeIf { it > 0 } ?: Long.MAX_VALUE
@@ -408,7 +417,19 @@ class Engine(private val app: Suna) : Player.Listener {
         Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
         else -> Player.REPEAT_MODE_OFF
     } }
-    fun shuffle() { player.shuffleModeEnabled = !player.shuffleModeEnabled }
+    fun shuffle() {
+        if (!player.shuffleModeEnabled && state.queue.isNotEmpty()) {
+            player.useOrder(newOrder(state.queue, settings[Pref.smart], player.currentMediaItemIndex))
+        }
+        player.shuffleModeEnabled = !player.shuffleModeEnabled
+    }
+
+    fun move(from: Int, to: Int) {
+        val order = state.order
+        if (from !in state.queue.indices || to !in state.queue.indices || from == to) return
+        if (order.isEmpty()) player.moveMediaItem(from, to)
+        else player.useOrder(order.toMutableList().apply { add(to, removeAt(from)) })
+    }
 
     fun loop() {
         val position = player.currentPosition
@@ -446,7 +467,7 @@ class Engine(private val app: Suna) : Player.Listener {
 
     private fun refreshQueue() {
         val items = (0 until player.mediaItemCount).mapNotNull { player.getMediaItemAt(it).localConfiguration?.tag as? Item }
-        transport.value = state.copy(queue = items, index = player.currentMediaItemIndex)
+        transport.value = state.copy(queue = items, index = player.currentMediaItemIndex, order = player.playOrder())
     }
 
     private fun publish() {
@@ -471,7 +492,7 @@ class Engine(private val app: Suna) : Player.Listener {
         val saved = Playback(current = player.currentMediaItemIndex, position = position,
             shuffle = player.shuffleModeEnabled, repeatMode = player.repeatMode, listen = state.listen)
         val resume = if (remember) player.currentMediaItem?.let { Resume(it.mediaId, position) } else null
-        snapshots.save(items, saved, resume)
+        snapshots.save(items, saved, resume, state.order)
         lastSave = SystemClock.elapsedRealtime()
     }
 
@@ -528,7 +549,7 @@ class Engine(private val app: Suna) : Player.Listener {
     }
 
     override fun onEvents(player: Player, events: Player.Events) {
-        val changed = queueChanged
+        val changed = queueChanged || events.contains(Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED)
         queueChanged = false
         if (changed) refreshQueue()
         if (events.containsAny(Player.EVENT_TRACKS_CHANGED, Player.EVENT_PLAYBACK_STATE_CHANGED,
@@ -539,7 +560,7 @@ class Engine(private val app: Suna) : Player.Listener {
                 Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_PLAYBACK_PARAMETERS_CHANGED))
             timingChanges.trySend(Unit)
         if (changed || events.containsAny(Player.EVENT_IS_PLAYING_CHANGED, Player.EVENT_POSITION_DISCONTINUITY,
-                Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED, Player.EVENT_REPEAT_MODE_CHANGED,
+                Player.EVENT_REPEAT_MODE_CHANGED,
                 Player.EVENT_MEDIA_ITEM_TRANSITION)) checkpoint(changed)
     }
 

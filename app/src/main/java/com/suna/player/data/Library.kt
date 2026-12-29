@@ -68,7 +68,7 @@ data class Bookmark(val uri: String, val position: Long, val label: String)
 data class Resume(@PrimaryKey val uri: String, val position: Long)
 
 @Entity
-data class QueueRow(@PrimaryKey val rank: Int, val uri: String)
+data class QueueRow(@PrimaryKey val rank: Int, val uri: String, val shuffleRank: Int? = null)
 
 @Entity
 data class Playback(
@@ -211,7 +211,7 @@ abstract class LibraryDao {
 @Database(
     entities = [Media::class, Mark::class, Mix::class, Entry::class, Bookmark::class,
         QueueRow::class, Playback::class, Resume::class, Daily::class, ScanPoint::class, Sidecar::class],
-    version = 1, exportSchema = true,
+    version = 2, exportSchema = true, autoMigrations = [AutoMigration(from = 1, to = 2)],
 )
 abstract class SunaDatabase : RoomDatabase() {
     abstract fun library(): LibraryDao

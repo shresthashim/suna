@@ -42,6 +42,14 @@ Playback time advances on the service looper. When paused with no deadline, the 
 
 A playlist-change reason invalidates the queue view. Metadata-only updates avoid scanning the timeline. The application-scoped writer coalesces pending saves, keeping the latest immutable queue reference and one resume position per changed URI. It maps rows and transacts off the main thread. Reordering preserves the current Media3 item even if two queue entries share the same URI.
 
+### Queue order during shuffle
+
+[Media3 shuffle](https://developer.android.com/media/media3/exoplayer/playlists#shuffle-mode) uses a permutation of the original playlist indexes. The session keeps both orders. The queue displays the active sequence and maps taps and removals back to original indexes. Dragging during shuffle changes the permutation. Switching shuffle off returns to the underlying list without reopening the current file.
+
+For a new shuffled queue, the first displayed item is the first one played. Choosing **Play next** inserts a contiguous block after the current occurrence in both orders. Appending adds to the end. Indexes distinguish multiple copies of a recording. These changes leave any saved playlist intact.
+
+[Room schema 2](../app/schemas/com.suna.player.data.SunaDatabase/2.json) adds a nullable shuffle rank to each saved queue row. On restore, rank gaps left by missing files are harmless. A version 1 session kept the shuffle flag only, so its first launch after the upgrade generates an order beginning with the current track. The [migration test](../app/src/androidTest/java/com/suna/player/MigrationTest.kt) uses the original schema and checks positions and repeated entries.
+
 ## Scope changes and document results
 
 Access comes from current Android grants. On resume, Suna checks active volumes, persisted tree grants and Android's selected-video set. The last case needs an ID query even on otherwise unchanged volumes. An in-memory filter sits in front of cached UI rows. Service restore, playlist export and backup independently recheck access. Losing a source removes its entries from a running queue. Personal marks and playlist membership stay in Room.

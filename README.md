@@ -31,7 +31,7 @@ Follow the clock from 0:12 to 0:21. This silent recording comes from a single ru
 - **Find the moment again.** Tap a timed lyric, bookmark a long recording, repeat a passage between A and B, or fall asleep at the end of a track.
 - **Shape the sound.** Save an EQ preset, overlap compatible songs by up to four seconds, adjust preamp, balance, stereo width, pitch and speed, or leave the audio controls flat. Decoder and output capabilities depend on the device.
 - **Make it yours.** Pick dark, AMOLED, light or adaptive appearance. Set an accent or borrow color from a cover. Choose which sections appear on Home.
-- **Move through a queue.** Hold a handle and drag to either edge, or tap it to move a recording, put it next or send it to the end.
+- **See what’s next.** Even on shuffle, the queue shows the order you’ll hear. Drag a handle or tap it for **Play next**. Turn shuffle off to return to the underlying list.
 - **Play from the launcher.** Pin the resizable player widget or long-press Suna for Search, Library, and Favorites.
 
 [![Landscape player showing a local music video with transport and subtitle controls](docs/screenshots/fullscreen.webp)](docs/GALLERY.md)
@@ -108,7 +108,8 @@ The gallery uses original synthetic recordings, album covers and video clips. Th
 ```sh
 samples="$(mktemp -d)"
 python3 tools/make_fixtures.py "$samples"
-adb push "$samples/." /sdcard/Music/SunaTest/
+adb shell mkdir -p /sdcard/Music/SunaTest
+adb push "$samples"/* /sdcard/Music/SunaTest/
 ```
 
 Use **Choose a folder** and select **Music → SunaTest**. Import `Trail.m3u8` from Playlists to hear two songs and a video together. Open **Amber Light → Lyrics** and choose `Amber Light.lrc` to try timed seeking.

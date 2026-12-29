@@ -107,3 +107,10 @@
 - Added a searchable picker and a reorder view for mixed playlists. Checked persistence after a force-stop and the independent playback queue. Covered missing entries in Room.
 - Corrected large-type controls on compact phones. Verified picker state across the mini player and activity recreation. Added three captures to the [gallery](GALLERY.md#make-a-collection).
 - 41 JVM and 24 Android 15 tests passed with zero skips. The host log collector reported a closed stream at teardown. The test XML recorded all 24 results.
+
+## 2026-12-29 · Shuffle and queue restoration
+
+- Reproduced a different next track during shuffle. The queue now shows Media3's playback order and persists each occurrence by rank in [Room schema 2](../app/schemas/com.suna.player.data.SunaDatabase/2.json). An older queue retains its entries and position.
+- A migration test exposed a Kotlin serialization mismatch in the Android test runtime. Aligned the debug runtime with Room's test helper. The migration and playback tests then passed, including duplicate tracks. Verified nine saved ranks and the system Next command after a force-stop.
+- The interrupted full test run left no results. Rebuilt the Android 15 lab, validated the bundletool checksum and rebuilt the debug and profile APKs. All 44 JVM tests passed. Debug lint reported three warnings and no errors.
+- The repeat run passed all 26 connected tests on Android 15 with no failures or skips. Corrected the sample library copy command after the directory-dot form failed on the fresh emulator.
