@@ -25,7 +25,11 @@ data class Library(
     val hidden: List<Item> = emptyList(),
     val byId: Map<String, Item> = items.associateBy(Item::uri),
     val ready: Boolean = false,
-)
+) {
+    // Compute these once when building the filtered snapshot off the UI thread.
+    val hasSongs = items.any { !it.video }
+    val hasVideos = items.any(Item::video)
+}
 
 private const val EXTERNAL_TREE = "content://com.android.externalstorage.documents/tree/"
 

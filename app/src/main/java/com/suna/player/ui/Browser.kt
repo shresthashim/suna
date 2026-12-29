@@ -188,8 +188,9 @@ fun Browser(route: Route, twoColumns: Boolean) {
                 }
             }
             if (count == 0 && result.groups.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
-                if (!model.scan.busy) when {
-                    search -> Empty("No matches", "Try a shorter name or another filter.")
+                val hint = mediaHint(cat, model.access, data)
+                if (!model.scan.busy && data.ready) when {
+                    search && text.isNotBlank() -> Empty("No matches", "Try a shorter name or another filter.")
                     lists || cat == "Playlists" -> Empty("Make your first mix", "Pick songs and videos, then put them in your own order.",
                         "New playlist") { model.create() }
                     mix != null && savedCount > 0 -> Empty("Recordings unavailable",
@@ -198,8 +199,13 @@ fun Browser(route: Route, twoColumns: Boolean) {
                     mix != null -> Empty("Nothing in this playlist", "Pick songs and videos from your library.",
                         "Add recordings") { model.go(Page.AddMedia, key = mix.id) }
                     model.library.items.isEmpty() && model.scan.offlineTrees.isNotEmpty() -> DisconnectedDrive()
+                    hint != null -> EmptyMedia(hint)
                     model.library.items.isEmpty() -> Empty("No media here", "Choose folders, permissions or filters.",
                         "Manage library") { model.go(Page.Storage) }
+                    cat == "Favorites" -> Empty("No favorites yet", "Tap the heart on a song or video to find it here.")
+                    cat in listOf("History", "Recently played", "Most played") && !model.options[Pref.history] ->
+                        Empty("History is off", "Suna won’t save your plays while Remember history is off.",
+                            "Privacy settings") { model.go(Page.Data) }
                     else -> Empty("Nothing here yet", "This view fills as you listen and organize your library.")
                 }
             }
