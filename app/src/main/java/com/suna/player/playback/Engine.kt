@@ -98,6 +98,7 @@ class Engine(private val app: Suna) : Player.Listener {
     private val restored = CompletableDeferred<Unit>()
 
     suspend fun awaitRestored() = restored.await()
+    internal suspend fun awaitSelection() = operation?.join()
     private var selection = 0
     private var failures = 0
     private var counted = false
@@ -544,7 +545,8 @@ class Engine(private val app: Suna) : Player.Listener {
         accrue(now)
         record(force = false)
         if (now - lastSave >= 10_000) checkpoint()
-        if (foreground || state.loopB != null) updateClock()
+        // Timed lyrics may have a home screen subscriber after the activity stops.
+        if (foreground || state.loopB != null || clock.subscriptionCount.value > 0) updateClock()
         state.loopB?.let { if (player.currentPosition >= it) seek(state.loopA ?: 0L) }
         val fade = settings[Pref.fade] * 1000L
         val remaining = if (player.duration > 0) player.duration - player.currentPosition else Long.MAX_VALUE

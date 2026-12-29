@@ -40,6 +40,7 @@ object Pref {
     val skip = number("seekStep", 10)
     val pauseOnLoss = flag("pauseOnLoss")
     val smart = flag("smartShuffle")
+    val quickMix = text("quickMix", DAILY)
     val speed = number("speed", 100)
     val pitch = number("pitch", 100)
     val fade = number("fade")

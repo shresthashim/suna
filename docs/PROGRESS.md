@@ -212,3 +212,9 @@ See [GitHub Preview 1](https://github.com/shresthashim/suna/releases/tag/v0.1.0-
 ## 2026-12-29 · First preview feedback
 
 - Recorded [positive feedback from a realme 9 Pro+ on Android 14](TEST_REPORT.md#preview-1-user-feedback). The published APK and automated test counts are unchanged.
+
+## 2026-12-29 · Six home screen widgets
+
+- Kept the existing player component for Minimal. Added Artwork, Vinyl, Lyrics, Quick mix and AMOLED, all tied to the same playback service. Added an in-app preview gallery and selection of Daily mix, Favorites or a saved playlist.
+- Bound six simultaneous widgets to a test host on Android 12 and exercised the system pin dialog in Quickstep. Fixed background lyric timing after comparing the widget with three known LRC timestamps. See [device checks and interruptions](TEST_REPORT.md#home-screen-widgets-on-android-12).
+- Added checks for the six provider declarations to the package verifier and prepared version code 3 for an in-place update from the previous GitHub preview.

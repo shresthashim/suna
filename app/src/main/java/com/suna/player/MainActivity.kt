@@ -42,6 +42,8 @@ class MainActivity : ComponentActivity() {
             "$packageName.SEARCH" -> model.home(Page.Search)
             "$packageName.FAVORITES" -> model.go(Page.Collection, "Favorites")
             "$packageName.LIBRARY" -> model.home(Page.Library)
+            "$packageName.LYRICS" -> model.openWidgetLyrics()
+            "$packageName.MIX" -> model.go(Page.Widgets, "Quick mix")
         }
     }
 

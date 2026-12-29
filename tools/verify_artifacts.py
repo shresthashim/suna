@@ -72,9 +72,15 @@ def check_manifest(xml, debug):
     # apkanalyzer and bundletool print this flag with different hex padding.
     service_type = player.get(ANDROID + "foregroundServiceType")
     check(service_type in {"mediaPlayback", "0x2", "0x00000002", "2"}, "Wrong foreground service type")
-    widget = components.get(("receiver", PACKAGE + ".launcher.PlayerWidget"))
-    check(widget is not None and widget.get(ANDROID + "exported") == "false",
-          "Expected a private widget receiver")
+    for style in ("Player", "Artwork", "Vinyl", "Lyrics", "QuickMix", "Amoled"):
+        widget = components.get(("receiver", f"{PACKAGE}.launcher.{style}Widget"))
+        check(widget is not None and widget.get(ANDROID + "exported") == "false",
+              f"Expected a private {style} widget receiver")
+        check(any(tag.get(ANDROID + "name") == "android.appwidget.provider" and
+                  tag.get(ANDROID + "resource") for tag in widget.findall("meta-data")),
+              f"Missing provider metadata for {style}")
+        check(any(tag.get(ANDROID + "name") == "android.appwidget.action.APPWIDGET_UPDATE"
+                  for tag in widget.findall("intent-filter/action")), f"Missing update action for {style}")
     exported = {
         ("activity", PACKAGE + ".MainActivity"): None,
         ("activity", "androidx.media3.session.BluetoothValidationActivity"): "android.permission.BLUETOOTH_PRIVILEGED",

@@ -114,6 +114,8 @@ class EngineTest {
                             player.currentPosition
                         }
                         activity.moveToState(Lifecycle.State.CREATED)
+                        // The widget follows the existing clock even when no activity is visible.
+                        withTimeout(4_000) { engine.clock.first { it.position >= before + 900 } }
                         until { !player.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO) && player.currentPosition >= before + 900 }
                         withContext(Dispatchers.Main) { controller.pause() }
                         until { !player.isPlaying }

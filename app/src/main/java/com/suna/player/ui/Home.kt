@@ -19,10 +19,7 @@ import com.suna.player.data.*
 import com.suna.player.design.*
 import com.suna.player.design.Dimensions.edge
 import com.suna.player.domain.formatTime
-import com.suna.player.domain.smartShuffle
 import kotlinx.coroutines.*
-import java.time.LocalDate
-import kotlin.random.Random
 
 val homeSections = listOf("Recently played", "Recently added", "Music videos", "Favorites",
     "In rotation", "Rediscover", "Most played", "Smart playlists", "Listening stats")
@@ -48,7 +45,7 @@ internal fun collection(items: List<Item>, name: String, key: String = ""): List
         .sortedBy { it.mark.lastPlayed }
     "Unplayed" -> items.filter { it.mark.lastPlayed == 0L }
     "Long listens" -> items.filter { it.duration >= 600_000 }
-    "Daily mix" -> smartShuffle(items, Random(LocalDate.now().toEpochDay())) { it.artist }.take(30)
+    "Daily mix" -> dailyMix(items)
     else -> items
 }
 

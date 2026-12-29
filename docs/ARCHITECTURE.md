@@ -26,7 +26,13 @@ The custom AudioSink stage accepts mono or stereo PCM16. Inert processing copies
 
 ## Launcher integration
 
-The three shortcuts are generic actions. The widget's non-exported receiver only accepts explicit, immutable pending intents created by Suna. The widget updates as the session changes, with periodic updates disabled. Host processes get a small cover copy for an active queue, never a URI grant. A user gesture can bind and wait for a cold restore. Placing or resizing the widget does not start a session. The launcher can keep showing its most recent view until Android requests a refresh.
+Six private [widget providers](../app/src/main/AndroidManifest.xml) share one [renderer](../app/src/main/java/com/suna/player/launcher/WidgetViews.kt) and one [publisher](../app/src/main/java/com/suna/player/launcher/WidgetPublisher.kt). Minimal keeps the original `PlayerWidget` component so launchers can retain earlier pins. The Settings gallery uses the same layouts with click intents disabled. The launcher receives small cover copies and the text needed for the selected style. It receives no media URI grant. The three existing shortcuts remain generic destinations.
+
+The publisher observes the current item and transport state while a player widget is installed. Artwork observes the saved favorite state. A heart tap carries the expected item in an immutable intent so a late tap cannot mark a different song. Lyrics prefers an imported file, falls back to embedded text and follows the existing player clock. When the active line changes it sends a text-only update. Locking the screen or enabling Battery Saver suspends line tracking. A launcher can keep the last view until Android requests a refresh.
+
+Quick mix shares one source preference across pins. At playback time, a fresh library snapshot checks permissions, hidden items, filters and available volumes. A saved playlist keeps its own order and skips missing entries. The [Daily mix rule](../app/src/main/java/com/suna/player/data/QuickMix.kt) is shared with Home. An unavailable selection never substitutes a different playlist.
+
+All six providers disable periodic updates. Only an explicit user action can connect to the playback service. Placement and resize events redraw the requested layout without starting music. See Android’s [widget sizing](https://developer.android.com/develop/ui/views/appwidgets/layouts), [pinning](https://developer.android.com/develop/ui/views/appwidgets/discoverability) and [update guidance](https://developer.android.com/develop/ui/views/appwidgets/advanced).
 
 ## Video presentation
 
