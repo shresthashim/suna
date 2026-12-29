@@ -41,6 +41,18 @@ Publish only the verified preview APK and its checksum as GitHub pre-release ass
 - [ ] Test signed builds on real hardware, including audio focus changes, Bluetooth and removable storage.
 - [ ] Use a maintainer-controlled signing key and verify install, update and restoration. Keep secrets outside the repository.
 
+## On-device preview checks
+
+Use a test phone and non-personal media. Record the Android version, phone model, Suna version and output route for each result. The app contains no reporting service.
+
+1. Install the APK from the GitHub release using the system file manager. Check **Settings → About Suna**, then grant one folder containing songs and a video. Confirm that only shared media appears.
+2. Play a video with audio. Tap **Listen**, lock the screen, wait for the position to advance and try pause and resume from the lock screen. Unlock and return to **Watch**. Check that one notification controls the same session.
+3. Test an Android 11 device with a Bluetooth headset. Skip several tracks, clear and refill the queue, and try pause, resume and next from the headset. Verify the current title changes and that disconnecting the headset pauses playback.
+4. Create a mixed playlist and a bookmark. Save a local backup outside app storage. For an update check, use a previous installation signed with the same certificate and a lower version code. Confirm that the playlist, bookmark and folder access survive the update.
+5. Check playback in airplane mode with the speaker. Reopen the app while paused and confirm that the session stays paused.
+
+If a step fails, use the [public report form](https://github.com/shresthashim/suna/issues/new?template=bug-report.yml) with a short description. Leave personal files, raw logs, identifiers and private paths out of reports.
+
 ## Build and inspect locally
 
 Use the SDK and JDK from [the setup guide](../README.md#build-and-install). Add the Android command-line tools, platform tools and Build Tools 36.0.0 directories to `PATH`, plus Python 3 and GNU readelf. Obtain [Google bundletool 1.18.3](https://github.com/google/bundletool/releases/tag/1.18.3), verify its published digest and set `BUNDLETOOL` to the path of its all-in-one JAR.
