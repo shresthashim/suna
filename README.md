@@ -48,7 +48,7 @@ The library switches to two columns on wider screens. On narrow phones, larger t
 <details>
 <summary><strong>Which formats played in testing?</strong></summary>
 
-The Android 15 test device played MP3, WAV, FLAC, AAC, Vorbis and Opus. The MP4, MKV, MOV, WebM and AVI samples produced both audio and video. ALAC, WMA and the MPEG program stream sample were unsupported on this device.
+The [Android playback checks](docs/COMPATIBILITY.md) show which of 16 test files produced sound and picture on each version. The Android 15 emulator played MP3, WAV, FLAC, AAC, Vorbis and Opus. MP4, MKV, MOV, WebM and AVI produced both audio and video. ALAC, WMA and the MPEG program stream were unsupported on that device.
 
 A filename alone doesn’t tell you the codec. Open **File details** to inspect the tracks without stopping your current song. [See the exact combinations and recovery checks](docs/TEST_REPORT.md#format-checks).
 
@@ -121,7 +121,7 @@ Use **Choose a folder** and select **Music → SunaTest**. Import `Trail.m3u8` f
 | [Feature report](docs/FEATURES.md) · [Product](docs/PRODUCT_SPEC.md) · [Design system](docs/DESIGN_SYSTEM.md) | What works, how to try it, three identity studies and design tokens |
 | [Architecture](docs/ARCHITECTURE.md) · [Stack](docs/TECH_STACK.md) | Storage, queue ownership, audio processing and Android compatibility |
 | [Research](docs/RESEARCH.md) · [Versions](gradle/libs.versions.toml) · [Licenses](docs/DEPENDENCIES.md) | Source references, pinned dependencies and license inventory |
-| [Tests](docs/TEST_REPORT.md) · [Performance](docs/PERFORMANCE.md) · [Known issues](docs/KNOWN_ISSUES.md) | Checks on Android, launch and search measurements, and hardware limits |
+| [Android versions](docs/COMPATIBILITY.md) · [Tests](docs/TEST_REPORT.md) · [Performance](docs/PERFORMANCE.md) · [Known issues](docs/KNOWN_ISSUES.md) | Checks on Android, launch and search measurements, and hardware limits |
 | [Progress](docs/PROGRESS.md) · [Tasks](docs/TASKS.md) · [Changes](CHANGELOG.md) | Completed work and outstanding release gates |
 
 [![Suna contour mark](brand/suna.svg)](docs/DESIGN_SYSTEM.md)

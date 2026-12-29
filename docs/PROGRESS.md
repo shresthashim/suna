@@ -154,3 +154,8 @@
 
 - Rechecked the competing music listing, app name and tagline. The US listing describes sound and music-selection software. A secondary source reports a renewal in 2025. The UK application found in the search is listed as withdrawn. See the [screening record and remaining checks](RELEASE.md#name-and-tagline).
 - The official US and UK case records still need direct confirmation. Distribution remains on hold.
+
+## 2026-12-29 · Android 8.0 through 13
+
+- Ran all 34 tests on each API from 26 to 33. Verified 272 completed cases without failures or skips. See the [playback measurements](COMPATIBILITY.md). Added a report tool that checks matching test names, complete sample output and isolated timing data. Six Python tests passed.
+- Checked Android 10 card events, Android 12L spatial audio availability and Android 13 media controls with audio access alone. The Videos tab needs clearer guidance when access is off.

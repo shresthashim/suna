@@ -1,5 +1,12 @@
 # Verification record
 
+Start with the [Android playback checks](COMPATIBILITY.md) for comparable results across versions. The dated checkpoints below record what changed and which checks ran at each stage. Test totals grew as new cases were added.
+
+- [Picture, captions and screen changes](#surface-transitions-and-captions) · [Minimizing a video](#minimizing-a-video) · [Formats](#format-checks)
+- [Permissions and recovery](#permissions-document-selection-and-storage-recovery) · [SD cards](#removable-storage) · [Changing media IDs](#reconnecting-a-card-on-android-81)
+- [Mixed playlists](#mixed-playlist-editing) · [Shuffle and Play next](#play-next-during-shuffle) · [Power and interruptions](#power-interruptions-and-output)
+- [Large collections](PERFORMANCE.md#runtime-pass) · [Startup measurements](PERFORMANCE.md) · [Release checks](RELEASE.md)
+
 ## Index and persistence checkpoint
 
 On 28 December 2026 the Android 15 AOSP x86_64 emulator (900 × 1950, 360 dpi) executed four instrumentation tests with zero failures and zero skips. These check SDK-specific permissions, inserting and deleting a real temporary WAV through MediaStore, missing volume state and ordered queue/playlist persistence. Nine JVM tests passed for search, metadata, filtering, shuffle, timing and lyrics.
@@ -189,3 +196,19 @@ Two new [Room checks](../app/src/androidTest/java/com/suna/player/LibraryTest.kt
 In the app I saved the twelve-item queue as **Hills**. Removing the active drive left **11 of 12 available**. After remount Android assigned ID 101. The MP3 returned as the first entry, still marked as a favorite, with the recorded 22,325 ms position. The active queue stayed paused on **After Rain**. The next eject happened with the screen off. Android assigned ID 110 after the mount scan finished. A manual refresh recovered the song, revealing that the background scan could miss files published just after the mount event.
 
 Suna now requests one more check on return after a drive change. All ten index and library tests passed, including a new late-publication check. In the repeat run the emulator reported **Asleep** for eject and remount. The same process survived. Before wake, Android listed ID 125 while Room still held the unavailable ID 110. After wake, Room had moved the first slot, favorite, three plays and 19,630 ms position to ID 125. **Hills** showed all twelve entries without a manual refresh. **After Rain** was still paused. The test verified the stored position. Selecting a short song starts it at the beginning.
+
+## Android 10 card check
+
+On the Android 10 x86_64 emulator the system media provider restarted while the virtual disk was being set up, before installing Suna. After the provider indexed **Trail Card**, Suna identified volume `6bd0-12fb` and folder `Music/SunaCard`. The twelve-entry **Sundown** playlist showed **11 of 12 available** when I ejected the active card. On remount, MediaStore kept ID 82. The song returned to the first slot with its favorite and 25,110 ms saved position.
+
+Repeated eject and remount with Android reporting **Asleep**. Suna kept the same process. On wake **Cloud Atlas** was paused, the playlist still had twelve members, and the card track kept the first position, two plays and its favorite. The provider did not crash again during these checks. The [Android 8.1 run](#reconnecting-a-card-on-android-81) covers the case where Android replaces the ID.
+
+## Android 11 and 12
+
+All 34 tests passed on each of the API 30, 31 and 32 AOSP x86_64 images at 900 × 1950 and 360 dpi. The [measurements](COMPATIBILITY.md) include the return to Watch, two audio overlaps and the 2,000-item queue. On Android 12 an initial ADB transfer ended early. Verified the nine song and two video rows after retrying the transfer, before running the suite.
+
+On Android 12L, Android's audio service reported `mHasSpatializerEffect:false`. During playback of **Cloud Atlas**, the Equalizer displayed **This device has no system spatial audio**. The session stayed in the playing state. This checks the unavailable route only.
+
+## Android 13 audio access
+
+The API 33 x86_64 image passed all 34 tests. On a fresh install I allowed Music and audio and denied Photos and videos in the two Android dialogs. Room contained exactly nine accessible audio rows and no videos. The Videos tab had a generic empty message even though video permission was off. The system media panel showed **After Rain** and its cover. Tapping Pause changed the session to paused at 22,942 ms. Tapping Play returned it to playing at 23,000 ms. The queue held nine entries.
