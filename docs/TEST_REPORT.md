@@ -3,7 +3,7 @@
 Start with the [Android playback checks](COMPATIBILITY.md) for comparable results across versions. The dated checkpoints below record what changed and which checks ran at each stage. Test totals grew as new cases were added.
 
 - [Picture, captions and screen changes](#surface-transitions-and-captions) · [Minimizing a video](#minimizing-a-video) · [Formats](#format-checks)
-- [Permissions and recovery](#permissions-document-selection-and-storage-recovery) · [SD cards](#removable-storage) · [Changing media IDs](#reconnecting-a-card-on-android-81)
+- [Permissions and recovery](#permissions-document-selection-and-storage-recovery) · [Limited access](#guidance-for-limited-libraries) · [SD cards](#removable-storage) · [Changing media IDs](#reconnecting-a-card-on-android-81)
 - [Mixed playlists](#mixed-playlist-editing) · [Shuffle and Play next](#play-next-during-shuffle) · [Power and interruptions](#power-interruptions-and-output)
 - [Large collections](PERFORMANCE.md#runtime-pass) · [Startup measurements](PERFORMANCE.md) · [Release checks](RELEASE.md)
 
@@ -212,3 +212,21 @@ On Android 12L, Android's audio service reported `mHasSpatializerEffect:false`. 
 ## Android 13 audio access
 
 The API 33 x86_64 image passed all 34 tests. On a fresh install I allowed Music and audio and denied Photos and videos in the two Android dialogs. Room contained exactly nine accessible audio rows and no videos. The Videos tab had a generic empty message even though video permission was off. The system media panel showed **After Rain** and its cover. Tapping Pause changed the session to paused at 22,942 ms. Tapping Play returned it to playing at 23,000 ms. The queue held nine entries.
+
+## Guidance for limited libraries
+
+On the same Android 13 emulator (900 × 1950, 360 dpi), installed the new debug APK over the prior build. Audio access stayed on and video access stayed off. **Library → Videos** explained the missing permission. **Manage library → Media access** led to Android settings. After allowing Photos and videos, [both videos appeared](GALLERY.md#choose-what-to-share). **After Rain** was still paused in the same nine-song queue.
+
+With the **Music video** switch off for **Sajha**, the empty category led back to Videos. Enabling the switch in the video menu returned Sajha to Music videos. Saved the queue as **Riverside** and selected **Cloud Atlas** in the playlist picker. The Songs filter explained that the playlist already contained all available songs. Switching back to Videos kept the selection. After adding the video and revoking audio access, Riverside retained ten slots with one available. The Songs tab and the picker both explained that audio access was off.
+
+At 200% font scale in landscape, the original picker showed its illustration with the action below the fold. On the new APK, **Manage library** and **Choose lyrics** for **Cloud Atlas** both fit beside their explanations. [Compare the two views](GALLERY.md#small-screens-and-larger-text). Opening **Manage library** and pressing Back kept Riverside and the Songs filter. Verified the smaller illustration at 100% and the full artwork in portrait at both font scales. Restored default display settings before the clean test run.
+
+## Selected videos and private listening on Android 14
+
+All 34 tests passed on the API 34 x86_64 AOSP emulator at 900 × 1950 and 360 dpi. The [results](measurements/connected/api34.json) include Watch, the one-second overlaps and the queue. A separate clean install exercised Android's selection dialogs.
+
+1. Allowed Music and audio, chose **Select photos and videos** and shared only **Cloud Atlas**. Android granted `READ_MEDIA_VISUAL_USER_SELECTED` and withheld `READ_MEDIA_VIDEO`. Room showed nine accessible songs and one video.
+2. Chose **File details → Hide from library** and confirmed. The empty Videos tab explained that Android shared only selected videos. **Manage library → Media access** opened Android's prompt to select more.
+3. Shared **Sajha**. Room now had two accessible videos, while only Sajha appeared in the library. Re-enabling Cloud Atlas in **Duplicates and hidden files** showed both recordings. The full video grant remained off.
+4. Turned off **Remember history** and opened History. **Privacy settings** returned to the correct switch. Played Sajha, switched to Listen and put the display to sleep. With Android reporting `Asleep`, two pauses around a system Play command gave positions of 16,889 and 22,289 ms. On wake the player showed 0:22. Watch displayed the paused picture at the same position.
+5. Room still contained both queue rows. The sum of plays, latest history timestamp and daily listening row count were all zero. History continued to show **History is off**. Resume positions use a separate preference.

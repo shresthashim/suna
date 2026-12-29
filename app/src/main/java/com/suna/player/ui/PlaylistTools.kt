@@ -101,13 +101,21 @@ fun AddMedia(origin: Route) {
         }
         val rows = matches
         when {
-            rows == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
-            rows.isEmpty() && (query.isNotBlank() || category != "All") ->
-                Empty("No matches", "Try another search or switch to All.")
-            rows.isEmpty() && library.items.isEmpty() ->
-                Empty("No recordings yet", "Choose a folder to start building your playlist.",
-                    "Manage library") { model.go(Page.Storage) }
-            rows.isEmpty() -> Empty("All caught up", "This playlist already includes every recording in your library.")
+            rows == null || !library.ready || (rows.isEmpty() && model.scan.busy) ->
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            rows.isEmpty() -> {
+                val hint = mediaHint(category, model.access, library)
+                when {
+                    query.isNotBlank() -> Empty("No matches", "Try another search or switch to All.")
+                    library.items.isEmpty() && model.scan.offlineTrees.isNotEmpty() -> DisconnectedDrive()
+                    hint != null -> EmptyMedia(hint)
+                    library.items.isEmpty() -> Empty("No recordings yet", "Choose a folder to start building your playlist.",
+                        "Manage library") { model.go(Page.Storage) }
+                    category == "All" -> Empty("All caught up", "This playlist already includes every recording in your library.")
+                    category == "Favorites" -> Empty("No favorites to add", "Switch to All to see other recordings.")
+                    else -> Empty("All caught up", "This playlist already includes all your ${category.lowercase()}.")
+                }
+            }
             else -> {
                 Row(Modifier.padding(horizontal = edge).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Small(quantity(R.plurals.items, rows.size), Modifier.weight(1f))

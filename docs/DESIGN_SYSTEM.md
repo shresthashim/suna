@@ -44,6 +44,8 @@ The onboarding illustration is a built-in ImageGen asset, converted to WebP for 
 
 From 700 dp, navigation moves to a rail. Home and list view use two columns from 880 dp, or 1100 dp at larger font scales. The player puts artwork and transport side by side in wide windows. A narrow phone can present the mode names without icons, give the track title its own lines and scroll the full control deck. A tall title never shares space with the welcome illustration. Large text switches the listening chart to seven horizontal rows.
 
+In short, wide windows, empty screens place the explanation beside its action. The decorative record shrinks or disappears to leave room for large text. Lists scroll their own content. A standalone message can scroll when its text and button exceed the remaining height.
+
 Each frequency control is at least 48 dp wide. Its range spans −8 to +8 dB. A horizontal swipe scrolls the strip before any gain change. The queue handle provides tap actions, drag with edge scrolling and named accessibility actions. The seek control describes elapsed and total time in spoken units. Available gesture alternatives matter when the user disables gestures.
 
 The [contrast checks](../app/src/test/java/com/suna/player/ContrastTest.kt) combine each accent with dark, light and AMOLED palettes. They include 216 sRGB samples for cover-derived highlights and a white frame under the video overlay. Small text targets a contrast ratio of at least 4.5 to 1. Transport icons target at least 3 to 1. These samples supplement screenshot review and assistive technology testing.

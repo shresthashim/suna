@@ -15,6 +15,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextStyle
@@ -144,16 +145,46 @@ fun RowAction(
 
 @Composable
 fun Empty(title: String, hint: String, button: String? = null, click: () -> Unit = {}) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally) {
-        Image(painterResource(R.drawable.empty), null, Modifier.width(196.dp).aspectRatio(4/3f))
-        Spacer(Modifier.height(16.dp))
-        Text(title, style = type.headlineSmall, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(8.dp))
-        Text(hint, textAlign = TextAlign.Center, style = type.bodyLarge, color = colors.onSurfaceVariant)
-        if (button != null) {
-            Spacer(Modifier.height(24.dp))
-            Button(onClick = click, modifier = Modifier.heightIn(min = 52.dp)) { Text(button) }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        // A list already scrolls its items. Standalone messages, such as the
+        // lyrics prompt, must keep the action reachable in a short window.
+        val content = if (constraints.hasBoundedHeight)
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()) else Modifier.fillMaxWidth()
+        val short = maxHeight < 300.dp || LocalWindowInfo.current.containerDpSize.height < 520.dp
+        if (short && maxWidth >= 540.dp) {
+            val buttonWidth = minOf(250.dp, maxWidth * .38f)
+            val showArtwork = !largeText && maxWidth >= 620.dp
+            Row(content.padding(horizontal = edge, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                if (showArtwork) {
+                    Image(painterResource(R.drawable.empty), null, Modifier.width(112.dp).aspectRatio(4 / 3f))
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(title, style = type.titleLarge)
+                    Spacer(Modifier.height(4.dp))
+                    Text(hint, style = type.bodyMedium, color = colors.onSurfaceVariant)
+                }
+                if (button != null) {
+                    Button(onClick = click, modifier = Modifier.widthIn(max = buttonWidth).heightIn(min = 52.dp)) {
+                        Text(button, textAlign = TextAlign.Center)
+                    }
+                }
+            }
+        } else {
+            Column(content.padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Image(painterResource(R.drawable.empty), null, Modifier.width(196.dp).aspectRatio(4 / 3f))
+                Spacer(Modifier.height(16.dp))
+                Text(title, style = type.headlineSmall, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(8.dp))
+                Text(hint, textAlign = TextAlign.Center, style = type.bodyLarge, color = colors.onSurfaceVariant)
+                if (button != null) {
+                    Spacer(Modifier.height(24.dp))
+                    Button(onClick = click, modifier = Modifier.heightIn(min = 52.dp)) {
+                        Text(button, textAlign = TextAlign.Center)
+                    }
+                }
+            }
         }
     }
 }
