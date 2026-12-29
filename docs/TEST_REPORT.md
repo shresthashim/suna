@@ -23,7 +23,11 @@ On 29 December 2026 the [GitHub pre-release](https://github.com/shresthashim/sun
 - Built with R8 optimization and resource shrinking. Checked a single APK with no split requirements or test-only flag. Debugging is disabled. Verified its v2 signature and compared the certificate with the previous local debug APK. No production signing key was used.
 - Checked launcher and widget entries, the private playback service, the media permission list, 16 KB ZIP and ELF alignment, bundled ART profiles and the license texts. Both native libraries cover `arm64-v8a`, `armeabi-v7a`, `x86` and `x86_64`. The 145 preview dependencies matched the [inventory](dependencies.csv).
 - All 62 JVM tests and 14 Python checks passed. Preview lint reported zero errors, a redundant icon directory qualifier and a shortcut usage hint. Debug lint also reported two tool update warnings.
-- The revised instrumentation APK compiled. Installation, in-place upgrade and headset operation on this preview still need device checks. The [earlier emulator results](#decoder-recovery-regression-runs) used a different APK. The Android 11 workaround limits the queue exposed to the platform controller on that version.
+- The revised instrumentation APK compiled. The [earlier emulator results](#decoder-recovery-regression-runs) used a different APK. The Android 11 workaround limits the queue exposed to the platform controller on that version.
+
+### Preview 1 user feedback
+
+On 29 December 2026, one user reported that Suna worked on a **realme 9 Pro+ running Android 14**. This was an overall assessment. The report did not identify which features were tested. The [on-device checklist](RELEASE.md#on-device-preview-checks) remains open, including upgrade, screen-off playback and Bluetooth checks.
 
 ### Local production artifacts
 

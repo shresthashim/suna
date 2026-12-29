@@ -18,4 +18,4 @@
 | P1 | Explain missing access in empty library categories | [Verified Android 13 permission changes](TEST_REPORT.md#guidance-for-limited-libraries) and [Android 14 selected videos](TEST_REPORT.md#selected-videos-and-private-listening-on-android-14) |
 | P1 | Fullscreen rotation and controls lock | [Checked phone and tablet behavior on Android 16](TEST_REPORT.md#fullscreen-orientation-on-android-16) |
 | P0 | Build verification, screenshots and handoff | [GitHub Preview 1](https://github.com/shresthashim/suna/releases/tag/v0.1.0-preview.1) published. [Package checks](TEST_REPORT.md#github-preview-1) and [screenshots](GALLERY.md) available |
-| Release | Trademark, signing and physical device matrix | Open |
+| Release | Trademark, signing and physical device matrix | [First user report on Android 14](TEST_REPORT.md#preview-1-user-feedback). [Production checks](RELEASE.md#production-gates) remain open |
