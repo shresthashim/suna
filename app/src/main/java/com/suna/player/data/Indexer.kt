@@ -23,6 +23,7 @@ import kotlinx.coroutines.sync.withLock
 
 data class Access(val audio: Boolean, val video: Boolean, val partial: Boolean) {
     val any get() = audio || video || partial
+    val full get() = audio && video
 }
 
 fun permissions(): Array<String> = when {

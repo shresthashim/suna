@@ -60,6 +60,19 @@ class NavigationTest {
         }
     }
 
+    @Test fun preGrantedAccessOpensTheLibraryFromWelcome() {
+        val app = screen.activity.application as Suna
+        grantMediaAccess()
+        grantMediaAccess(video = true)
+        runBlocking { app.settings.set(Pref.welcomed, false) }
+        screen.activityRule.scenario.recreate()
+        waitFor(hasText("Open library"))
+        screen.onNodeWithText("Open library").performClick()
+        waitFor(hasContentDescription("Refresh"))
+        screen.onNodeWithContentDescription("Refresh").assertIsDisplayed()
+        assertTrue(runBlocking { app.settings.read()[Pref.welcomed] })
+    }
+
     @Test fun onboardingSearchPlaybackAndPlaylist() {
         val app = screen.activity.application as Suna
         val media = TestMedia()
@@ -67,9 +80,10 @@ class NavigationTest {
             val nameOnDisk = "Suna-Navigation-" + System.nanoTime() + ".mp4"
             val uri = media.asset(nameOnDisk, "video/mp4", "fixture.mp4")
             runBlocking { app.settings.set(Pref.welcomed, false) }
-            waitFor(hasText("Skip for now"))
+            val home = hasText("Skip for now") or hasText("Go to Home")
+            waitFor(home)
             screen.onNodeWithText("Choose a folder").assertHasClickAction().assertIsDisplayed()
-            screen.onNodeWithText("Skip for now").performClick()
+            screen.onNode(home).performClick()
             grantMediaAccess(video = true)
             app.catalog.scan(true)
             waitFor(hasContentDescription("Settings"))
