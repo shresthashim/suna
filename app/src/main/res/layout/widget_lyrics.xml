@@ -1,0 +1,35 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@drawable/widget_paper"
+    android:gravity="center_vertical"
+    android:paddingHorizontal="18dp"
+    android:paddingVertical="8dp">
+    <TextView
+        android:id="@+id/widget_title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:drawableStart="@drawable/ic_lyrics"
+        android:drawableTint="#683224"
+        android:drawablePadding="8dp"
+        android:gravity="center_vertical"
+        android:text="@string/widget_lyrics"
+        android:textSize="13sp"
+        android:textColor="#602F23"
+        android:textStyle="bold"
+        android:maxLines="1"
+        android:ellipsize="end" />
+    <TextView
+        android:id="@+id/widget_line"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:fontFamily="serif"
+        android:text="@string/tagline"
+        android:textColor="#2F1B14"
+        android:textSize="21sp"
+        android:maxLines="2"
+        android:ellipsize="end" />
+</LinearLayout>

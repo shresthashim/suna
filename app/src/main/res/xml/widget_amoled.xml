@@ -1,4 +1,6 @@
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    tools:targetApi="s"
     android:minWidth="250dp"
     android:minHeight="56dp"
     android:minResizeWidth="112dp"
@@ -6,7 +8,7 @@
     android:targetCellHeight="1"
     android:updatePeriodMillis="0"
     android:resizeMode="horizontal"
-    android:initialLayout="@layout/player_widget"
-    android:previewLayout="@layout/player_widget"
-    android:description="@string/widget_description"
+    android:initialLayout="@layout/widget_amoled"
+    android:previewLayout="@layout/widget_amoled"
+    android:description="@string/widget_amoled_description"
     android:widgetCategory="home_screen" />

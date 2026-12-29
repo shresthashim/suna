@@ -98,6 +98,7 @@ class Engine(private val app: Suna) : Player.Listener {
     private val restored = CompletableDeferred<Unit>()
 
     suspend fun awaitRestored() = restored.await()
+    internal suspend fun awaitSelection() = operation?.join()
     private var selection = 0
     private var failures = 0
     private var counted = false

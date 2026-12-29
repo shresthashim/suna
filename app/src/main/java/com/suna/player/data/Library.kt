@@ -159,6 +159,8 @@ abstract class LibraryDao {
     abstract fun marks(): Flow<List<Mark>>
     @Query("SELECT * FROM Mark WHERE uri = :uri")
     abstract suspend fun mark(uri: String): Mark?
+    @Query("SELECT * FROM Mark WHERE uri = :uri")
+    abstract fun observeMark(uri: String): Flow<Mark?>
     @Upsert abstract suspend fun save(mark: Mark)
     @Query("UPDATE Mark SET plays = 0, lastPlayed = 0")
     abstract suspend fun clearPlays()
