@@ -181,3 +181,7 @@
 - Verified [first launch with pre-granted access](TEST_REPORT.md#android-17-first-launch-in-airplane-mode) for songs or videos separately. The welcome screen offers Open library for either permission or selected videos.
 - The first Android 17 run had five failures. Reproduced the H.264 failure manually. Added a one-time video decoder retry, kept a paused session paused and repeated the entire suite in airplane mode. [All 34 tests passed](TEST_REPORT.md#recovering-a-video-decoder-on-android-17).
 - The 4 GB AVD ran the test APK directly after Gradle built it. Validated raw AndroidJUnitRunner results and matching logs. Nine Python tests and 62 JVM tests passed. Debug lint reported no errors and three warnings.
+
+## 2026-12-29 · Standard Android 17 image
+
+- API 37.2 reported 4 KB pages. [All 34 cases passed](TEST_REPORT.md#standard-android-17-image) in airplane mode with the same two APKs as the 16 KB run. Neither Android 17 run recorded an app crash or ANR.

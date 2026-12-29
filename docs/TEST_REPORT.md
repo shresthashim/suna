@@ -258,3 +258,7 @@ With [one retry](ARCHITECTURE.md#listening) in place, the same system image and 
 | ![Suna in airplane mode offers Open library for videos](screenshots/video-only-start.webp) | ![Paused Sajha in Listen with cover art](screenshots/listen-paused.webp) | ![Sajha still paused after the alternate video decoder displayed a frame](screenshots/watch-paused.webp) |
 
 In a separate manual test, paused Sajha in Listen and switched to Watch. The H.264 failure and change of decoder both appeared in the log. The one-item queue stayed paused and the app showed 0:03 before and after. Android reported 3,450 and 3,552 ms respectively. Pressing Play then advanced to 6,505 ms. This checks recovery near the playhead. It does not establish sample-accurate recovery.
+
+## Standard Android 17 image
+
+The Android 17 AOSP x86_64 API 37.2 emulator reported 4 KB app and kernel pages at 900 × 1950 and 360 dpi. Checked the APK and test APK checksums against the previous run. All 34 tests passed in airplane mode, with zero skips and no crash or ANR events. The [standard image](measurements/connected/api37.json) used Android's AVC decoder without a runtime decoder error. It played the same 13 samples, and Watch returned in 791 ms. The two Android 17 images differ in system builds and decoder implementations as well as page sizes.
