@@ -7,7 +7,10 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -20,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
@@ -29,6 +33,7 @@ import com.suna.player.data.*
 import com.suna.player.design.*
 import com.suna.player.design.Dimensions.edge
 import com.suna.player.launcher.*
+import com.suna.player.domain.parseLyrics
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -55,10 +60,19 @@ internal fun WidgetsScreen(initial: String) {
     }
     val item = if (style == WidgetStyle.QuickMix) mix?.tracks?.firstOrNull()
         else model.current ?: model.library.items.firstOrNull()
-    val art = rememberArt(item, 256, mix?.cover)
+    val art = rememberArt(item, 256, mix?.cover.takeIf { style == WidgetStyle.QuickMix && item != null })
     val image = remember(art, style) { art.forWidget(style) }
-    val preview = remember(style, image, item, mix?.title, model.state.showPause, largeText) {
-        val state = WidgetState(item, model.state.showPause, true, mixTitle = mix?.title, mixAvailable = true)
+    val lyric by produceState<String?>(null, style, item?.uri, model.state.trackRevision) {
+        value = null
+        if (style == WidgetStyle.Lyrics && item != null) {
+            val engine = model.engine?.takeIf { model.current?.uri == item.uri }
+            val raw = model.dao.lyrics(item.uri)?.lyrics ?: engine?.tags?.value?.lyrics
+            val at = engine?.clock?.value?.position ?: 0L
+            if (raw != null) value = withContext(Dispatchers.Default) { parseLyrics(raw).widgetLine(at) }
+        }
+    }
+    val preview = remember(style, image, item, lyric, mix?.title, model.state.showPause, largeText) {
+        val state = WidgetState(item, model.state.showPause, true, lyric, mix?.title, mixAvailable = true)
         app.widgetViews(state, image, if (style.square) 148 else 316, if (style.strip) 68 else 144,
             style, preview = true)
     }
@@ -75,12 +89,7 @@ internal fun WidgetsScreen(initial: String) {
                 }
                 Text(stringResource(style.description), Modifier.padding(horizontal = edge, vertical = 6.dp),
                     color = colors.onSurfaceVariant, style = type.bodyLarge)
-                FlowRow(Modifier.fillMaxWidth().padding(horizontal = edge, vertical = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    WidgetStyle.entries.forEach { option ->
-                        Pill(option.title, option == style) { style = option }
-                    }
-                }
+                StylePicker(style) { style = it }
                 if (style == WidgetStyle.QuickMix) {
                     RowAction("Mix source", R.drawable.ic_lists, mix?.title ?: "Choose a mix") { choosing = true }
                     Hint(if (mix?.tracks?.isEmpty() == true)
@@ -113,6 +122,37 @@ internal fun WidgetsScreen(initial: String) {
 }
 
 @Composable
+private fun StylePicker(style: WidgetStyle, choose: (WidgetStyle) -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = edge, vertical = 6.dp)) {
+        val room = maxWidth / LocalDensity.current.fontScale
+        val columns = when {
+            room >= 300.dp -> 3
+            room >= 165.dp -> 2
+            else -> 1
+        }
+        Column(Modifier.selectableGroup()) {
+            for (row in WidgetStyle.entries.chunked(columns)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (option in row) {
+                        val selected = option == style
+                        Box(Modifier.weight(1f).heightIn(min = 48.dp).clip(CircleShape)
+                            .selectable(selected, role = Role.RadioButton) { choose(option) },
+                            contentAlignment = Alignment.Center) {
+                            Box(Modifier.fillMaxWidth().background(
+                                if (selected) colors.primary else colors.surfaceContainer, CircleShape)
+                                .padding(horizontal = 4.dp, vertical = 9.dp), contentAlignment = Alignment.Center) {
+                                Text(option.title, color = if (selected) colors.onPrimary else colors.onSurface,
+                                    style = type.titleSmall)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun Hint(text: String) {
     Text(text, Modifier.padding(horizontal = edge, vertical = 4.dp), style = type.bodyMedium,
         color = colors.onSurfaceVariant)
@@ -121,7 +161,7 @@ private fun Hint(text: String) {
 @Composable
 private fun WidgetPreview(style: WidgetStyle, views: RemoteViews) {
     val height = if (style.strip) 72.dp else 148.dp
-    Box(Modifier.fillMaxWidth().padding(horizontal = edge).height(220.dp).clip(RoundedCornerShape(28.dp))
+    Box(Modifier.fillMaxWidth().padding(horizontal = edge).height(196.dp).clip(RoundedCornerShape(28.dp))
         .background(Brush.linearGradient(listOf(Color(0xff413336), Color(0xff975345), Color(0xffe99863))))
         .clearAndSetSemantics { contentDescription = style.title + " widget preview" },
         contentAlignment = Alignment.Center) {
@@ -155,7 +195,8 @@ private fun MixChooser(source: String, mixes: List<Mix>, close: () -> Unit, pick
 
 @Composable
 private fun MixOption(id: String, title: String, source: String, pick: (String) -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable { pick(id) }.heightIn(min = 52.dp),
+    Row(Modifier.fillMaxWidth().selectable(source == id, role = Role.RadioButton) { pick(id) }
+        .heightIn(min = 52.dp),
         verticalAlignment = Alignment.CenterVertically) {
         RadioButton(selected = source == id, onClick = null)
         Line(title, Modifier.padding(start = 14.dp), max = 2)

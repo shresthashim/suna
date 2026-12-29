@@ -137,6 +137,8 @@ internal fun Context.widgetViews(
                 val name = state.mixTitle ?: getString(R.string.widget_daily_mix)
                 setTextViewText(R.id.widget_title, name)
                 setInt(R.id.widget_title, "setMaxLines", if (large || height < 112) 1 else 2)
+                setImageViewResource(R.id.widget_mix_action,
+                    if (state.mixAvailable) R.drawable.ic_play else R.drawable.ic_lists)
                 setContentDescription(R.id.widget, if (state.mixAvailable) getString(R.string.widget_mix_play, name)
                     else getString(R.string.widget_mix_change))
                 click(R.id.widget, "MIX", if (state.mixAvailable) WidgetCommand.MIX else null)
