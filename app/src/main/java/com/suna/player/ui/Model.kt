@@ -12,7 +12,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 
 enum class Page { Home, Library, Search, Playlists, Collection, Player, Video, Sound, Settings, Queue,
-    Lyrics, Stats, Storage, About, Licenses, Info, Appearance, Behavior, Data, AddMedia, OrderPlaylist }
+    Lyrics, Stats, Storage, About, Licenses, Info, Appearance, Behavior, Data, AddMedia, OrderPlaylist, Widgets }
 
 data class Route(val page: Page, val title: String = "", val key: String = "") {
     // Keep potentially large selections in the ViewModel, out of the saved state Bundle.
@@ -89,6 +89,14 @@ class Model(application: Application, savedState: SavedStateHandle) : AndroidVie
                         route.page in listOf(Page.Video, Page.Player, Page.Lyrics)) home(Page.Home)
                 }
             }
+        }
+    }
+
+    fun openWidgetLyrics() {
+        viewModelScope.launch {
+            val connected = app.engine.filterNotNull().first()
+            connected.awaitRestored()
+            if (connected.transport.value.current != null) go(Page.Lyrics) else home(Page.Library)
         }
     }
 

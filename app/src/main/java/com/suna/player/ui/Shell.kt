@@ -190,6 +190,7 @@ private fun MainContent() {
                                 Page.AddMedia -> AddMedia(target)
                                 Page.OrderPlaylist -> OrderPlaylist(target.key)
                                 Page.Lyrics -> LyricsScreen()
+                                Page.Widgets -> WidgetsScreen(target.title)
                                 Page.Sound -> SoundScreen()
                                 Page.Stats -> Statistics()
                                 Page.Info -> InfoScreen(target.key)

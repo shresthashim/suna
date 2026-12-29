@@ -50,15 +50,8 @@ fun SettingsScreen(page: Page) {
                         model.app.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                             .putExtra(Settings.EXTRA_APP_PACKAGE, model.app.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                     }
-                    val widgets = remember { android.appwidget.AppWidgetManager.getInstance(model.app) }
-                    if (widgets?.isRequestPinAppWidgetSupported == true) {
-                        RowAction("Add player widget", R.drawable.ic_home, "Control playback on your home screen") {
-                            val provider = android.content.ComponentName(model.app,
-                                com.suna.player.launcher.PlayerWidget::class.java)
-                            if (!runCatching { widgets.requestPinAppWidget(provider, null, null) }.getOrDefault(false)) {
-                                model.catalog.report("Add Suna from the launcher’s widget picker")
-                            }
-                        }
+                    RowAction("Home screen widgets", R.drawable.ic_home, "Preview six styles and choose a quick mix") {
+                        model.go(Page.Widgets)
                     }
                     Section("Interaction")
                     SettingSwitch("Player gestures", Pref.gestures, "Swipe to change tracks, seek or adjust video")
