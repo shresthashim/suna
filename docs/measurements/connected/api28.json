@@ -83,21 +83,21 @@
     }
   },
   "watch": {
-    "firstFrameMs": 292,
-    "progressMs": 790,
-    "elapsedMs": 792,
+    "firstFrameMs": 324,
+    "progressMs": 850,
+    "elapsedMs": 853,
     "rebuffers": 0,
     "underruns": 0
   },
-  "queue2000Ms": 558,
+  "queue2000Ms": 756,
   "overlap": {
     "wav": {
       "mixedFrames": 44100,
-      "thirdItemMs": 9097
+      "thirdItemMs": 9111
     },
     "mp3": {
       "mixedFrames": 44102,
-      "thirdItemMs": 9123
+      "thirdItemMs": 9142
     }
   }
 }

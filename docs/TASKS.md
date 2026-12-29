@@ -14,7 +14,7 @@
 | P1 | Recommendations, local backup, shortcuts and widgets | Implemented, backup rollback and launcher tests passed |
 | P0 | Visual, engineering and usability reviews | Completed the three passes on Android 15, including adaptive and large-text review |
 | P1 | Battery Saver, focus interruptions and audio routing | Tested on Android 15, physical routes still open |
-| P1 | Format and device compatibility | [All 34 cases passed on API 26–34, 36 and two Android 17 images](COMPATIBILITY.md). Cross-version verification of decoder recovery in progress |
+| P1 | Format and device compatibility | [Six runs on the decoder recovery build](TEST_REPORT.md#decoder-recovery-regression-runs). Android 11 Bluetooth and the remaining version checks are open |
 | P1 | Explain missing access in empty library categories | [Verified Android 13 permission changes](TEST_REPORT.md#guidance-for-limited-libraries) and [Android 14 selected videos](TEST_REPORT.md#selected-videos-and-private-listening-on-android-14) |
 | P1 | Fullscreen rotation and controls lock | [Checked phone and tablet behavior on Android 16](TEST_REPORT.md#fullscreen-orientation-on-android-16) |
 | P0 | Build verification, screenshots and handoff | In progress |

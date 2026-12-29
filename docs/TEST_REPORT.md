@@ -262,3 +262,16 @@ In a separate manual test, paused Sajha in Listen and switched to Watch. The H.2
 ## Standard Android 17 image
 
 The Android 17 AOSP x86_64 API 37.2 emulator reported 4 KB app and kernel pages at 900 × 1950 and 360 dpi. Checked the APK and test APK checksums against the previous run. All 34 tests passed in airplane mode, with zero skips and no crash or ANR events. The [standard image](measurements/connected/api37.json) used Android's AVC decoder without a runtime decoder error. It played the same 13 samples, and Watch returned in 791 ms. The two Android 17 images differ in system builds and decoder implementations as well as page sizes.
+
+## Decoder recovery regression runs
+
+The [Android playback checks](COMPATIBILITY.md) include six complete runs of the same pair of APKs from [9d23d93](https://github.com/shresthashim/suna/commit/9d23d93553071170a2e440c25623ba9e90c1108b). Android 8.0, 8.1, 9 and 10 ran through Gradle. The two Android 17 images ran AndroidJUnitRunner directly. Each x86_64 emulator used 900 × 1950 pixels at 360 dpi.
+
+All six passed 34 tests each, for 204 executions with no skips. Each tested 16 sample files. Returning from Listen to Watch took 221–891 ms to the first frame, with no rebuffers or audio underruns during those switches. Android 10 recorded an unrelated Messaging app crash before instrumentation started.
+
+| File | SHA-256 of the tested build |
+| --- | --- |
+| Debug APK | `442afead32e2732632e3145053c90c35a7aa716886902ead913b59034e82628e` |
+| Instrumentation APK | `9e856348ad692cc2bb61b769396ec8bcdc2298ef04c3f9d8965031ceb542faf7` |
+
+The Android 11 repeat did not produce a verified report. The Gradle connection ended during the run. The runner logged a Media3 listener cleanup on its test thread and a disconnected UI automation session. A direct retry reached Watch but ended before results could be verified. Neither attempt counts toward the total. Separately, Android 11's Bluetooth service threw an exception in `MediaPlayerWrapper.isMetadataSynced` during rapid changes to the queue. Check the platform queue and headset controls on a Bluetooth-enabled device before release.

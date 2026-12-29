@@ -189,3 +189,8 @@
 ## 2026-12-29 · App name overlap
 
 - Verified two different Apple listing IDs and developers using Suna in music software. Added both links to the [screening record](RELEASE.md#name-and-tagline). The app name and tagline remain provisional. The US and UK case portals did not provide authoritative current status during this check.
+
+## 2026-12-29 · Decoder recovery checkpoint
+
+- Matched the debug APK and instrumentation APK across [six complete runs](TEST_REPORT.md#decoder-recovery-regression-runs) and documented the format comparison. Rechecked the stored debug APK after an interrupted Android 11 run.
+- Further device tests and release profiling are paused. Use [disk-backed emulator storage and sequential setup](COMPATIBILITY.md#run-the-apks-directly) on a host with enough headroom. Keep Android 11 Bluetooth verification open.
