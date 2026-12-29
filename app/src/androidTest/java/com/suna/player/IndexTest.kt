@@ -28,6 +28,27 @@ class IndexTest {
         assertFalse(permissions().contains(Manifest.permission.INTERNET))
     }
 
+    @Test fun genreTagIsIndexedAndSearchableAfterRefresh() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        grantMediaAccess()
+        val db = Room.inMemoryDatabaseBuilder(context, SunaDatabase::class.java).build()
+        val indexer = Indexer(context, db.library())
+        val name = "Suna-Genre-" + System.nanoTime() + ".mp3"
+        try {
+            TestMedia().use { media ->
+                media.asset(name, "audio/mpeg", "codecs/mpeg.mp3")
+                indexer.scan(Options(), force = true)
+                indexer.scan(Options(), change = true)
+                assertNull(indexer.status.value.problem)
+                val song = db.library().library().first().single { it.file == name }
+                assertEquals("Jazz", song.genre)
+                assertTrue("jazz" in Item(song).terms)
+            }
+        } finally {
+            db.close()
+        }
+    }
+
     @Test fun indexesNewAndDeletedMedia() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<Context>()
         grantMediaAccess()

@@ -21,7 +21,7 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     tags = ["-metadata", "title=Switchback", "-metadata", "REPLAYGAIN_ALBUM_GAIN=-4.0 dB",
             "-metadata", "REPLAYGAIN_TRACK_GAIN=-3.5 dB", "-metadata", "LYRICS=Across the hills"]
-    encode("mpeg.mp3", "libmp3lame", None, "-b:a", "80k", "-id3v2_version", "3", *tags)
+    encode("mpeg.mp3", "libmp3lame", None, "-b:a", "80k", "-id3v2_version", "3", "-metadata", "genre=Jazz", *tags)
     encode("lossless.flac", "flac", None, "-sample_fmt", "s16", *tags)
     encode("high-resolution.flac", "flac", None, "-sample_fmt", "s32", "-ar", "96000")
     encode("linear.wav", "pcm_s16le", None, "-ar", "22050")
