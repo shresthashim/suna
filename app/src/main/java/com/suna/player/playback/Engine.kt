@@ -109,6 +109,7 @@ class Engine(private val app: Suna) : Player.Listener {
     private var operation: Job? = null
     private var additions: Job? = null
     private var recovery: Job? = null
+    private var surfaceWait: Job? = null
     private val powerChanges = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             // Query the system so a broadcast never supplies the policy.
@@ -285,6 +286,7 @@ class Engine(private val app: Suna) : Player.Listener {
         if (value) surfaces.add(owner) else surfaces.remove(owner)
         if (dispose && surfaces.isEmpty()) player.clearVideoSurface()
         updateVideo()
+        if (surfaces.isEmpty()) checkOutput() else surfaceWait?.cancel()
     }
 
     fun meterVisible(owner: Any, visible: Boolean) {
@@ -573,6 +575,7 @@ class Engine(private val app: Suna) : Player.Listener {
     }
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+        surfaceWait?.cancel()
         val previous = state.current?.uri
         accrue()
         val seconds = playedMs / 1000
@@ -594,16 +597,27 @@ class Engine(private val app: Suna) : Player.Listener {
         transport.value = state.copy(trackRevision = state.trackRevision + 1)
     }
 
-    private fun checkOutput() {
+    private fun checkOutput(waitForSurface: Boolean = true) {
         // Media3 may advance the clock on a recognized container with no usable decoder.
         // Wait until track selection is complete. A disabled video track can still be supported.
         if (!player.playWhenReady || player.playbackState != Player.STATE_READY) return
         val tracks = player.currentTracks
         if (tracks.isEmpty || tracks.isTypeSelected(C.TRACK_TYPE_AUDIO) || tracks.isTypeSupported(C.TRACK_TYPE_AUDIO)) return
         if (tracks.isTypeSelected(C.TRACK_TYPE_VIDEO) || tracks.isTypeSupported(C.TRACK_TYPE_VIDEO)) {
-            if (state.listen || !foreground) {
-                player.pause()
-                catalog.report("No playable audio. Choose Watch to view the video.")
+            when {
+                state.listen || !foreground || (surfaces.isEmpty() && !waitForSurface) -> {
+                    player.pause()
+                    catalog.report(if (state.listen) "No playable audio. Choose Watch to view the video."
+                        else "No playable audio. Open the video to continue.")
+                }
+                surfaces.isEmpty() && surfaceWait?.isActive != true -> {
+                    // The incoming preview or fullscreen surface may still be waiting for its size.
+                    // Recheck the current tracks before pausing a video that has no soundtrack.
+                    surfaceWait = scope.launch {
+                        delay(600)
+                        checkOutput(waitForSurface = false)
+                    }
+                }
             }
             return
         }
@@ -631,7 +645,10 @@ class Engine(private val app: Suna) : Player.Listener {
     }
 
     override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
-        if (!playWhenReady) recovery?.cancel()
+        if (!playWhenReady) {
+            recovery?.cancel()
+            surfaceWait?.cancel()
+        }
         if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM &&
             state.endOfTrack) sleep(null)
     }
