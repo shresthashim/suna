@@ -121,6 +121,8 @@ class Engine(private val app: Suna) : Player.Listener {
         override fun onAudioDevicesRemoved(removed: Array<out AudioDeviceInfo>) = output.refresh()
     }
 
+    private val drives = app.observeDrives(::eject) { catalog.scan(change = true) }
+
     init {
         player.addListener(this)
         ContextCompat.registerReceiver(app, powerChanges, IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),
@@ -156,7 +158,7 @@ class Engine(private val app: Suna) : Player.Listener {
         scope.launch {
             catalog.indexer.grants.filterNotNull().collect { allowed ->
                 // Permission changes while the app is in use must also reach the service and widget.
-                if (initialized) reconcileAccess(allowed)
+                if (initialized) reconcileAccess(allowed::allows)
             }
         }
         scope.launch {
@@ -196,22 +198,32 @@ class Engine(private val app: Suna) : Player.Listener {
         publish()
     }
 
-    private fun reconcileAccess(allowed: Grants) {
+    private fun eject(id: String) {
+        // Release the active data source before Android detaches the filesystem. Waiting
+        // for a subsequent MediaStore scan can leave this process holding the drive open.
+        if (state.current?.media?.onDrive(id) == true) {
+            player.pause()
+            player.stop()
+        }
+        reconcileAccess { !it.onDrive(id) }
+    }
+
+    private fun reconcileAccess(allows: (Media) -> Boolean) {
         val items = state.queue
-        if (items.all { allowed.allows(it.media) }) return
+        if (items.all { allows(it.media) }) return
         operation?.cancel()
         additions?.cancel()
         recovery?.cancel()
-        if (state.current?.let { !allowed.allows(it.media) } == true) player.pause()
+        if (state.current?.let { !allows(it.media) } == true) player.pause()
         // Removing contiguous runs from the end keeps the remaining indices and playback position.
         var end = items.size
         while (end > 0) {
-            if (allowed.allows(items[end - 1].media)) {
+            if (allows(items[end - 1].media)) {
                 end--
                 continue
             }
             var start = end - 1
-            while (start > 0 && !allowed.allows(items[start - 1].media)) start--
+            while (start > 0 && !allows(items[start - 1].media)) start--
             player.removeMediaItems(start, end)
             end = start
         }
@@ -686,6 +698,7 @@ class Engine(private val app: Suna) : Player.Listener {
         accrue()
         record(force = true)
         checkpoint()
+        drives.close()
         app.unregisterReceiver(powerChanges)
         audio.unregisterAudioDeviceCallback(devices)
         spatial.close()
