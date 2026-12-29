@@ -1,6 +1,6 @@
 # Release checklist
 
-**Hold distribution under this identity pending clearance.** The following is a public-source screening performed on 28 December 2026. It cannot establish trademark rights, approval by a store, or absence of similar marks.
+**Hold distribution under this identity pending clearance.** The following is a public-source screening performed on 28–29 December 2026. It cannot establish trademark rights, approval by a store, or absence of similar marks.
 
 ## Name and tagline
 
@@ -8,6 +8,14 @@
 - [Alibaba's Chinese trademark listing 58896199A](https://tm.aliyun.com/detail/a517_58896199A_9) reports SUNA for class 9 goods including downloadable mobile application software. Confirm current status and scope with the official register before considering that market.
 - [US serial 86367123](https://trademarks.justia.com/863/67/just-86367123.html) reports JUST LISTEN for audio goods. Check the [current USPTO record](https://tsdr.uspto.gov/#caseNumber=86367123&caseSearchType=US_APPLICATION&caseType=DEFAULT&searchType=statusSearch). A related word or category alone does not settle [likelihood of confusion](https://www.uspto.gov/trademarks/search/likelihood-confusion).
 - Searches included Suna, Suna Player, सुन, com.suna.player and Just listen. Indexed search did not establish availability in Nepal or of the application ID. Repeat in [Nepal's Department of Industry](https://www.doind.gov.np/), [WIPO](https://www.wipo.int/en/web/global-brand-database) and each intended territory. Include phonetic variants, transliterations, the logo and related software, sound and entertainment goods. Obtain qualified local advice or rebrand before release.
+
+## Nepal bulletin screening
+
+On 29 December 2026, searched extractable text from 17 [Department of Industry bulletins](https://doind.gov.np/industrial-property-bulletin), covering 3,174 PDF pages. The sample spans volume 19, [issue 1](https://doind.gov.np/industrial-property-bulletin/54885ddc-79e9-42e6-b1b5-537603e4a287) through [8](https://doind.gov.np/industrial-property-bulletin/3455d262-0817-4eb1-b328-62eb9fa51652), and volume 20, [issue 1](https://doind.gov.np/industrial-property-bulletin/e699016b-1c8b-43b4-afb3-74f5324b708c) through [9](https://doind.gov.np/industrial-property-bulletin/32129f9f-2354-4000-aa63-e567576679f8).
+
+The search used layout-preserving PDF text extraction, Unicode normalization and case-insensitive whole words. No exact SUNA, Suna Player, Just listen or सुना match appeared. All twelve standalone सुन matches occurred in descriptions of jewellery goods or services. See volume 20, [issue 7, pages 88–89](https://doind.gov.np/uploads/buletins/Buletins-20260916173753330.pdf#page=88) for examples.
+
+These are published notices from a limited period. Image-only marks, alternate spellings, extraction errors, earlier records and subsequent changes can escape a text search. Check the register with a local professional before making a decision. The existing music app warrants a separate market review.
 
 ## Gates
 
