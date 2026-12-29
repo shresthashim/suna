@@ -143,7 +143,7 @@ fun VideoSurface(modifier: Modifier, ratio: Int, owner: Page, controls: Boolean 
         if (unsupported) {
             Text("No supported video track", color = Paper,
                 modifier = Modifier.background(Ink.copy(alpha = .84f), RoundedCornerShape(14.dp)).padding(12.dp))
-        } else if ((model.state.loading || poster) && !controls && model.state.error == null) {
+        } else if ((model.state.loading || (poster && model.state.playing)) && !controls && model.state.error == null) {
             var indicate by remember(model.current?.uri) { mutableStateOf(false) }
             LaunchedEffect(model.current?.uri) {
                 delay(550)

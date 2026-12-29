@@ -3,6 +3,8 @@ package com.suna.player.data
 import android.content.ContentUris
 import android.content.Context
 import android.os.Build
+import android.os.Environment
+import android.os.storage.StorageManager
 import android.provider.MediaStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -10,12 +12,39 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 /** This snapshot is in memory only. A cached database row is never a permission grant. */
-internal data class Grants(val sources: Set<String>, val selectedVideos: Set<String>? = null) {
+internal data class Grants(
+    val sources: Set<String>,
+    val selectedVideos: Set<String>? = null,
+    val offlineTrees: Set<String> = emptySet(),
+) {
     fun allows(file: Media): Boolean = file.source in sources &&
         (!file.video || !file.source.startsWith("store:") || selectedVideos == null || file.uri in selectedVideos)
 
     fun without(source: String) = copy(sources = sources - source)
 }
+
+internal fun Media.onDrive(id: String): Boolean {
+    // Android 8 and 9 combine all MediaStore drives into a single external collection.
+    if (source.startsWith("store:external:")) {
+        return folder.startsWith("/storage/") &&
+            folder.removePrefix("/storage/").substringBefore('/').equals(id, ignoreCase = true)
+    }
+    return volume(source) == id
+}
+
+// ExternalStorageProvider uses the filesystem UUID for portable drives. Other providers
+// and logical roots such as primary and home have independent document identities.
+private val driveId = Regex("[a-f0-9]{4}-[a-f0-9]{4}|[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}")
+
+internal fun disconnectedTrees(trees: Set<String>, mounted: Set<String>): Set<String> =
+    trees.filterTo(mutableSetOf()) { tree ->
+        val id = volume(tree)
+        id != null && driveId.matches(id) && id !in mounted
+    }
+
+private fun Context.mountedDrives() = getSystemService(StorageManager::class.java).storageVolumes
+    .filter { it.state == Environment.MEDIA_MOUNTED || it.state == Environment.MEDIA_MOUNTED_READ_ONLY }
+    .mapNotNullTo(mutableSetOf()) { it.uuid?.lowercase() }
 
 internal fun Context.volumes(): Set<String> = if (Build.VERSION.SDK_INT >= 29)
     MediaStore.getExternalVolumeNames(this) else setOf("external")
@@ -39,10 +68,13 @@ internal suspend fun Context.grants(options: Options, volumes: Set<String> = vol
         }
     }
     val trees = options[Pref.folders]
-    if (trees.isNotEmpty()) contentResolver.persistedUriPermissions.forEach {
-        if (it.isReadPermission && it.uri.toString() in trees) sources += it.uri.toString()
+    if (trees.isEmpty()) return Grants(sources, selected)
+    val readable = contentResolver.persistedUriPermissions.mapNotNullTo(mutableSetOf()) {
+        it.uri.toString().takeIf { key -> it.isReadPermission && key in trees }
     }
-    return Grants(sources, selected)
+    val offline = disconnectedTrees(readable, mountedDrives())
+    sources += readable - offline
+    return Grants(sources, selected, offline)
 }
 
 internal suspend fun Catalog.currentGrants(options: Options? = null): Grants =

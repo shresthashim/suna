@@ -167,3 +167,15 @@ The Android 15 rerun also passed all 28 cases. Checked the new welcome action wi
 On 29 December 2026 a video-only MP4 continued to play on Android 8.1 AOSP x86_64 when its last preview was removed while Suna stayed open. The matching MP4 with a soundtrack correctly continued. The [regression tests](../app/src/androidTest/java/com/suna/player/RecoveryTest.kt) now check overlapping surfaces, a 100 ms handoff gap, minimizing, restoring without autoplay and explicitly resuming the video.
 
 After the change, both cases passed on Android 15 AOSP x86_64. The 12 tests in RecoveryTest, EngineTest and NavigationTest passed with zero skips, including background track selection and controller actions. The display check on return to Watch recorded 472 ms to the first frame. The media clock and elapsed time both advanced 1,111 ms with zero rebuffers and zero audio underruns. The 45 JVM tests passed. Both emulators used 900 × 1950 at 360 dpi and software rendering.
+
+## Removable storage
+
+On 29 December 2026, used the [Android virtual disk](https://source.android.com/docs/core/storage/adoptable) on an isolated Android 15 AOSP x86_64 emulator. The 511 MB portable volume contained one synthetic MP3. The primary volume held nine songs and two videos. The [playlist captures](GALLERY.md#a-drive-comes-back) show a phone MP3, the card MP3 and a phone video in that order.
+
+- With the phone track playing, ejecting the drive removed the card track from the queue. The persisted playlist still held all three URIs in order. Mounting the drive restored the middle track to the playlist and left the two-item queue alone.
+- Ejecting during card playback originally closed Suna. Android logged an open file descriptor on the drive and sent the process an interrupt 79 ms after announcing ejection. The service now closes the active source in response to the storage event. The same process survived separate foreground and screen-off ejects. Both stopped playback. Android's Play command then started the next recording with the screen asleep.
+- With the next card track already open for buffering, ejecting left the phone track playing. The published position advanced from 103,101 to 109,263 ms. The next file became the local video.
+- With both MediaStore and a folder grant, removing the card originally left one stale item visible. After the fix, both rows became unavailable. The count dropped from 12 to 11. Mounting restored 12 visible items with no duplicate. The player also survived an eject with only the document grant and all three media permissions denied.
+- On relaunch with the drive missing, Home and Library explained how to reconnect. With media access restored, the playlist showed two of three recordings. Reconnecting restored all three without another prompt. Verified the idle video cover without an indefinite loading indicator.
+
+These checks use software storage events. Repeat with real SD and USB hardware, including abrupt removal, different devices and filesystems.

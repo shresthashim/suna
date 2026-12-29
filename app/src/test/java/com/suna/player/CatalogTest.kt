@@ -27,6 +27,32 @@ class CatalogTest {
         assertTrue(scope.copy(selectedVideos = null).allows(video.copy(uri = "content://video/2")))
     }
 
+    @Test fun ejectOnlyMatchesTheRequestedDriveOnEachStorageApi() {
+        val volume = "a75e-1207"
+        val selected = "content://com.android.externalstorage.documents/tree/A75E-1207%3AMusic"
+        val legacy = sample.copy(source = "store:external:false", folder = "/storage/A75E-1207/Music")
+        assertTrue(sample.copy(source = "store:a75e-1207:true").onDrive(volume))
+        assertTrue(sample.copy(source = selected).onDrive(volume))
+        assertTrue(legacy.onDrive(volume))
+        assertTrue(legacy.copy(folder = "/storage/A75E-1207").onDrive(volume))
+        assertFalse(legacy.copy(folder = "/storage/A75E-12078/Music").onDrive(volume))
+        assertFalse(legacy.copy(folder = "Music/A75E-1207").onDrive(volume))
+        assertFalse(sample.copy(source = "store:external_primary:false").onDrive(volume))
+        assertFalse(sample.copy(source = "store:b75e-1207:false").onDrive(volume))
+        assertFalse(sample.copy(source = "content://other.documents/tree/A75E-1207%3A").onDrive(volume))
+    }
+
+    @Test fun folderGrantsSurviveDriveRemovalWithoutShowingOfflineTracks() {
+        val root = "content://com.android.externalstorage.documents/tree/"
+        val card = root + "A75E-1207%3AMusic"
+        val usb = root + "A1B2C3D4-2026-45DE-A9BA-123456789ABC%3AMovies"
+        val grants = setOf(card, usb, root + "primary%3AMusic", root + "home%3ADocuments",
+            "content://other.documents/tree/A75E-1207%3AMusic")
+        assertEquals(setOf(card, usb), disconnectedTrees(grants, emptySet()))
+        assertEquals(setOf(usb), disconnectedTrees(grants, setOf("a75e-1207")))
+        assertTrue(disconnectedTrees(grants, setOf("a75e-1207", "a1b2c3d4-2026-45de-a9ba-123456789abc")).isEmpty())
+    }
+
     @Test fun playlistDocumentsNeverBecomeTracks() {
         assertNull(supportedType("Trail.m3u8", "audio/x-mpegurl"))
         assertNull(supportedType("Trail.M3U8", "audio/mp3"))
