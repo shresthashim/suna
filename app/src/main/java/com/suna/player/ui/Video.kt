@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.media.AudioManager
+import android.os.Build
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.*
@@ -154,15 +155,34 @@ fun VideoSurface(modifier: Modifier, ratio: Int, owner: Page, controls: Boolean 
     }
 }
 
+// Android controls the display orientation in multi-window mode and on large
+// displays from Android 16. The controls can still lock independently there.
+internal fun videoOrientation(
+    sdk: Int, smallestWidthDp: Int, multiWindow: Boolean, locked: Boolean, choice: Int,
+): Int? = when {
+    multiWindow || (sdk >= 36 && smallestWidthDp >= 600) -> null
+    locked -> ActivityInfo.SCREEN_ORIENTATION_LOCKED
+    else -> choice
+}
+
 @Composable
 fun VideoPlayer() {
     val model = ui
     val engine = model.engine ?: return
     val context = LocalActivity.current as MainActivity
     val window = context.window
-    val landscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val configuration = LocalConfiguration.current
+    val landscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val initialOrientation = remember(context) { context.requestedOrientation }
+    var choice by remember(context) { mutableIntStateOf(initialOrientation) }
     var shown by remember { mutableStateOf(true) }
     var locked by remember { mutableStateOf(false) }
+    val orientation = videoOrientation(Build.VERSION.SDK_INT, configuration.smallestScreenWidthDp,
+        context.isInMultiWindowMode, locked, choice)
+    LaunchedEffect(context, orientation) {
+        val target = orientation ?: initialOrientation
+        if (context.requestedOrientation != target) context.requestedOrientation = target
+    }
     var ratio by remember { mutableIntStateOf(0) }
     var message by remember { mutableStateOf("") }
     var interaction by remember { mutableIntStateOf(0) }
@@ -186,14 +206,13 @@ fun VideoPlayer() {
     }
     LaunchedEffect(message) { if (message.isNotEmpty()) { delay(1100); message = "" } }
     DisposableEffect(window) {
-        val initialOrientation = context.requestedOrientation
         val brightness = window.attributes.screenBrightness
         val bars = WindowCompat.getInsetsController(window, window.decorView)
         bars.hide(WindowInsetsCompat.Type.systemBars())
         bars.systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         onDispose {
             bars.show(WindowInsetsCompat.Type.systemBars())
-            context.requestedOrientation = initialOrientation
+            if (context.requestedOrientation != initialOrientation) context.requestedOrientation = initialOrientation
             window.attributes = window.attributes.apply { screenBrightness = brightness }
         }
     }
@@ -257,7 +276,6 @@ fun VideoPlayer() {
                     tint = Paper) {
                     locked = false
                     interaction++
-                    context.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
                 }
             } else Column(Modifier.fillMaxSize().background(MediaColors.videoScrim)
                 .windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 12.dp, vertical = 4.dp)) {
@@ -267,8 +285,8 @@ fun VideoPlayer() {
                     Action(R.drawable.ic_pip, "Picture in picture", tint = Paper) { context.pictureInPicture() }
                     Action(R.drawable.ic_headphones, "Listen only", tint = Paper) { engine.listen(true) }
                     Action(R.drawable.ic_lock, "Lock controls", tint = Paper) {
-                        locked = true; interaction++
-                        context.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_LOCKED
+                        locked = true
+                        interaction++
                     }
                 }
                 Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(36.dp, Alignment.CenterHorizontally),
@@ -289,10 +307,12 @@ fun VideoPlayer() {
                     androidx.compose.material3.TextButton({ model.panel = Panel.Speed }) {
                         Text(speedLabel(model.options[Pref.speed]), color = Paper)
                     }
-                    Action(R.drawable.ic_rotate, "Rotate video", tint = Paper) {
-                        context.requestedOrientation = if (landscape) ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-                            else ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                        interaction++
+                    if (orientation != null) {
+                        Action(R.drawable.ic_rotate, "Rotate video", tint = Paper) {
+                            choice = if (landscape) ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                                else ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                            interaction++
+                        }
                     }
                     Action(R.drawable.ic_more, "Advanced controls", tint = Paper) { model.panel = Panel.Advanced }
                 }
