@@ -1,6 +1,7 @@
 package com.suna.player.playback
 
 import android.app.PendingIntent
+import android.os.Build
 import androidx.annotation.OptIn
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -40,12 +41,22 @@ class PlaybackService : MediaSessionService() {
                         .remove(Player.COMMAND_CHANGE_MEDIA_ITEMS)
                         .remove(Player.COMMAND_SET_MEDIA_ITEM)
                         .remove(Player.COMMAND_SET_TRACK_SELECTION_PARAMETERS)
+                        .apply {
+                            // Android 11's Bluetooth stack can read a queue twice as it is
+                            // cleared. Keep transport and current metadata, omit that mirror.
+                            if (Build.VERSION.SDK_INT == Build.VERSION_CODES.R &&
+                                session.isMediaNotificationController(controller)) {
+                                remove(Player.COMMAND_GET_TIMELINE)
+                            }
+                        }
                         .build()
                     return MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
                         .setAvailablePlayerCommands(commands).build()
                 }
             })
         }.build()
+        // Apply the notification controller's policy even on service-only restarts.
+        if (Build.VERSION.SDK_INT == Build.VERSION_CODES.R) addSession(session)
         app.engine.value = engine
         widget = app.widgets.watch()
     }

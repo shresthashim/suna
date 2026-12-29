@@ -1,6 +1,8 @@
 # Changes
 
-## 0.1.0 · In development
+## 0.1.0-preview.1 · 29 December 2026
+
+First GitHub preview for Android 8.0 and newer. The single APK supports ARM and x86 devices in 32-bit and 64-bit configurations. It uses a development certificate and has debugging disabled.
 
 ### Listening
 
@@ -25,8 +27,11 @@
 - Added the **suna.** wordmark, contour icon, original sleeve art, Nepali identity and custom vector controls.
 - Added light, dark, AMOLED and adaptive themes, cover-based colors, reduced motion and layouts for wider screens and larger text.
 - Added launcher shortcuts, a resizable widget and system media controls.
+- On Android 11, keep the full queue inside Suna to avoid a Bluetooth service error when quickly switching recordings.
 
 ### Upgrading a development install
+
+Save a local backup before switching installations. A build signed with another key may require a fresh install. See the [preview notes](docs/RELEASE.md#github-preview).
 
 [Room schema 2](app/schemas/com.suna.player.data.SunaDatabase/2.json) stores shuffle order alongside the original queue. Version 1 installs keep their saved track and position. The first launch creates an order for an existing shuffled queue.
 

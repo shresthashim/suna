@@ -1,6 +1,6 @@
 # Release checklist
 
-**Hold distribution under this identity pending clearance.** The following is a public-source screening performed on 28–29 December 2026. It cannot establish trademark rights, approval by a store, or absence of similar marks.
+**The name and tagline are provisional. Keep production distribution on hold pending clearance.** The following is a public-source screening performed on 28–29 December 2026. It cannot establish trademark rights, approval by a store, or absence of similar marks.
 
 ## Name and tagline
 
@@ -11,7 +11,7 @@
 - [UK application UK00004451600](https://www.trademarkelite.com/uk/trademark/trademark-detail/UK00004451600/Suna) lists Suna for restaurant information and application software. The listing reports a withdrawal. Treat this as search history only. Check the [UK register](https://trademarks.ipo.gov.uk/ipo-tmcase/page/Results/1/UK00004451600) if considering that territory.
 - Searches included Suna, Suna Player, सुन, com.suna.player and Just listen. Indexed search did not establish availability in Nepal or of the application ID. Repeat in [Nepal's Department of Industry](https://www.doind.gov.np/), [WIPO](https://www.wipo.int/en/web/global-brand-database) and each intended territory. Include phonetic variants, transliterations, the logo and related software, sound and entertainment goods. Obtain qualified local advice or rebrand before release.
 
-### What to verify before publishing
+### What to verify before production
 
 Record each intended territory, the relevant goods and services, active applications and registrations, the review date and the decision for each asset. In particular, review the **Suna** name for music software separately from **Just listen.** for the equalizer, playback and speaker controls. The official US and UK case pages did not return substantive status records during this check. Confirm standing directly with the offices and get a market-specific assessment. Check the application ID separately in the maintainer's own Play Console.
 
@@ -23,7 +23,15 @@ The search used layout-preserving PDF text extraction, Unicode normalization and
 
 These are published notices from a limited period. Image-only marks, alternate spellings, extraction errors, earlier records and subsequent changes can escape a text search. Check the register with a local professional before making a decision. The existing music app warrants a separate market review.
 
-## Gates
+## GitHub preview
+
+The `preview` variant is a standalone APK for Android 8.0 and newer. It keeps `com.suna.player` and uses the Android development certificate. R8 optimization and resource shrinking are enabled. Debugging is disabled. The version suffix identifies the preview in **Settings → About Suna**. Check that the certificate matches the previous preview before offering an update.
+
+[Android checks the signing certificate on update](https://developer.android.com/studio/publish/app-signing). A different local debug key can block an in-place update. A future production key will also require a migration. Before changing installations, save a local backup from **Settings → Privacy & backup**. Back up media and artwork separately, keep a copy outside the app, and confirm the backup is readable. Removing the app clears its local data and folder grants. The [backup specification](ARCHITECTURE.md#portable-library-backup) details the exclusions.
+
+Publish only the verified preview APK and its checksum as GitHub pre-release assets. Keep the R8 mapping private with the exact APK digest. Use a versioned download URL for a pre-release and check that an anonymous download matches the local file. Never attach a keystore, signing credentials, diagnostic logs or an unsigned production APK.
+
+## Production gates
 
 - [ ] Confirm name, tagline, artwork and package availability for each target market.
 - [ ] Review [Google Play permissions](https://support.google.com/googleplay/android-developer/answer/14115180) and [target API](https://developer.android.com/google/play/requirements/target-sdk) at submission. Justify ongoing video access as a core library function and declare the playback foreground service.
@@ -37,6 +45,7 @@ Use the SDK and JDK from [the setup guide](../README.md#build-and-install). Add 
 
 ```sh
 ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
+./gradlew :app:assemblePreview :app:lintPreview
 ./gradlew :app:connectedDebugAndroidTest
 ./gradlew :app:assembleRelease :app:bundleRelease :app:lintRelease
 python3 tools/verify_artifacts.py --bundletool "$BUNDLETOOL"
@@ -45,7 +54,7 @@ python3 tools/license_inventory.py
 
 Run connected tests on a dedicated Android device with no prior Suna install. The connected task installs and uninstalls the application. On Android 8 an existing install produced an empty report. The Gradle check rejects missing or empty reports. Verify the number of completed tests, errors and skips for each device. The independent [benchmark module](PERFORMANCE.md) uses a separate application ID. Never distribute a profile, benchmark or test APK.
 
-The verifier checks both APKs and the AAB for permission changes, exported components, packaged media fixtures, ZIP integrity and native library alignment. It checks the debug APK signature, release profiles, startup DEX layout and bundletool validation. The [Android 16 KB page guide](https://developer.android.com/guide/practices/page-sizes) also calls for runtime testing on a compatible system.
+The verifier compares the package, version, SDK range, media permissions, picture-in-picture settings and private playback components across all four outputs. It checks that the debug and preview APKs share one development signer, that the preview declares a launcher and needs no test-only install flag or split APK and that production artifacts remain unsigned. It matches the Apache, font and Protobuf license text against the source even when Android renames resources. It also checks for embedded media fixtures, duplicate ZIP entries, missing ABIs and native library alignment, then checks the release profiles, startup DEX layout and bundletool validation. The [Android 16 KB page guide](https://developer.android.com/guide/practices/page-sizes) also calls for runtime testing on a compatible system.
 
 ## Signing and staged testing
 
