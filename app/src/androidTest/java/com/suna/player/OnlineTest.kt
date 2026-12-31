@@ -1,0 +1,64 @@
+package com.suna.player
+
+import androidx.annotation.OptIn
+import androidx.core.net.toUri
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSpec
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.suna.player.online.Audius
+import com.suna.player.online.parseResults
+import com.suna.player.playback.resolveSource
+import com.suna.player.playback.playable
+import java.io.IOException
+import kotlinx.coroutines.runBlocking
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.*
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@OptIn(UnstableApi::class)
+@RunWith(AndroidJUnit4::class)
+class OnlineTest {
+    private fun entry(id: String) = JSONObject()
+        .put("id", id).put("title", "Blue").put("duration", 90)
+        .put("user", JSONObject().put("name", "Mira"))
+        .put("is_streamable", true).put("is_stream_gated", false)
+        .put("stream", JSONObject().put("url", "https://untrusted.invalid/"))
+        .put("access", JSONObject().put("stream", true))
+
+    @Test fun gatedHiddenAndMalformedResultsAreDiscarded() {
+        val rows = JSONArray().put(entry("K8r")).put(entry("K8r")).put(JSONObject.NULL)
+            .put(entry("a").put("is_stream_gated", true)).put(entry("b").put("is_streamable", false))
+            .put(entry("c").put("access", JSONObject().put("stream", false)))
+            .put(entry("d").put("access_authorities", JSONArray().put("required")))
+            .put(entry("e").put("is_unlisted", true)).put(entry("f").put("is_delete", true))
+            .put(entry("g").put("stream_conditions", JSONObject())).put(entry("a/../b"))
+        val track = parseResults(JSONObject().put("data", rows).toString()).single().item
+        assertEquals("audius:K8r", track.uri)
+        assertEquals(track.uri, track.playable().localConfiguration?.uri.toString())
+        assertEquals(90_000L, track.duration)
+    }
+
+    @Test fun onlyOptedInProviderIdsReachNetworkAndSeeksKeepTheirRange() {
+        val local = DataSpec("content://media/external/audio/media/1".toUri())
+        assertSame(local, resolveSource(local, false))
+        assertSame(local, resolveSource(local, true))
+        val request = DataSpec.Builder().setUri("audius:K8r").setPosition(1024).setLength(4096).build()
+        assertThrows(IOException::class.java) { resolveSource(request, false) }
+        val authorized = resolveSource(request, true)
+        assertEquals("https://api.audius.co/v1/tracks/K8r/stream?app_name=Suna", authorized.uri.toString())
+        assertEquals(1024L, authorized.position)
+        assertEquals(4096L, authorized.length)
+        for (url in listOf("https://untrusted.invalid/a", "http://example.org", "file:///data",
+                "audius:a%2Fb", authorized.uri.toString())) {
+            assertThrows(IOException::class.java) { resolveSource(DataSpec(url.toUri()), true) }
+        }
+    }
+
+    @Test fun disabledSearchCannotLeaveTheDevice() {
+        val client = Audius { false }
+        assertThrows(IOException::class.java) { runBlocking { client.find("sample") } }
+        assertThrows(IOException::class.java) { runBlocking { client.cover("a".repeat(32)) } }
+    }
+}
