@@ -181,10 +181,14 @@ def compare_preview(debug, preview):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--bundletool", required=True, type=Path, help="Path to the bundletool all-in-one JAR")
-    jar = parser.parse_args().bundletool
+    parser.add_argument("--skip-preview", action="store_true",
+                        help="Verify only debug and unsigned release artifacts for the GitHub release workflow")
+    args = parser.parse_args()
+    jar = args.bundletool
     debug = verify_apk(OUTPUT / "apk/debug/app-debug.apk", debug=True)
-    preview = verify_apk(OUTPUT / "apk/preview/app-preview.apk", preview=True)
-    compare_preview(debug, preview)
+    if not args.skip_preview:
+        preview = verify_apk(OUTPUT / "apk/preview/app-preview.apk", preview=True)
+        compare_preview(debug, preview)
     release, _ = verify_apk(OUTPUT / "apk/release/app-release-unsigned.apk")
     versions = {debug[0], release}
 
