@@ -66,9 +66,15 @@ fun Home(twoColumns: Boolean) {
     val history = model.options[Pref.history]
     val sections by produceState<Map<String, List<Item>>>(emptyMap(), items, available, history) {
         value = withContext(Dispatchers.Default) {
-            homeSections.dropLast(2).filterNot(available::contains)
+            val sections = homeSections.dropLast(2).filterNot(available::contains)
                 .filter { history || it !in setOf("In rotation", "Forgotten favorites", "Rediscover", "Recently played", "Most played") }
-                .associateWith { collection(items, it).take(10) }
+                .associateWith { collection(items, it).take(10) }.toMutableMap()
+            // Keep adjacent shelves distinct. The full Rediscover view still includes every match.
+            val favorites = sections["Forgotten favorites"].orEmpty()
+            if (favorites.isNotEmpty() && "Rediscover" in sections) {
+                sections["Rediscover"] = sections.getValue("Rediscover").filterNot { it in favorites }
+            }
+            sections
         }
     }
     val splitFeature = twoColumns && "Recently added" !in available
@@ -170,7 +176,10 @@ private fun StartListening(current: Item?, stored: Map<String, Long>) {
             Section("Online favorites") { model.go(Page.Online) }
             saved.forEachIndexed { i, track -> TrackRow(track) { model.play(saved, i) } }
         }
-        if (model.options[Pref.history]) RowAction("Listening stats", R.drawable.ic_stats) { model.go(Page.Stats) }
+    }
+    if (model.options[Pref.history] && "Listening stats" !in model.options[Pref.homeHidden] &&
+        (model.library.streams.isNotEmpty() || current != null || model.options[Pref.dailyReplay])) {
+        RowAction("Listening stats", R.drawable.ic_stats) { model.go(Page.Stats) }
     }
 }
 

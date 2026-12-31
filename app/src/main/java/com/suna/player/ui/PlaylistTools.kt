@@ -15,7 +15,6 @@ import androidx.compose.ui.unit.dp
 import com.suna.player.R
 import com.suna.player.data.Entry
 import com.suna.player.data.Item
-import com.suna.player.data.Suggestion
 import com.suna.player.data.playlistSuggestions
 import com.suna.player.design.*
 import com.suna.player.design.Dimensions.edge
@@ -23,6 +22,8 @@ import com.suna.player.domain.Query
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+
+private data class PickerRows(val items: List<Item>, val reasons: Map<String, String>)
 
 internal class PlaylistDraft {
     val query = mutableStateOf("")
@@ -45,11 +46,11 @@ fun AddMedia(origin: Route) {
     var selected by origin.additions.selected
     var saving by origin.additions.saving
     var suggest by origin.additions.suggest
-    val matches by produceState<List<Item>?>(null, entries, library, query, category) {
+    val matches by produceState<PickerRows?>(null, entries, library, query, category, suggest) {
         value = withContext(Dispatchers.Default) {
             val existing = entries.mapTo(hashSetOf(), Entry::uri)
             val filter = Query(query)
-            library.items.filterIndexed { index, item ->
+            val candidates = library.items.filterIndexed { index, item ->
                 if (index % 128 == 0) ensureActive()
                 item.uri !in existing && when (category) {
                     "Songs" -> !item.video
@@ -58,17 +59,18 @@ fun AddMedia(origin: Route) {
                     else -> true
                 } && (query.isBlank() || filter.matches(item.terms))
             }
-        }
-    }
-    val suggestions by produceState(emptyList<Suggestion>(), matches, entries, library, suggest, category, query) {
-        val candidates = matches
-        value = if (!suggest || candidates == null || category != "All" || query.isNotBlank()) emptyList()
-        else withContext(Dispatchers.Default) {
-            playlistSuggestions(candidates, entries.mapNotNull { library.byId[it.uri] }, library.history)
+            // Publish suggestions and the remaining rows together. Inserting suggestions
+            // after first layout makes LazyColumn preserve an anchor halfway down the list.
+            val suggestions = if (!suggest || category != "All" || query.isNotBlank()) emptyList()
+                else playlistSuggestions(candidates, entries.mapNotNull { library.byId[it.uri] }, library.history)
+            val reasons = suggestions.associate { it.item.uri to it.why }
+            val rows = if (reasons.isEmpty()) candidates
+                else suggestions.map { it.item } + candidates.filterNot { it.uri in reasons }
+            PickerRows(rows, reasons)
         }
     }
     val list = rememberLazyListState()
-    LaunchedEffect(query, category) { list.scrollToItem(0) }
+    LaunchedEffect(query, category, matches?.reasons) { list.scrollToItem(0) }
 
     fun save() {
         if (mix == null || selected.isEmpty() || saving) return
@@ -110,7 +112,7 @@ fun AddMedia(origin: Route) {
                 Pill(name, category == name) { category = name; focus.clearFocus() }
             }
         }
-        val rows = matches
+        val rows = matches?.items
         when {
             rows == null || !library.ready || (rows.isEmpty() && model.scan.busy) ->
                 LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -136,12 +138,7 @@ fun AddMedia(origin: Route) {
                         else TextButton({ selected = emptySet() }, enabled = !saving) { Text("Clear") }
                     }
                 }
-                val reasons = remember(suggestions) { suggestions.associate { it.item.uri to it.why } }
-                val ordered = remember(rows, suggestions) {
-                    if (reasons.isEmpty()) rows else rows.filter { it.uri in reasons }.sortedBy { row ->
-                        suggestions.indexOfFirst { it.item.uri == row.uri }
-                    } + rows.filterNot { it.uri in reasons }
-                }
+                val reasons = matches?.reasons.orEmpty()
                 LazyColumn(Modifier.weight(1f), list, contentPadding = PaddingValues(bottom = 16.dp)) {
                     if (reasons.isNotEmpty()) item("suggestions") {
                         Row(Modifier.fillMaxWidth().padding(horizontal = edge), verticalAlignment = Alignment.CenterVertically) {
@@ -149,7 +146,7 @@ fun AddMedia(origin: Route) {
                             TextButton({ suggest = false }) { Text("Hide") }
                         }
                     }
-                    itemsIndexed(ordered, key = { _, item -> item.uri }) { index, item ->
+                    itemsIndexed(rows, key = { _, item -> item.uri }) { index, item ->
                         if (reasons.isNotEmpty() && index == reasons.size) {
                             Small("Your library", Modifier.padding(horizontal = edge, vertical = 12.dp))
                         }

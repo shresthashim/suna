@@ -74,11 +74,17 @@ internal fun ImportReview() {
                     label = { Text("Playlist name") }, shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth().padding(horizontal = edge, vertical = 8.dp))
                 val summaryText = ImportStatus.entries.mapNotNull { status ->
-                    review.counts[status]?.let { number -> "$number " + status.label().lowercase() }
+                    review.counts[status]?.let { number ->
+                        "$number " + when (status) {
+                            ImportStatus.Ambiguous -> "ambiguous"
+                            ImportStatus.External -> "external"
+                            else -> status.label().lowercase()
+                        }
+                    }
                 }.joinToString(" · ")
                 Text(summaryText, Modifier.padding(horizontal = edge, vertical = 8.dp), style = type.titleMedium)
                 if (count != plan.lines.size) {
-                    Text("Only ready recordings will be saved in file order. Tap a row to choose a match or skip it.",
+                    Text("Only ready recordings will be saved in file order. Tap a matched row to choose a version or skip it.",
                         Modifier.padding(horizontal = edge, vertical = 4.dp), color = colors.onSurfaceVariant, style = type.bodyMedium)
                     ScrollPills {
                         Pill("All entries", !issues) { issues = false }
@@ -130,6 +136,6 @@ private fun ImportStatus.label() = when (this) {
     ImportStatus.Missing -> "Missing"
     ImportStatus.Ambiguous -> "Multiple matches"
     ImportStatus.Duplicate -> "Duplicate"
-    ImportStatus.External -> "External links"
+    ImportStatus.External -> "External link ignored"
     ImportStatus.Skipped -> "Skipped"
 }

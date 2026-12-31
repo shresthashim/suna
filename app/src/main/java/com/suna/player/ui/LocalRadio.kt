@@ -41,10 +41,12 @@ internal fun LocalRadio(uri: String) {
                     val all = listOf(seed) + playlist
                     Small("From this device · " + quantity(R.plurals.items, playlist.size) + " after the first song",
                         Modifier.padding(horizontal = edge, vertical = 8.dp), max = 2)
-                    ScrollPills {
-                        Pill("Play radio", true, R.drawable.ic_play) { model.play(all) }
-                        Pill("Play next", false, R.drawable.ic_next) { model.engine?.enqueue(playlist, next = true) }
-                        Pill("Save playlist", false, R.drawable.ic_plus) { model.create(all, seed.title + " radio") }
+                    FlowRow(Modifier.fillMaxWidth().padding(horizontal = edge), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Pill("Play radio", true, R.drawable.ic_play, compact = true) { model.play(all) }
+                        if (model.state.current != null) {
+                            Pill("Play next", false, compact = true) { model.engine?.enqueue(playlist, next = true) }
+                        }
+                        Pill("Save playlist", false, compact = true) { model.create(all, seed.title + " radio") }
                     }
                 } else if (dismissed.isEmpty()) {
                     Empty("No similar songs yet", "Radio looks for shared artists, genres, albums and playlists. Add more music or edit a recording’s local labels.")

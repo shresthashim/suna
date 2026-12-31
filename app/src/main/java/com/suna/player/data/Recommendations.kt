@@ -78,7 +78,8 @@ internal fun localRadio(
             (if (sameGenre) 4 else 0) + (if (together) 6 else 0) + (if (song.mark.favorite) 2 else 0)
         Candidate(song, reason, points, Integer.rotateLeft(song.uri.hashCode() xor salt, 11) * 0x45d9f3b)
     }
-    return diverse(candidates, limit)
+    val related = candidates.filter { it.why != "Same folder" }
+    return diverse(related.ifEmpty { candidates }, limit)
 }
 
 internal fun playlistSuggestions(
