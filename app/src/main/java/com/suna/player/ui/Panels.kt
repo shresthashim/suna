@@ -24,6 +24,7 @@ import com.suna.player.domain.formatTime
 import com.suna.player.playback.Sound
 import com.suna.player.online.Discovery
 import com.suna.player.online.Scope
+import com.suna.player.online.shareSongUrl
 import kotlinx.coroutines.delay
 
 @Composable
@@ -95,6 +96,7 @@ fun Panels() {
                                     model.download.inspect(item)
                                 }
                             }
+                            shareSongUrl(details?.permalink)?.let { url -> ShareSongLink(url, ::close) }
                             if (item.needsDetails) RowAction("Refresh song details", R.drawable.ic_refresh) {
                                 close()
                                 model.online.refresh(listOf(item))

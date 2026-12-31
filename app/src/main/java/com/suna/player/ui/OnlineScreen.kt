@@ -241,6 +241,27 @@ internal fun RadioGraphic(
 }
 
 @Composable
+internal fun ShareSongLink(url: String, close: () -> Unit) {
+    val context = LocalContext.current
+    val model = ui
+    RowAction("Share song link", R.drawable.ic_share, "Public Audius page") {
+        if (!model.app.onlineEnabled) return@RowAction
+        val share = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, url)
+        }
+        close()
+        try {
+            context.startActivity(Intent.createChooser(share, "Share song link"))
+        } catch (_: ActivityNotFoundException) {
+            model.catalog.report("No app is available to share this link.")
+        } catch (_: SecurityException) {
+            model.catalog.report("This device can’t share the link.")
+        }
+    }
+}
+
+@Composable
 private fun OpenYouTubeMusic(query: String) {
     val context = LocalContext.current
     val model = ui
