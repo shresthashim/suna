@@ -18,6 +18,7 @@ import android.provider.MediaStore.Audio.Genres
 import android.webkit.MimeTypeMap
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -50,8 +51,10 @@ data class Scan(
 )
 
 class Indexer(private val context: Context, private val dao: LibraryDao) {
-    val status = MutableStateFlow(Scan())
-    internal val grants = MutableStateFlow<Grants?>(null)
+    private val _status = MutableStateFlow(Scan())
+    val status = _status.asStateFlow()
+    private val _grants = MutableStateFlow<Grants?>(null)
+    internal val grants = _grants.asStateFlow()
     private val resolver = context.contentResolver
     private val lock = Mutex()
     private val dirtyTrees = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
@@ -62,7 +65,7 @@ class Indexer(private val context: Context, private val dao: LibraryDao) {
     suspend fun scan(options: Options, force: Boolean = false, change: Boolean = false) =
         withContext(Dispatchers.IO) {
             lock.withLock {
-                status.value = Scan(busy = true, offlineTrees = status.value.offlineTrees)
+                _status.value = Scan(busy = true, offlineTrees = status.value.offlineTrees)
                 val sources = mutableSetOf<String>()
                 var issue: String? = null
                 suspend fun attempt(source: String, block: suspend () -> Unit) {
@@ -72,7 +75,7 @@ class Indexer(private val context: Context, private val dao: LibraryDao) {
                     } catch (error: CancellationException) {
                         throw error
                     } catch (error: SecurityException) {
-                        grants.value = grants.value?.without(source)
+                        _grants.value = grants.value?.without(source)
                         dao.disconnect(source)
                         scannedTrees.remove(source)
                         issue = "Storage access changed. Review folders and permissions in Settings."
@@ -83,7 +86,7 @@ class Indexer(private val context: Context, private val dao: LibraryDao) {
                 try {
                     val volumes = context.volumes()
                     val allowed = context.grants(options, volumes)
-                    grants.value = allowed
+                    _grants.value = allowed
                     for (volume in volumes) {
                         for (video in listOf(false, true)) {
                             val key = "store:$volume:$video"
@@ -121,10 +124,10 @@ class Indexer(private val context: Context, private val dao: LibraryDao) {
                 } catch (error: CancellationException) {
                     throw error
                 } catch (error: Exception) {
-                    grants.value = Grants(emptySet())
+                    _grants.value = Grants(emptySet())
                     issue = "Couldn't refresh the library. Try again when storage is available."
                 } finally {
-                    status.value = Scan(problem = issue, complete = true, offlineTrees = grants.value?.offlineTrees.orEmpty())
+                    _status.value = Scan(problem = issue, complete = true, offlineTrees = grants.value?.offlineTrees.orEmpty())
                 }
             }
         }

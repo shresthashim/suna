@@ -15,6 +15,7 @@ import com.suna.player.data.online
 import com.suna.player.online.*
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import java.io.IOException
 import java.util.Locale
 
@@ -24,7 +25,8 @@ private fun size(bytes: Long) = String.format(Locale.getDefault(), "%.1f MB", by
 internal class OnlineDownload(private val model: Model, private val scope: CoroutineScope) {
     private var job: Job? = null
     private var pending: Original? = null
-    val written = MutableStateFlow(0L)
+    private val _written = MutableStateFlow(0L)
+    val written = _written.asStateFlow()
     var checking by mutableStateOf(false)
         private set
     var saving by mutableStateOf<Original?>(null)
@@ -75,7 +77,7 @@ internal class OnlineDownload(private val model: Model, private val scope: Corou
             return
         }
         saving = original
-        written.value = 0L
+        _written.value = 0L
         job = scope.launch {
             // If cancellation races a blocked read, only the thread owning the document can
             // clean it up. A cancellation before the first byte still leaves a picker stub.
@@ -99,7 +101,7 @@ internal class OnlineDownload(private val model: Model, private val scope: Corou
                         removeEmptyOutput(uri)
                         throw e
                     }
-                }) { written.value = it }
+                }) { _written.value = it }
                 ensureActive()
                 model.catalog.scan()
                 model.catalog.report(if (model.access.audio) "Download saved" else
