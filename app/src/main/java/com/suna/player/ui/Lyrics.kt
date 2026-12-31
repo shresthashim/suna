@@ -20,10 +20,10 @@ import com.suna.player.domain.*
 import com.suna.player.playback.Engine
 import kotlinx.coroutines.*
 
-private data class Words(val lines: List<Lyric>, val fromService: Boolean)
+internal data class Words(val lines: List<Lyric>, val fromService: Boolean)
 
 @Composable
-private fun songWords(item: Item, engine: Engine): Words = key(item.uri) {
+internal fun songWords(item: Item, engine: Engine): Words = key(item.uri) {
     val model = ui
     val tags by engine.tags.collectAsStateWithLifecycle()
     val local by remember { model.dao.observeLyrics(item.uri) }.collectAsStateWithLifecycle(null)
@@ -38,16 +38,18 @@ private fun songWords(item: Item, engine: Engine): Words = key(item.uri) {
 }
 
 @Composable
-internal fun LyricPreview(item: Item, engine: Engine) {
+internal fun LyricPreview(lines: List<Lyric>, engine: Engine) {
     val model = ui
-    val lines = songWords(item, engine).lines
     if (lines.firstOrNull()?.atMs == null) return
     val clock by engine.clock.collectAsStateWithLifecycle()
     val index = lines.activeLyric(clock.position).coerceAtLeast(0)
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(colors.surfaceContainer)
         .clickable(onClickLabel = "Open lyrics") { model.go(Page.Lyrics) }.padding(14.dp)) {
-        Line(lines[index].text, style = type.titleMedium, color = colors.primary, max = 2)
-        lines.getOrNull(index + 1)?.let { Small(it.text, Modifier.padding(top = 4.dp), max = 2) }
+        // Keep the transport controls still as lyrics advance, including on the last line.
+        val last = index == lines.lastIndex && index > 0
+        if (last) Small(lines[index - 1].text, Modifier.padding(bottom = 4.dp))
+        Line(lines[index].text, style = type.titleMedium, color = colors.primary)
+        lines.getOrNull(index + 1)?.let { Small(it.text, Modifier.padding(top = 4.dp)) }
     }
 }
 

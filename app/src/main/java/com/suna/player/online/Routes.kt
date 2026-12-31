@@ -34,6 +34,12 @@ internal fun publicPath(path: String) = path.takeIf {
     (song.matches(it) || playlist.matches(it)) && !it.contains("..") && !it.startsWith("/./")
 }
 
+/** Never share a playback URL, tracking parameters, or the user's local labels. */
+internal fun shareSongUrl(path: String?): String? {
+    if (path == null || !song.matches(path) || publicPath(path) == null) return null
+    return "https://audius.co$path"
+}
+
 /** Interpret a public link locally. Fragments, tracking parameters and referrers never leave the device. */
 internal fun sharedPath(value: String): String? {
     val url = runCatching { URI(value.trim()) }.getOrNull() ?: return null

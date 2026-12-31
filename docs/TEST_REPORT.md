@@ -7,6 +7,33 @@ Start with the [Android playback checks](COMPATIBILITY.md) for comparable result
 - [Mixed playlists](#mixed-playlist-editing) · [Shuffle and Play next](#play-next-during-shuffle) · [Power and interruptions](#power-interruptions-and-output)
 - [Large collections](PERFORMANCE.md#runtime-pass) · [Startup measurements](PERFORMANCE.md) · [Release checks](RELEASE.md)
 
+## Discovery and day replay
+
+The [final debug run](measurements/connected/api31-0.2.json) used app sources through [59e4e34](https://github.com/shresthashim/suna/commit/59e4e34515dfade6e59933c6f1dc166508d6335d) on a fresh Android 12 AOSP emulator in airplane mode. AndroidJUnitRunner reported 45 passes in 94.983 s. The report tool checked all expected methods and Android logs twice before clearing device data. No crash or ANR appeared during this run. The earlier locked-screen observation in the [online checks](#optional-online-music-on-android-12) remains open.
+
+| Check | Result |
+| --- | --- |
+| JVM and tools | 91 JVM tests with zero skips or failures. 20 Python verification tests passed. |
+| Android lint | Zero errors and warnings. One suggestion to report launcher shortcut usage. |
+| Local decoding | 13 of 16 test files produced output. Watch returned in 605 ms with no rebuffers or audio underruns. The 2,000-entry case took 858 ms. |
+| Debug APK SHA-256 | `019a3bead1ced155a57a7b7cc78ff28264fbb285d95165758ddd8d2e485db304` |
+| Android test APK SHA-256 | `1f2b9546a095c3d621ef5df679547cc55b7476c4de86aa054c605fa1da13c3c8` |
+
+Manual checks used a disposable Android 12 AOSP x86_64 phone at 576 × 1216, 240 dpi, in airplane mode. The library had twelve synthetic recordings, including two files named `Amber Light.mp3` in different folders. These tests used debug builds from the discovery branch.
+
+| Journey | Observed |
+| --- | --- |
+| Import M3U8 | Two ready, one ambiguous, one missing, one duplicate, one external link. Choosing the intended file saved three unique local entries in file order. |
+| Import CSV | Title and artist matched three recordings, including साँझ by आरव. The absent fourth entry stayed out of the playlist. |
+| Edit playlist | An early run showed a clipped suggestion after asynchronous loading. Publishing the rows together showed the heading and the full first suggestion immediately. Selecting and adding a recording updated the playlist. |
+| Song radio | Previewed a local mix, skipped and restored a suggestion, then started playback. The revised ranking offered four recordings related by performer and genre without filling the queue with unrelated neighbors in the same folder. |
+| Other versions | Replaced Amber Light with its acoustic copy. Android reported 31,625 ms, paused, with 12 queue entries before and after. A separate test used the same song in three shuffle positions, changed only the middle entry, and verified play from zero when the duration metadata differed by ten seconds. |
+| Day replay | With history on and replay off, 16 seconds went to the day's total and zero DayTrack rows were written. After enabling replay, two recordings added 14 and 6 seconds. The total became 36 seconds. **Play this day** rebuilt a two-item queue. |
+| Calendar and Home | After the timing checks, synthetic daily records and an older favorite exercised month and year selection and Forgotten favorites. This data was for display checks only. |
+| Lyrics and video | Loaded a three-line LRC file, sought back to the start and saw the first two lines. In landscape, a playing local MP4 appeared beside the highlighted lyric on the same screen. |
+
+After a layout change, an additional switch to the local acoustic copy kept the paused playhead at 30,817 ms in a 12-entry queue. At both normal and 160% text size the two-line title, timed lyric preview and device and speed controls were accessible. See [the captures](GALLERY.md#search-rediscover-and-replay).
+
 ## Optional online music on Android 12
 
 These checks used a disposable Android 12 AOSP x86_64 emulator at 576 × 1216, 240 dpi. All content came from synthetic test media or explicit public requests. No personal library or account was used. Live results vary by date and region.
@@ -21,6 +48,8 @@ These checks used a disposable Android 12 AOSP x86_64 emulator at 576 × 1216, 2
 | Lyrics | A live LRCLIB lookup matched the streaming recording. A line tap advanced Android’s reported playback position from 14,419 ms to 34,413 ms. |
 | Storage | A subsequent in-app favorite and online queue check showed zero provider rows in the local Media table. The references come directly from user-owned selections. |
 | Cancellation | The first implementation truncated partial data and left an empty document. After the fix, canceling a new transfer at 393,216 bytes left no download or MediaStore entry on this image. |
+| Alternate stream | A live public query found two other uploads matching the playing recording. Switched one queue slot while paused. Android reported 25,519 ms before and 25,716 ms after. Playback resumed and reached 35,734 ms. |
+| Share | Android opened its share sheet with just a public Audius page. Dismissed the chooser without selecting a recipient. |
 | External search | Android launched an HTTPS YouTube Music search in its browser activity. Playback inside that other app was outside the test. |
 | Original file | An artist-enabled 32-second sample passed the download filter. Android’s picker saved a WAV of 5,795,844 bytes. MediaStore measured 32,856 ms. After granting music access it played locally with airplane mode enabled and online music off. |
 

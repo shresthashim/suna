@@ -57,6 +57,56 @@ class EngineTest {
         }
     }
 
+    @Test fun switchingVersionsPreservesTheCurrentShuffleSlotAndPause() {
+        TestMedia().use { media ->
+            fun version(name: String): Item {
+                val file = "Suna-Version-" + name + System.nanoTime() + ".mp4"
+                val uri = media.asset(file, "video/mp4", "fixture.mp4")
+                return Item(Media(uri.toString(), "test", file, "Movies", true, name, "Mira", duration = 20000))
+            }
+            val a = version("Studio")
+            val b = version("Live")
+            ActivityScenario.launch(ComponentActivity::class.java).use {
+                runBlocking {
+                    val link = withContext(Dispatchers.Main) { SessionLink(app) }
+                    try {
+                        val engine = withTimeout(10000) { app.engine.filterNotNull().first() }
+                        val player = engine.player
+                        withContext(Dispatchers.Main) { engine.play(listOf(a, a, a), 1, listen = true, start = 0) }
+                        until { player.isPlaying }
+                        withContext(Dispatchers.Main) {
+                            player.pause()
+                            engine.shuffle()
+                            engine.seek(1850)
+                            val order = player.playOrder()
+                            assertEquals(3, order.size)
+                            assertFalse(engine.switchVersion(2, a.uri, b))
+                            assertTrue(engine.switchVersion(1, a.uri, b))
+                            assertFalse(engine.switchVersion(1, a.uri, b))
+                            assertEquals(1, player.currentMediaItemIndex)
+                            assertEquals(order, player.playOrder())
+                            assertEquals(listOf(a.uri, b.uri, a.uri), engine.transport.value.queue.map(Item::uri))
+                            assertFalse(player.playWhenReady)
+                            assertEquals(1850L, player.currentPosition)
+                            engine.toggle()
+                        }
+                        until { player.isPlaying && player.currentPosition > 1900 }
+                        withContext(Dispatchers.Main) {
+                            assertTrue(engine.switchVersion(1, b.uri, a.copy(media = a.media.copy(duration = 30000))))
+                            assertEquals(0L, player.currentPosition)
+                            assertTrue(player.playWhenReady)
+                        }
+                    } finally {
+                        withContext(Dispatchers.Main) {
+                            app.engine.value?.player?.run { pause(); clearMediaItems(); shuffleModeEnabled = false }
+                            link.close()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     @Test fun switchesTracksAndKeepsAudioInBackground() {
         TestMedia().use { media ->
             val name = "Suna-Playback-" + System.nanoTime() + ".mp4"

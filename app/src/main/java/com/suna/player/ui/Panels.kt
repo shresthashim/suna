@@ -24,6 +24,7 @@ import com.suna.player.domain.formatTime
 import com.suna.player.playback.Sound
 import com.suna.player.online.Discovery
 import com.suna.player.online.Scope
+import com.suna.player.online.shareSongUrl
 import kotlinx.coroutines.delay
 
 @Composable
@@ -57,6 +58,12 @@ fun Panels() {
                             Action(if (item.mark.favorite) R.drawable.ic_liked else R.drawable.ic_heart, "Favorite",
                                 active = item.mark.favorite) { model.favorite(item) }
                         }) { if (item.online) model.play(listOf(item)) else model.go(Page.Info, key = item.uri) }
+                        if (model.current?.uri == item.uri && !item.needsDetails) {
+                            RowAction("Other versions", R.drawable.ic_refresh,
+                                if (item.online) "Search Audius for this recording" else "Find another copy on this device") {
+                                model.go(Page.Versions, key = item.uri)
+                            }
+                        }
                         RowAction("Play next", R.drawable.ic_next) { engine?.enqueue(listOf(item), true); close() }
                         RowAction("Add to queue", R.drawable.ic_queue) { engine?.enqueue(listOf(item)); close() }
                         RowAction("Add to playlist", R.drawable.ic_plus) { model.addTo(listOf(item)) }
@@ -89,11 +96,15 @@ fun Panels() {
                                     model.download.inspect(item)
                                 }
                             }
+                            shareSongUrl(details?.permalink)?.let { url -> ShareSongLink(url, ::close) }
                             if (item.needsDetails) RowAction("Refresh song details", R.drawable.ic_refresh) {
                                 close()
                                 model.online.refresh(listOf(item))
                             }
                         } else {
+                            RowAction("Song radio", R.drawable.ic_radio, "Preview a mix from your device") {
+                                model.go(Page.Radio, key = item.uri)
+                            }
                             RowAction("Go to artist", R.drawable.ic_music, item.artist) { model.go(Page.Collection, "Artists", item.artist) }
                             RowAction("Go to album", R.drawable.ic_library, item.album) { model.go(Page.Collection, "Albums", item.album) }
                             RowAction("File details", R.drawable.ic_info) { model.go(Page.Info, key = item.uri) }

@@ -165,6 +165,7 @@ class Engine(private val app: Suna) : Player.Listener {
         scope.launch {
             app.settings.values.filterNotNull().collect {
                 if (settings[Pref.history] != it[Pref.history]) resetHistoryClock()
+                else if (settings[Pref.dailyReplay] != it[Pref.dailyReplay]) record(force = true)
                 settings = it
                 if (!it[Pref.online]) {
                     if (state.current?.online == true) {
@@ -486,6 +487,34 @@ class Engine(private val app: Suna) : Player.Listener {
         else player.useOrder(order.toMutableList().apply { add(to, removeAt(from)) })
     }
 
+    /** Switch only the playing slot, even if the same URI occurs more than once in a shuffle. */
+    internal fun switchVersion(index: Int, expected: String, replacement: Item): Boolean {
+        if (operation?.isActive == true || additions?.isActive == true || player.currentMediaItemIndex != index ||
+            player.currentMediaItem?.mediaId != expected) return false
+        val current = state.current ?: return false
+        if (current.uri != expected || replacement.uri == expected || current.online != replacement.online) return false
+        if (replacement.online) {
+            if (!app.onlineEnabled || replacement.needsDetails) return false
+            catalog.rememberStreams(listOf(replacement))
+        } else if (!replacement.uri.startsWith("content://") || !replacement.media.available) return false
+        val start = if (current.sameTiming(replacement)) resumeAt(player.currentPosition, replacement.duration) else 0L
+        val order = player.playOrder()
+        val resume = player.playWhenReady && player.playbackState != Player.STATE_ENDED
+        recovery?.cancel()
+        failures = 0
+        if (!resume) player.pause()
+        player.replaceMediaItem(index, replacement.playable())
+        if (order.isNotEmpty()) player.useOrder(order)
+        player.seekTo(index, start)
+        if (resume && player.playbackState == Player.STATE_IDLE) player.prepare()
+        player.playWhenReady = resume
+        refreshQueue()
+        publish()
+        updateVideo()
+        checkpoint(queueChanged = true)
+        return true
+    }
+
     fun loop() {
         val position = player.currentPosition
         val a = state.loopA
@@ -564,7 +593,7 @@ class Engine(private val app: Suna) : Player.Listener {
             val addPlay = !counted
             counted = true
             playedMs %= 1000
-            catalog.record(uri, addPlay, seconds)
+            catalog.record(uri, addPlay, seconds, settings[Pref.dailyReplay])
         } else if (!settings[Pref.history]) playedMs = 0L
     }
 
@@ -635,7 +664,7 @@ class Engine(private val app: Suna) : Player.Listener {
         accrue()
         val seconds = playedMs / 1000
         val addPlay = !counted
-        if (previous != null && seconds > 0 && settings[Pref.history]) catalog.record(previous, addPlay, seconds)
+        if (previous != null && seconds > 0 && settings[Pref.history]) catalog.record(previous, addPlay, seconds, settings[Pref.dailyReplay])
         counted = false
         playedMs = 0
         if (!player.isPlaying) lastTick = 0L

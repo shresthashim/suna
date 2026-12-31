@@ -16,6 +16,12 @@ The [version catalog](../gradle/libs.versions.toml) pins the build, direct libra
 
 The app includes the [Apache 2.0 license](../app/src/main/res/raw/apache_license.txt), Protocol Buffers license and font license under **Settings → About Suna → Open-source licenses**. The Android system supplies other scripts and device codecs. Native libraries for graphics paths and the DataStore shared counter come from AndroidX.
 
+## Optional services
+
+Suna uses [Audius](https://docs.audius.co/api/) for public music discovery, streaming and artist-enabled originals. A separate lyric lookup uses [LRCLIB](https://lrclib.net/docs). The client uses platform HTTPS and Media3. The [online guide](ONLINE.md) describes requests, privacy policies, artist permissions and external YouTube Music search. Provider availability and content permissions can change independently of the APK.
+
+The screenshots in the [gallery](GALLERY.md#search-rediscover-and-replay) use Suna’s generated test collection. The app contains no Looptone distribution, catalog media, embedded browser, external downloader or vocal separation model.
+
 ## Development only
 
 The Gradle wrapper, Android Gradle plugin, Kotlin Compose plugin and KSP build the app. Room's compiler runs at build time. The Android test APK includes Room's migration helper and the exported schemas. JUnit 4, AndroidX Test, Compose tests, UI Automator and AndroidX Benchmark run in development. [JUnit 4](https://github.com/junit-team/junit4/blob/main/LICENSE-junit.txt) uses the Eclipse Public License 1.0. The test apps and their dependencies stay outside the consumer APK.

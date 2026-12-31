@@ -83,6 +83,10 @@ data class Playback(
 @Entity
 data class Daily(@PrimaryKey val day: String, val seconds: Long)
 
+/** Optional day totals by recording. No playback event log or time-of-day trail. */
+@Entity(primaryKeys = ["day", "uri"], indices = [Index("uri")])
+data class DayTrack(val day: String, val uri: String, val seconds: Long)
+
 @Entity
 data class ScanPoint(@PrimaryKey val source: String, val version: String, val generation: Long)
 
@@ -101,6 +105,7 @@ abstract class LibraryDao {
         UNION SELECT uri FROM Mark WHERE uri GLOB 'audius:*' AND (favorite OR lastPlayed > 0)
         UNION SELECT uri FROM Bookmark WHERE uri GLOB 'audius:*'
         UNION SELECT uri FROM Sidecar WHERE uri GLOB 'audius:*'
+        UNION SELECT uri FROM DayTrack WHERE uri GLOB 'audius:*'
     """)
     abstract fun streamIds(): Flow<List<String>>
     @Query("SELECT * FROM Media WHERE available = 1 AND source = :source")
@@ -132,7 +137,7 @@ abstract class LibraryDao {
         SELECT * FROM Media WHERE source = :source AND uri IN (
             SELECT uri FROM Mark UNION ALL SELECT uri FROM Entry UNION ALL
             SELECT uri FROM Bookmark UNION ALL SELECT uri FROM Sidecar UNION ALL
-            SELECT uri FROM Resume UNION ALL SELECT uri FROM QueueRow
+            SELECT uri FROM Resume UNION ALL SELECT uri FROM QueueRow UNION ALL SELECT uri FROM DayTrack
         )
     """)
     protected abstract suspend fun referenced(source: String): List<Media>
@@ -146,6 +151,8 @@ abstract class LibraryDao {
     protected abstract suspend fun moveLyrics(old: String, current: String)
     @Query("UPDATE Resume SET uri = :current WHERE uri = :old")
     protected abstract suspend fun movePosition(old: String, current: String)
+    @Query("UPDATE DayTrack SET uri = :current WHERE uri = :old")
+    protected abstract suspend fun moveDayTracks(old: String, current: String)
     @Query("UPDATE QueueRow SET uri = :current WHERE uri = :old")
     protected abstract suspend fun moveQueueRows(old: String, current: String)
 
@@ -160,6 +167,7 @@ abstract class LibraryDao {
             moveLyrics(old, current)
             movePosition(old, current)
             moveQueueRows(old, current)
+            moveDayTracks(old, current)
         }
     }
 
@@ -184,6 +192,14 @@ abstract class LibraryDao {
     @Query("SELECT seconds FROM Daily WHERE day = :day")
     abstract suspend fun seconds(day: String): Long?
     @Query("DELETE FROM Daily") abstract suspend fun clearDays()
+    @Query("SELECT * FROM DayTrack WHERE day = :day ORDER BY seconds DESC, uri")
+    abstract fun dayTracks(day: String): Flow<List<DayTrack>>
+    @Query("SELECT seconds FROM DayTrack WHERE day = :day AND uri = :uri")
+    abstract suspend fun daySeconds(day: String, uri: String): Long?
+    @Upsert abstract suspend fun save(row: DayTrack)
+    @Query("DELETE FROM DayTrack WHERE day < :cutoff")
+    abstract suspend fun trimDayTracks(cutoff: String)
+    @Query("DELETE FROM DayTrack") abstract suspend fun clearDayTracks()
     @Query("SELECT * FROM Sidecar WHERE uri = :uri")
     abstract suspend fun lyrics(uri: String): Sidecar?
     @Query("SELECT uri FROM Sidecar") abstract suspend fun sidecarIds(): List<String>
@@ -262,8 +278,9 @@ abstract class LibraryDao {
 
 @Database(
     entities = [Media::class, Mark::class, Mix::class, Entry::class, Bookmark::class,
-        QueueRow::class, Playback::class, Resume::class, Daily::class, ScanPoint::class, Sidecar::class],
-    version = 2, exportSchema = true, autoMigrations = [AutoMigration(from = 1, to = 2)],
+        QueueRow::class, Playback::class, Resume::class, Daily::class, DayTrack::class, ScanPoint::class, Sidecar::class],
+    version = 3, exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 abstract class SunaDatabase : RoomDatabase() {
     abstract fun library(): LibraryDao

@@ -42,6 +42,13 @@ class DiscoveryTest {
         assertNull(resolvedTrack(BASE + "tracks/xyz/stream"))
     }
 
+    @Test fun onlyPublicTrackPagesCanBeShared() {
+        assertEquals("https://audius.co/artist/green-tide", shareSongUrl("/artist/green-tide"))
+        listOf(null, "", "/../track", "/./track", "/user/track?key=abc", "/track/name#hash",
+            "/artist/playlist/abc", "https://api.audius.co/v1/tracks/xyz/stream",
+            "//host/track", "content://store/12").forEach { assertNull(shareSongUrl(it)) }
+    }
+
     @Test fun accessUrlsContainOnlyKnownIds() {
         assertEquals(BASE + "tracks?id=a&id=b&app_name=Suna",
             detailsEndpoint(listOf("audius:a", "audius:b", "audius:a")))

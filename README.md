@@ -4,6 +4,8 @@
 
 **Your music and videos, offline first.** Start a live session, tap **Listen**, and slip your phone into your pocket. The sound keeps playing when the screen locks. Tap **Watch** to pick up the picture at the same point.
 
+Want something new? [Search Audius](#listen-beyond-your-library) without a Suna account, mix a stream with songs on your phone or pin one of [six widgets](#six-home-screen-widgets). You choose when to enable online music.
+
 [![Download the Suna APK for Android](brand/download-apk.svg)](https://github.com/shresthashim/suna/releases/download/v0.1.0-preview.1/suna-0.1.0-preview.1.apk)
 
 **Android 8.0+** &nbsp; · &nbsp; **3.3 MB** &nbsp; · &nbsp; [0.1.0 Preview 1](https://github.com/shresthashim/suna/releases/tag/v0.1.0-preview.1) &nbsp; · &nbsp; [Install help](#install-on-android) &nbsp; · &nbsp; [SHA-256](https://github.com/shresthashim/suna/releases/download/v0.1.0-preview.1/SHA256SUMS)
@@ -69,6 +71,10 @@ A filename alone doesn’t tell you the codec. Open **File details** to inspect 
 
 ## Listen beyond your library
 
+| Search online | Build a local radio mix | Replay a day |
+| :---: | :---: | :---: |
+| [![Online song search and a weekly chart](docs/screenshots/online-search.png)](docs/ONLINE.md) | [![On-device radio suggestions with reasons](docs/screenshots/local-radio.png)](docs/FEATURES.md#rediscover-your-library) | [![Listening calendar with a day selected](docs/screenshots/calendar.png)](docs/GALLERY.md#search-rediscover-and-replay) |
+
 Choose **Search → Online** to enable music from Audius. You can skip media access on the welcome screen. Search by song or artist, paste a public Audius link, or choose a chart by genre. Tap a result to listen with the same player, queue and lock-screen controls you use for local files.
 
 - **Song radio** previews related music before changing your queue.
@@ -76,7 +82,34 @@ Choose **Search → Online** to enable music from Audius. You can skip media acc
 - **Downloads** finds original files artists have made available publicly. Save one in Music, give Suna access to it, and play the device copy in airplane mode.
 - **Lyrics** lets you ask LRCLIB for a matching recording. Your own LRC files take priority.
 
+Choose **Other versions** in the player to change the current recording without rebuilding your queue. **Share song link** sends the public Audius page to Android’s share sheet.
+
 Catalog availability varies. **Search YouTube Music** opens another app or browser. [Online listening guide](docs/ONLINE.md)
+
+## Rediscover music you own
+
+- **Build a mix around one song.** Tap **⋯ → Song radio** on a local track. See why each recording fits, skip a suggestion, then play the mix or save a playlist. Tap **+** in a playlist for suggestions from your own library.
+- **Bring your playlists.** Review M3U, M3U8, CSV or TSV files. Choose between recordings with the same name and see which songs are missing before saving.
+- **Revisit a day.** Open **Home → Listening stats → Month**. Enable day replay to remember which songs you play from then on. Details stay on this device for up to 90 calendar days. [How it works](docs/FEATURES.md#rediscover-your-library)
+
+## Six home screen widgets
+
+<a href="docs/GALLERY.md#six-home-screen-widgets"><img align="right" width="190" src="docs/screenshots/widgets.png" alt="The six running Suna widgets in an Android test host"></a>
+
+Open **Settings → Home screen widgets** to preview each style. Pin several at once. Every widget follows the same queue, even when you’re listening to a video.
+
+| Style | On your home screen |
+| --- | --- |
+| **Minimal** | A slim player with artwork and transport controls |
+| **Artwork** | A larger cover and a heart to save a favorite |
+| **Vinyl** | Tap the record to play or pause |
+| **Lyrics** | Follow a timed line and tap to open the full lyrics |
+| **Quick mix** | Start a daily mix, favorites or a saved playlist |
+| **AMOLED** | White controls on pure black |
+
+[See the gallery and pinned widgets](docs/GALLERY.md#six-home-screen-widgets) · [Sizes and controls](docs/FEATURES.md#home-screen-widgets)
+
+<br clear="right">
 
 ## Privacy by design
 
@@ -90,7 +123,7 @@ Turn off history or clear it in **Settings → Privacy & backup**. To stop savin
 
 1. [Download the Suna APK](https://github.com/shresthashim/suna/releases/download/v0.1.0-preview.1/suna-0.1.0-preview.1.apk) on your phone. One file works on 32-bit and 64-bit ARM and x86 devices.
 2. Open the APK in **Downloads** and tap **Install**. If Android asks, review the [install permission for your browser or file manager](https://support.google.com/pixelphone/answer/7391672). You can switch it off again after installation. Keep Play Protect enabled.
-3. Open **Suna**. Choose **Allow media access** for your library, or **Choose a folder** to share just one collection. If you already granted access, tap **Open library**.
+3. Open **Suna**. Tap **Allow media access**, **Choose a folder** or **Skip for now**. You can stream from **Search → Online** without granting access to your files. If you already granted access, tap **Open library**.
 4. Pick a video in **Library → Videos**, tap **Listen** and lock the screen. Return to **Watch** to bring back the picture.
 
 This GitHub preview is signed with a development certificate and has debugging disabled. Before switching from another build, save a local backup in **Settings → Privacy & backup**. Android can refuse updates signed with a different key. [Check what a backup includes](docs/ARCHITECTURE.md#portable-library-backup) before removing an existing install.
@@ -102,6 +135,7 @@ Download the [checksum file](https://github.com/shresthashim/suna/releases/downl
 
 - **App not installed** — Check for a different Suna installation, a newer version, limited storage or a device policy. Keep your library backup and existing installation until you know why Android refused the update.
 - **No songs or videos** — Open **Settings → Media library**, check access and filters, and refresh. On recent Android versions, video and music permissions are separate.
+- **A saved song shows an ID** — Turn on online music and tap **Refresh saved titles**. Suna keeps the title and artwork for the session. A saved stream needs an Internet connection.
 - **A file won’t play** — Open **File details** to check its tracks. [Compare the tested formats](docs/COMPATIBILITY.md#decode-results). Device decoders vary.
 
 [Release notes](https://github.com/shresthashim/suna/releases/tag/v0.1.0-preview.1) &nbsp; · &nbsp; [Known issues](docs/KNOWN_ISSUES.md) &nbsp; · &nbsp; [Report a problem](https://github.com/shresthashim/suna/issues/new?template=bug-report.yml)

@@ -1,6 +1,6 @@
 # Release checklist
 
-**The name and tagline are provisional. Keep production distribution on hold pending clearance.** The following is a public-source screening performed on 28–29 December 2026. It cannot establish trademark rights, approval by a store, or absence of similar marks.
+**The name and tagline are provisional. Keep production distribution on hold pending clearance.** The following is a public-source screening performed on 28–29 December 2026. A 31 December recheck still found both music app listings, the Google Play use and the US tagline record. It cannot establish trademark rights, approval by a store, or absence of similar marks.
 
 ## Name and tagline
 
