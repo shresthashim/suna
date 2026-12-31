@@ -27,125 +27,188 @@ import com.suna.player.data.*
 import com.suna.player.design.*
 import com.suna.player.design.Dimensions.edge
 
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import com.suna.player.online.*
+
 @Composable
 fun OnlineScreen() {
     val model = ui
-    val enabled = model.options[Pref.online]
     val search = model.online
     DisposableEffect(search) { onDispose { search.cancel() } }
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         Header("Online music", model::back) {
             Action(R.drawable.ic_lock, "Privacy settings") { model.go(Page.Data) }
         }
-        if (!enabled) {
-            LazyColumn(Modifier.widthIn(max = 600.dp).fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = edge, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                item { RadioGraphic() }
-                item { Text("Beyond your library", style = type.headlineMedium) }
-                item {
-                    Text("Search Audius and stream full songs in Suna, even when they aren’t on your phone. No account required.",
-                        style = type.bodyLarge)
-                }
-                item {
-                    Text("Online searches go to Audius. Playing music and loading covers use data from Audius and its media hosts. Device searches and local files stay private.",
-                        style = type.bodyMedium, color = colors.onSurfaceVariant)
-                }
-                item {
-                    Button({ model.set(Pref.online, true) }, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)) {
-                        Glyph(R.drawable.ic_radio, size = 22.dp)
-                        Spacer(Modifier.width(10.dp))
-                        Text("Enable online music", style = type.titleMedium)
-                    }
-                    TextButton(model::back, Modifier.fillMaxWidth()) { Text("Keep listening offline") }
-                }
-            }
+        if (!model.options[Pref.online]) {
+            OnlineWelcome()
             return@Column
         }
         val focus = LocalFocusManager.current
         val state = rememberLazyListState()
-        val hasQuery = search.query.isNotBlank()
+        val typed = search.query.isNotBlank()
+        val request = search.request
         fun submit() {
             focus.clearFocus()
-            if (hasQuery) search.search()
+            if (typed) search.submit()
         }
-        LaunchedEffect(search.submitted, search.query) { state.scrollToItem(0) }
+        LaunchedEffect(request, search.query) { state.scrollToItem(0) }
         LazyColumn(Modifier.widthIn(max = 800.dp).fillMaxSize(), state,
             contentPadding = PaddingValues(bottom = 40.dp)) {
             item {
                 OutlinedTextField(search.query, search::edit,
                     Modifier.fillMaxWidth().padding(horizontal = edge, vertical = 6.dp),
                     label = { Text("Search Audius") },
-                    placeholder = { Text("Song or artist") },
+                    placeholder = { Text("Artist, title or link") },
                     trailingIcon = {
                         Row {
-                            if (search.query.isNotEmpty()) Action(R.drawable.ic_close, "Clear online search") { search.edit("") }
-                            Action(R.drawable.ic_search, "Search online", active = hasQuery, enabled = hasQuery) { submit() }
+                            if (search.query.isNotEmpty()) Action(R.drawable.ic_close, "Clear online search") { search.reset() }
+                            Action(R.drawable.ic_search, "Search online", active = typed, enabled = typed) { submit() }
                         }
                     },
                     singleLine = true, shape = RoundedCornerShape(18.dp),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search, autoCorrectEnabled = false),
                     keyboardActions = KeyboardActions(onSearch = { submit() }))
             }
-            if (hasQuery) item {
+            if (request == null || request is Discovery.Search) item {
+                ScrollPills {
+                    Scope.entries.forEach { category ->
+                        Pill(category.label, category == search.category) {
+                            focus.clearFocus()
+                            search.change(category)
+                        }
+                    }
+                }
+            }
+            when {
+                request != null -> onlineResults(model, request)
+                search.error != null -> item { RowAction("Check your search", R.drawable.ic_info, search.error) }
+                typed -> item {
+                    RowAction(if (sharedPath(search.query) == null) "Search Audius" else "Open Audius link",
+                        R.drawable.ic_radio, "Play available songs inside Suna") { submit() }
+                }
+                search.category == Scope.Songs -> onlineLibrary(model) { focus.clearFocus() }
+                search.category == Scope.Playlists -> item {
+                    RowAction("Discover playlists", R.drawable.ic_lists,
+                        "Search by name or paste a public Audius playlist or album link. Review songs before saving.")
+                }
+                else -> item {
+                    RowAction("Downloads", R.drawable.ic_download,
+                        "Search for full tracks that artists have made available to download without signing in.")
+                }
+            }
+            if (typed && !search.query.contains("://") && search.query.length <= 120) item {
                 OpenYouTubeMusic(search.query)
             }
-            if (search.loading) {
-                item { LinearProgressIndicator(Modifier.padding(horizontal = edge, vertical = 12.dp).fillMaxWidth()) }
-                item { Small("Searching Audius…", Modifier.padding(horizontal = edge)) }
-            } else if (search.error != null) {
-                item {
-                    RowAction("Try again", R.drawable.ic_refresh, search.error) { search.search() }
-                }
-            } else if (search.submitted != null) {
-                if (search.results.isEmpty()) item {
-                    RowAction("No streamable songs", R.drawable.ic_music, "Try another title or artist on Audius.")
-                } else {
-                    item { Section(if (search.submitted == "") "Trending on Audius" else "Songs on Audius") }
-                    items(search.results, key = { it.item.uri }) { result ->
-                        val track = model.library.byId[result.item.uri] ?: result.item
-                        val cover by produceState<Art?>(null, result.item.uri, result.cover) {
-                            value = Artwork.onlineCover(model.app, result)
-                        }
-                        TrackRow(track, art = cover) { model.play(listOf(track)) }
-                    }
-                }
-                item {
-                    TextButton({ search.edit("") }, Modifier.padding(horizontal = edge)) { Text("Back to online library") }
-                }
-            } else if (!hasQuery) {
-                item {
-                    Box(Modifier.padding(horizontal = edge, vertical = 12.dp)) {
-                        RadioGraphic {
-                            focus.clearFocus()
-                            search.search("")
-                        }
-                    }
-                }
-                val saved = model.library.streams.filter { it.mark.favorite }.sortedBy { it.title.lowercase() }
-                if (saved.isNotEmpty()) {
-                    item { Section("Online favorites") }
-                    itemsIndexed(saved, key = { _, track -> "saved" + track.uri }) { index, track ->
-                        TrackRow(track) { model.play(saved, index) }
-                    }
-                }
-                if (model.options[Pref.history]) {
-                    val recent = model.library.streams.filter { it.mark.lastPlayed > 0 }
-                        .sortedByDescending { it.mark.lastPlayed }.take(12)
-                    if (recent.isNotEmpty()) {
-                        item { Section("Recently streamed") }
-                        itemsIndexed(recent, key = { _, track -> "recent" + track.uri }) { index, track ->
-                            TrackRow(track) { model.play(recent, index) }
-                        }
-                    }
-                }
-                if (saved.isEmpty()) item {
-                    RowAction("Online favorites", R.drawable.ic_heart, "Tap the heart on a stream to find it here. Playing it again uses data.")
-                }
-            } else item {
-                RowAction("Search Audius", R.drawable.ic_radio, "Play available tracks inside Suna") { submit() }
+            if (request != null) item {
+                TextButton(search::reset, Modifier.padding(horizontal = edge)) { Text("Back to online library") }
             }
         }
+    }
+}
+
+@Composable
+internal fun ScrollPills(content: @Composable RowScope.() -> Unit) {
+    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = edge),
+        horizontalArrangement = Arrangement.spacedBy(8.dp), content = content)
+}
+
+@Composable
+private fun OnlineWelcome() {
+    val model = ui
+    LazyColumn(Modifier.widthIn(max = 600.dp).fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = edge, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        item { RadioGraphic() }
+        item { Text("Beyond your library", style = type.headlineMedium) }
+        item {
+            Text("Search Audius, stream full songs and explore public playlists. No account required.",
+                style = type.bodyLarge)
+        }
+        item {
+            Text("Online searches go to Audius. Music, artwork and downloads use data from Audius and its media hosts. Device searches and local files stay private.",
+                style = type.bodyMedium, color = colors.onSurfaceVariant)
+        }
+        item { ProviderLinks() }
+        item {
+            Button({ model.set(Pref.online, true) }, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp)) {
+                Glyph(R.drawable.ic_radio, size = 22.dp)
+                Spacer(Modifier.width(10.dp))
+                Text("Enable online music", style = type.titleMedium)
+            }
+            TextButton(model::back, Modifier.fillMaxWidth()) { Text("Keep listening offline") }
+        }
+    }
+}
+
+@Composable
+internal fun ProviderLinks(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val model = ui
+    fun open(path: String) {
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://audius.co/documents/$path.pdf")))
+        } catch (_: ActivityNotFoundException) {
+            model.catalog.report("Install a browser to open this document.")
+        } catch (_: SecurityException) {
+            model.catalog.report("This device can’t open the document.")
+        }
+    }
+    FlowRow(modifier) {
+        TextButton({ open("PrivacyPolicy") }) { Text("Audius privacy policy") }
+        TextButton({ open("ApiTerms") }) { Text("API terms") }
+    }
+}
+
+private fun LazyListScope.onlineLibrary(model: Model, clearFocus: () -> Unit) {
+    val search = model.online
+    item {
+        Box(Modifier.padding(horizontal = edge, vertical = 8.dp)) {
+            RadioGraphic {
+                clearFocus()
+                search.open(Discovery.Trending())
+            }
+        }
+    }
+    item {
+        ScrollPills {
+            genres.forEach { genre ->
+                Pill(genre, false) {
+                    clearFocus()
+                    search.open(Discovery.Trending(genre))
+                }
+            }
+        }
+    }
+    val streams = model.library.streams
+    val saved = streams.filter { it.mark.favorite }.sortedBy { it.title.lowercase() }
+    val recent = if (model.options[Pref.history]) streams.filter { it.mark.lastPlayed > 0 }
+        .sortedByDescending { it.mark.lastPlayed }.take(12) else emptyList()
+    val chosen = model.entries.values.flatten().mapTo(hashSetOf(), Entry::uri)
+    model.state.queue.filter(Item::online).mapTo(chosen, Item::uri)
+    val missing = (saved + recent + streams.filter { it.uri in chosen }).distinctBy(Item::uri).filter(Item::needsDetails)
+    if (missing.isNotEmpty()) item {
+        if (search.refreshing) LinearProgressIndicator(Modifier.padding(edge).fillMaxWidth())
+        else RowAction("Refresh saved titles", R.drawable.ic_refresh,
+            "Look up " + minOf(missing.size, MIX_LIMIT) + " saved track IDs on Audius for this session.") {
+            search.refresh(missing)
+        }
+    }
+    if (saved.isNotEmpty()) {
+        item { Section("Online favorites") }
+        itemsIndexed(saved, key = { _, track -> "saved" + track.uri }) { index, track ->
+            TrackRow(track) { model.play(saved, index) }
+        }
+    }
+    if (recent.isNotEmpty()) {
+        item { Section("Recently streamed") }
+        itemsIndexed(recent, key = { _, track -> "recent" + track.uri }) { index, track ->
+            TrackRow(track) { model.play(recent, index) }
+        }
+    }
+    if (saved.isEmpty()) item {
+        RowAction("Online favorites", R.drawable.ic_heart,
+            "Tap the heart on a stream to find it here. Playing it again uses data.")
     }
 }
 

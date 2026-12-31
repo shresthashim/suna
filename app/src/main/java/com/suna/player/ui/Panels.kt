@@ -22,6 +22,8 @@ import com.suna.player.design.*
 import com.suna.player.design.Dimensions.edge
 import com.suna.player.domain.formatTime
 import com.suna.player.playback.Sound
+import com.suna.player.online.Discovery
+import com.suna.player.online.Scope
 import kotlinx.coroutines.delay
 
 @Composable
@@ -69,9 +71,21 @@ fun Panels() {
                             SwitchLine("Music video", item.musicVideo) { on -> model.mark(item) { it.copy(musicVideo = on) } }
                         }
                         if (item.online) {
-                            RowAction("Find more on Audius", R.drawable.ic_radio, item.artist) {
+                            val details = model.catalog.detailsFor(item.uri)
+                            RowAction("Song radio", R.drawable.ic_radio, "Preview related tracks on Audius") {
                                 model.go(Page.Online)
-                                model.online.search(item.artist)
+                                model.online.open(Discovery.Related(item.uri, item.title))
+                            }
+                            if (!item.needsDetails) RowAction("More from this artist", R.drawable.ic_music, item.artist) {
+                                model.go(Page.Online)
+                                val artist = details?.uploader
+                                model.online.open(if (artist != null && item.album == "Audius")
+                                    Discovery.Artist(artist, item.artist)
+                                else Discovery.Search(item.artist, Scope.Songs))
+                            }
+                            if (item.needsDetails) RowAction("Refresh song details", R.drawable.ic_refresh) {
+                                close()
+                                model.online.refresh(listOf(item))
                             }
                         } else {
                             RowAction("Go to artist", R.drawable.ic_music, item.artist) { model.go(Page.Collection, "Artists", item.artist) }

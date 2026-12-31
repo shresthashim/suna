@@ -268,7 +268,7 @@ fun TrackRow(
                 Glyph(R.drawable.ic_liked, "Favorite", 14.dp, colors.primary)
                 Spacer(Modifier.width(8.dp))
             }
-            if (!largeText) Line(formatTime(item.duration), style = type.bodySmall.copy(fontFeatureSettings = "tnum"), color = colors.onSurfaceVariant)
+            if (!largeText && !item.needsDetails) Line(formatTime(item.duration), style = type.bodySmall.copy(fontFeatureSettings = "tnum"), color = colors.onSurfaceVariant)
             Action(R.drawable.ic_more, "Options for " + item.title, size = 20.dp) { model.track(item) }
         }
     }

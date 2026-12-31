@@ -29,7 +29,7 @@ data class Request(
 class Model(application: Application, savedState: SavedStateHandle) : AndroidViewModel(application) {
     internal val picker = DocumentPicker(savedState)
     val app = application as Suna
-    internal val online = OnlineSearch(app.audius, viewModelScope)
+    internal val online = OnlineSearch(app.audius, app.catalog, viewModelScope)
     val catalog = app.catalog
     val dao = catalog.dao
     private val stack = mutableStateListOf(Route(Page.Home))
@@ -67,7 +67,7 @@ class Model(application: Application, savedState: SavedStateHandle) : AndroidVie
         viewModelScope.launch {
             app.settings.values.filterNotNull().collect {
                 if (!it[Pref.online]) {
-                    online.edit("")
+                    online.reset()
                     if (options[Pref.online]) {
                         com.suna.player.design.Artwork.trim(hidden = true)
                         if (pickedItem?.online == true) {
@@ -162,6 +162,7 @@ class Model(application: Application, savedState: SavedStateHandle) : AndroidVie
             request != null -> request = null
             panel != null -> panel = null
             chosen.isNotEmpty() -> chosen = emptySet()
+            route.page == Page.Online && online.back() -> Unit
             stack.size > 1 -> stack.removeAt(stack.lastIndex)
             else -> home(Page.Home)
         }

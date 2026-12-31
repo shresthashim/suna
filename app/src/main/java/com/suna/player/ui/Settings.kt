@@ -118,6 +118,7 @@ fun SettingsScreen(page: Page) {
                         Modifier.padding(edge), style = type.bodyLarge)
                     SettingSwitch("Online music", Pref.online,
                         "Send online searches to Audius and load streams and covers from its media hosts. Turning this off stops streams and keeps your playlists.")
+                    ProviderLinks(Modifier.padding(horizontal = edge))
                     SettingSwitch("Remember history", Pref.history, "Record plays, listening time and recent device searches")
                     RowAction("Clear history", R.drawable.ic_remove, destructive = true) {
                         model.request = Request("Clear listening history?", "This removes play counts, listening time and recent searches. Your queue and saved positions stay.",
