@@ -205,7 +205,7 @@ See [Suna 0.2.0 Preview 1](https://github.com/shresthashim/suna/releases/tag/v0.
 
 ## 2026-12-29 · Preview handoff
 
-- Validated the public download, rendered README links and GitHub feedback form. Added [device checks](RELEASE.md#on-device-preview-checks) for install, upgrade, offline playback and Bluetooth.
+- Validated the public download, rendered README links and GitHub feedback form. Added [device checks](RELEASE.md#on-device-checks) for install, upgrade, offline playback and Bluetooth.
 - Verified the [local unsigned APK and bundle](TEST_REPORT.md#local-production-artifacts). Preserved the R8 mappings privately. The preview, lint and release builds ran separately with a 3 GiB hard limit and zero swap allocation in each build scope.
 - Compiled both benchmark targets and tested export of numeric measurements without trace paths. Keep the earlier Android 15 timing data labeled as historical.
 

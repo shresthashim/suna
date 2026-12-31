@@ -2,6 +2,10 @@
 
 These runs use Android emulators, a synthetic media library and Suna’s debug APK. Each Android version links to its individual measurements.
 
+## Suna 1.0.0 on Android 14
+
+The [feature build](measurements/connected/api34-1.0.json) passed 52 of 52 tests on API 34, x86_64, 4 KiB pages. Audio played for 13 of 16 local samples. Returning to Watch took 688 ms without a rebuffer or underrun. The 2,000-entry queue test took 1,250 ms. [Online checks](TEST_REPORT.md#two-online-catalogs-on-android-14) used live searches and a mixed queue in separate runs.
+
 ## Suna 0.2.0 on Android 12 and 14
 
 The [31 December run](measurements/connected/api31-0.2.json) used API 31, 4 KB pages and a fresh x86_64 AOSP image. All **45 tests** passed. Thirteen of the sixteen local codec samples played. Watch returned in 605 ms with zero rebuffers and audio underruns. The 2,000-entry queue check took 858 ms. See [discovery and replay](TEST_REPORT.md#discovery-and-day-replay) and the separate [live service checks](TEST_REPORT.md#optional-online-music-on-android-12). The live checks depend on connectivity, region and service availability.

@@ -129,7 +129,7 @@ On 29 December 2026 the 0.1.0 GitHub preview shipped one installable APK and its
 
 ### Preview 1 user feedback
 
-On 29 December 2026, one user reported that Suna worked on a **realme 9 Pro+ running Android 14**. This was an overall assessment. The report did not identify which features were tested. The [on-device checklist](RELEASE.md#on-device-preview-checks) remains open, including upgrade, screen-off playback and Bluetooth checks.
+On 29 December 2026, one user reported that Suna worked on a **realme 9 Pro+ running Android 14**. This was an overall assessment. The report did not identify which features were tested. The [on-device checklist](RELEASE.md#on-device-checks) remains open, including upgrade, screen-off playback and Bluetooth checks.
 
 ### Local production artifacts
 

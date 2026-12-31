@@ -1,6 +1,6 @@
 # Release checklist
 
-**The name and tagline are provisional. Keep production distribution on hold pending clearance.** The following is a public-source screening performed on 28–29 December 2026. A 31 December recheck still found both music app listings, the Google Play use and the US tagline record. It cannot establish trademark rights, approval by a store, or absence of similar marks.
+**The name and tagline are provisional. Keep store publication on hold pending clearance.** The following is a public-source screening performed on 28–29 December 2026. A 31 December recheck still found both music app listings, the Google Play use and the US tagline record. It cannot establish trademark rights, approval by a store, or absence of similar marks.
 
 ## Name and tagline
 
@@ -23,42 +23,52 @@ The search used layout-preserving PDF text extraction, Unicode normalization and
 
 These are published notices from a limited period. Image-only marks, alternate spellings, extraction errors, earlier records and subsequent changes can escape a text search. Check the register with a local professional before making a decision. The existing music app warrants a separate market review.
 
-## GitHub preview
+## GitHub APK
 
-[Suna 0.2.0 Preview 1](https://github.com/shresthashim/suna/releases/tag/v0.2.0-preview.1) is available as a [3.5 MB APK](https://github.com/shresthashim/suna/releases/download/v0.2.0-preview.1/suna-0.2.0-preview.1.apk) with a [SHA-256 checksum](https://github.com/shresthashim/suna/releases/download/v0.2.0-preview.1/SHA256SUMS). See [the download and verification record](TEST_REPORT.md#installable-preview) and [install instructions](../README.md#install-on-android).
+**Suna 1.0.0** uses package `com.suna.player`, version code **4**, minimum Android 8.0 and target API 37. A GitHub release contains one installable, optimized `suna.apk` and a `SHA256SUMS` file. The app bundle, unsigned builds, test builds, mapping files and signing material stay out of release assets.
 
-The `preview` variant is a standalone APK for Android 8.0 and newer. It keeps `com.suna.player` and uses the Android development certificate. R8 optimization and resource shrinking are enabled. Debugging is disabled. The version suffix identifies the preview in **Settings → About Suna**. Check that the certificate matches the previous preview before offering an update.
+### Updating from a GitHub preview
 
-[Android checks the signing certificate on update](https://developer.android.com/studio/publish/app-signing). A different local debug key can block an in-place update. A future production key will also require a migration. Before changing installations, save a local backup from **Settings → Privacy & backup**. Back up media and artwork separately, keep a copy outside the app, and confirm the backup is readable. Removing the app clears its local data and folder grants. The [backup specification](ARCHITECTURE.md#portable-library-backup) details the exclusions.
+Keep the existing installation. Back up important local playlists and edits in **Settings → Privacy & backup**. Open the new APK with Android’s installer and choose **Update**. A local backup omits online songs and app settings, so keeping the app installed is important. A differently signed local build cannot update in place through this lineage. Stop if Android offers only to uninstall an existing copy.
 
-Publish only the verified preview APK and its checksum as GitHub pre-release assets. Keep the R8 mapping private with the exact APK digest. Use a versioned download URL for a pre-release and check that an anonymous download matches the local file. Never attach a keystore, signing credentials, diagnostic logs or an unsigned production APK.
+The 0.1.0 and 0.2.0 previews used the same development certificate. Version 1.0.0 introduces a dedicated signing key. [Android’s signing lineage](https://source.android.com/docs/security/features/apksigning/v3-1) lets Android 9 and newer accept the new signer as a successor. Android 8.0 and 8.1 understand the original v2 signature. Upgrades from 0.1.0 add Internet permission. Suna starts with [online music](ONLINE.md) off unless you already turned it on.
 
-The current preview includes [opt-in streaming](ONLINE.md). The original 0.1.0 preview has no Internet permission. Keep that distinction visible on the old release page when linking to the update. The [package record](TEST_REPORT.md#installable-preview) lists the certificate and current checksum.
+| Android version | Signing certificate SHA-256 |
+| --- | --- |
+| 9 and later, APK v3 | `0972f6708c22c20996f7ec55d881639b34a82ff0f2f6731c2f6ff348be528963` |
+| 8.0 and 8.1, APK v2 | `efe479887e6d78720352d4563184fed9a4676dab50f5d9f2428c12908c6b99d2` |
 
-### Verify a preview download
+### Verify a GitHub download
 
-1. Compare the APK certificate with the previous preview. Check the version code, embedded revision, file size and SHA-256 against the release record.
-2. Open the public repository while signed out. Test the README button and text link on a phone. Download the checksum into the same folder. On Linux, run `sha256sum -c SHA256SUMS` there.
-3. Decode both QR image paths at their displayed size. Confirm the QR opens the intended version. Check the APK and checksum after following HTTPS redirects. Versioned URLs keep the files paired even when another preview is published.
-4. Check the previous release page for an update link and verify that its original files remain available.
+1. Download `suna.apk` and `SHA256SUMS` from the same release. Run `sha256sum -c SHA256SUMS` in that folder. The APK hash and the certificate fingerprints above serve different purposes.
+2. Check out the source for that tag. With Android command-line tools available, use the following check for 1.0.0. It checks the non-debuggable manifest, native alignment, source revision, certificate rotation and installed data capability at the same time.
+
+```sh
+python3 tools/verify_github.py /path/to/suna.apk \
+  --version 1.0.0 --code 4 --revision "$(git rev-parse 'v1.0.0^{commit}')" \
+  --checksums /path/to/SHA256SUMS
+```
+
+3. Open the public README while signed out. Check the button, text links, QR code and redirects. Compare both the latest and version-specific downloads with the release digest. Check that historical release pages point to the current download and retain their original files.
+4. Before announcing an update, install over the previous published APK and check player state, favorites, playlists and widget bindings on both sides of the certificate change.
 
 ## Production gates
 
 - [ ] Confirm name, tagline, artwork and package availability for each target market.
-- [ ] Check the [online feature disclosures](ONLINE.md), Audius API terms, creator download permissions and lyric provider requirements for each intended market. Verify that a fresh install, restored paused queue and device-only playback do not contact a provider. Record the current services and data disclosures in any distribution listing.
+- [ ] Check the [online feature disclosures](ONLINE.md), provider terms, creator download permissions and lyric attribution for each intended market. Verify that a fresh install, restored paused queue and device-only playback do not contact a provider. Record the current services in any distribution listing.
 - [ ] Review [Google Play permissions](https://support.google.com/googleplay/android-developer/answer/14115180) and [target API](https://developer.android.com/google/play/requirements/target-sdk) at submission. Justify ongoing video access as a core library function and declare the playback foreground service.
 - [ ] Check data safety answers against the merged release manifest and all dependencies.
 - [ ] Test signed builds on real hardware, including audio focus changes, Bluetooth, removable storage and an ARM phone with 16 KB kernel pages.
-- [ ] Use a maintainer-controlled signing key and verify install, update and restoration. Keep secrets outside the repository.
+- [ ] Validate update and restore on physical devices with the distribution channel’s chosen signing key. The GitHub signing check is separate.
 
-## On-device preview checks
+## On-device checks
 
 Use a test phone and non-personal media. Record the Android version, phone model, Suna version and output route for each result. The app contains no reporting service.
 
 1. Install the APK from the GitHub release using the system file manager. Check **Settings → About Suna**, then grant one folder containing songs and a video. Confirm that only shared media appears.
 2. Play a video with audio. Tap **Listen**, lock the screen, wait for the position to advance and try pause and resume from the lock screen. Unlock and return to **Watch**. Check that one notification controls the same session.
 3. Test an Android 11 device with a Bluetooth headset. Skip several tracks, clear and refill the queue, and try pause, resume and next from the headset. Verify the current title changes and that disconnecting the headset pauses playback.
-4. Create a mixed playlist and a bookmark. Save a local backup outside app storage. For an update check, use a previous installation signed with the same certificate and a lower version code. Confirm that the playlist, bookmark and folder access survive the update.
+4. Create a mixed playlist and a bookmark. Save a local backup outside app storage. For an update check, use an earlier GitHub APK from the supported signing lineage. Confirm that the playlist, bookmark and folder access survive the update.
 5. Pin all six designs from **Settings → Home screen widgets** or the launcher. Check an existing Minimal pin after updating. Resize Artwork, toggle a favorite and play a saved playlist from Quick mix. Compare local LRC timing with the screen unlocked, then enable Battery Saver.
 6. With online music off, check playback in airplane mode with the speaker. Reopen the app while paused and confirm that the session stays paused. Reconnect, enable online music and play a public stream. Pause from the lock screen and resume. Disable online music during playback and confirm saved playlist entries remain.
 7. Import an M3U8 or CSV file and resolve a same-name recording. Verify day replay starts off. Enable it, play two tracks and inspect today’s calendar. Clear history and verify that daily details disappear.
@@ -71,20 +81,19 @@ Use the SDK and JDK from [the setup guide](../README.md#build-and-install). Add 
 
 ```sh
 ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
-./gradlew :app:assemblePreview :app:lintPreview
 ./gradlew :app:connectedDebugAndroidTest
 ./gradlew :app:assembleRelease :app:bundleRelease :app:lintRelease
-python3 tools/verify_artifacts.py --bundletool "$BUNDLETOOL"
+python3 tools/verify_artifacts.py --skip-preview --bundletool "$BUNDLETOOL"
 python3 tools/license_inventory.py
 ```
 
 Run connected tests on a dedicated Android device with no prior Suna install. The connected task installs and uninstalls the application. On Android 8 an existing install produced an empty report. The Gradle check rejects missing or empty reports. Verify the number of completed tests, errors and skips for each device. The independent [benchmark module](PERFORMANCE.md) uses a separate application ID. Never distribute a profile, benchmark or test APK.
 
-The verifier compares the package, version, SDK range, media permissions, picture-in-picture settings and private playback components across all four outputs. It checks that the debug and preview APKs share one development signer, that the preview declares a launcher and needs no test-only install flag or split APK and that production artifacts remain unsigned. It matches the Apache, font and Protobuf license text against the source even when Android renames resources. It also checks for embedded media fixtures, duplicate ZIP entries, missing ABIs and native library alignment, then checks the release profiles, startup DEX layout and bundletool validation. The [Android 16 KB page guide](https://developer.android.com/guide/practices/page-sizes) also calls for runtime testing on a compatible system.
+The verifier compares package, version, SDK range, permissions, picture-in-picture settings and private playback components across the debug APK and both unsigned release outputs. It checks the launcher, debug certificate and installer flags. It matches the Apache, font and Protobuf license text against the source even when Android renames resources. It also checks for embedded test media, duplicate ZIP entries, missing ABIs and native library alignment. Release checks cover profiles, startup DEX layout and bundletool validation. The [Android 16 KB page guide](https://developer.android.com/guide/practices/page-sizes) also calls for runtime testing on a compatible system.
 
 ### Running one build at a time on Ubuntu
 
-A temporary systemd scope kept the preview build and its child processes under one memory limit. This example uses a user session with delegated cgroup v2 memory and CPU controls and a populated Gradle cache.
+A temporary systemd scope kept the build and its child processes under one memory limit. This example uses a user session with delegated cgroup v2 memory and CPU controls and a populated Gradle cache.
 
 ```sh
 systemd-run --user --scope --property=MemoryMax=3G --property=MemorySwapMax=0 \
@@ -92,7 +101,7 @@ systemd-run --user --scope --property=MemoryMax=3G --property=MemorySwapMax=0 \
   env JAVA_TOOL_OPTIONS="-XX:ActiveProcessorCount=2" \
   ./gradlew --offline --no-daemon --max-workers=1 \
   -Dorg.gradle.jvmargs="-Xmx1800m -Dfile.encoding=UTF-8 -XX:+UseSerialGC -XX:ActiveProcessorCount=2" \
-  :app:assemblePreview
+  :app:assembleRelease
 ```
 
 Check available memory and disk space first. Keep system images on disk. Close the emulator before building and wait for the build to finish before starting a device test. For a separate run with prebuilt APKs, see the [AndroidJUnitRunner instructions](COMPATIBILITY.md#run-the-apks-directly).
@@ -101,4 +110,6 @@ Check available memory and disk space first. Keep system images on disk. Close t
 
 The release build type intentionally has no signing configuration. Archive the mapping from `app/build/outputs/mapping/release` privately with the matching version and checksums. Never check in signing keys, passwords or local signing files.
 
-After the release gates are met, use **Build → Generate Signed Bundle / APK** in Android Studio with the maintainer's existing upload or distribution key. Follow [Android app signing](https://developer.android.com/studio/publish/app-signing) and [bundletool guidance](https://developer.android.com/tools/bundletool). Sign a bundle with the appropriate upload key for Play App Signing. Use `apksigner verify --verbose --print-certs` on a signed APK and compare its certificate to the expected identity. Verify an AAB signature with `jarsigner -verify`. Test a clean install and an in-place upgrade with the same distribution certificate before any rollout.
+For GitHub, retain the original signing key for APK v2 and use the dedicated successor for v3. Use [apksigner](https://developer.android.com/tools/apksigner) with the established proof of rotation, legacy signer first, `--rotation-min-sdk-version 28`, and the original signer’s installed-data capability. Keep an encrypted backup of both keystores, their access credentials and the lineage outside the source tree. Never substitute a developer’s newly generated debug keystore. Check the resulting APK with the [GitHub verifier](#verify-a-github-download).
+
+Any future store upload requires separate authorization and the checks above. Follow [Android app signing](https://developer.android.com/studio/publish/app-signing) and [bundletool](https://developer.android.com/tools/bundletool) for the target distribution channel.

@@ -14,7 +14,7 @@ body:
         - Finding files or granting access
         - Library, playlist imports or search
         - Local radio, versions or listening calendar
-        - Online music, lyrics or artist downloads
+        - YouTube Music, Audius, lyrics or artist downloads
         - Sound, headphones or Bluetooth
         - Video, Listen mode or screen lock
         - Home screen widgets or launcher shortcuts
@@ -38,7 +38,7 @@ body:
     attributes:
       label: Suna version
       description: Look in Settings → About Suna. If installation failed, use the version on the GitHub release page.
-      placeholder: 0.2.0-preview.1
+      placeholder: 1.0.0
   - type: input
     id: android
     attributes:

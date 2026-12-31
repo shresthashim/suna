@@ -1,4 +1,4 @@
-# Suna 0.2.0 Preview 1 · Feature report
+# Suna 1.0.0 · Feature report
 
 Suna combines local music, video soundtracks, YouTube Music and Audius in one queue. It runs on Android 8.0 and later. The [gallery](GALLERY.md) shows the app on phone and tablet.
 
@@ -82,4 +82,4 @@ Enable **Search → Online** to listen without granting access to local media. S
 - [Build verification](TEST_REPORT.md), [performance measurements](PERFORMANCE.md), [dependency inventory](DEPENDENCIES.md) and the [release checklist](RELEASE.md) cover different parts of the handoff.
 - The Android manifest includes Internet access for optional online features. There is no microphone access, Suna account, advertising SDK or analytics SDK. Choose local storage when exporting.
 - **Android Auto is outside this build.** The playback service is private. There is no browse service for a car host.
-- Name clearance, production signing and [physical device checks](KNOWN_ISSUES.md) are still open.
+- The [GitHub APK](RELEASE.md#github-apk) uses a dedicated signing key with upgrade support for the original previews. Store review, name clearance and [physical device checks](KNOWN_ISSUES.md) remain separate.
