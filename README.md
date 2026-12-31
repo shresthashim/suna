@@ -2,24 +2,24 @@
 
 # Suna Player &nbsp; सुन
 
-**Your music and videos, offline first.** Start a live session, tap **Listen**, and slip your phone into your pocket. The sound keeps playing when the screen locks. Tap **Watch** to pick up the picture at the same point.
+**Your music and videos, offline first.** Open a concert video, tap **Listen**, and slip your phone into your pocket. The sound keeps playing when the screen locks. Tap **Watch** to pick up the picture at the same point.
 
 Want something new? [Search Audius](#listen-beyond-your-library) without a Suna account, mix a stream with songs on your phone or pin one of [six widgets](#six-home-screen-widgets). You choose when to enable online music.
 
-[![Download the Suna APK for Android](brand/download-apk.svg)](https://github.com/shresthashim/suna/releases/download/v0.1.0-preview.1/suna-0.1.0-preview.1.apk)
+[![Download the Suna APK for Android](brand/download-apk.svg)](https://github.com/shresthashim/suna/releases/download/v0.2.0-preview.1/suna-0.2.0-preview.1.apk)
 
-**Android 8.0+** &nbsp; · &nbsp; **3.3 MB** &nbsp; · &nbsp; [0.1.0 Preview 1](https://github.com/shresthashim/suna/releases/tag/v0.1.0-preview.1) &nbsp; · &nbsp; [Install help](#install-on-android) &nbsp; · &nbsp; [SHA-256](https://github.com/shresthashim/suna/releases/download/v0.1.0-preview.1/SHA256SUMS)
+**Android 8.0+** &nbsp; · &nbsp; **[Download APK · 3.5 MB](https://github.com/shresthashim/suna/releases/download/v0.2.0-preview.1/suna-0.2.0-preview.1.apk)** &nbsp; · &nbsp; [0.2.0 Preview 1](https://github.com/shresthashim/suna/releases/tag/v0.2.0-preview.1) &nbsp; · &nbsp; [Install help](#install-on-android) &nbsp; · &nbsp; [SHA-256](https://github.com/shresthashim/suna/releases/download/v0.2.0-preview.1/SHA256SUMS)
 
 <details>
 <summary><strong>Scan with your phone to open the release</strong></summary>
 
-<a href="https://github.com/shresthashim/suna/releases/tag/v0.1.0-preview.1"><img src="docs/releases/preview-1.png" width="196" height="196" alt="QR code for the Suna Preview 1 release on GitHub"></a>
+<a href="https://github.com/shresthashim/suna/releases/tag/v0.2.0-preview.1"><img src="docs/releases/preview-0.2.0.png" width="196" height="196" alt="QR code for Suna 0.2.0 Preview 1 on GitHub"></a>
 
-Choose [`suna-0.1.0-preview.1.apk`](https://github.com/shresthashim/suna/releases/download/v0.1.0-preview.1/suna-0.1.0-preview.1.apk) under **Assets**.
+Choose [`suna-0.2.0-preview.1.apk`](https://github.com/shresthashim/suna/releases/download/v0.2.0-preview.1/suna-0.2.0-preview.1.apk) under **Assets**.
 
 </details>
 
-[Gallery](docs/GALLERY.md) &nbsp; · &nbsp; [Build from source](#build-and-install) &nbsp; · &nbsp; [Sample library](#try-the-sample-library) &nbsp; · &nbsp; [Test report](docs/TEST_REPORT.md)
+[Six widgets](#six-home-screen-widgets) &nbsp; · &nbsp; [Gallery](docs/GALLERY.md) &nbsp; · &nbsp; [Build from source](#build-and-install) &nbsp; · &nbsp; [Sample library](#try-the-sample-library) &nbsp; · &nbsp; [Test report](docs/TEST_REPORT.md)
 
 | Home | Now playing | Library |
 | :---: | :---: | :---: |
@@ -47,7 +47,7 @@ Follow the clock from 0:12 to 0:21. This silent recording comes from a single ru
 - **Shape the sound.** Save an EQ preset, overlap compatible songs by up to four seconds, adjust preamp, balance, stereo width, pitch and speed, or leave the audio controls flat. Decoder and output capabilities depend on the device.
 - **Make it yours.** Pick dark, AMOLED, light or adaptive appearance. Set an accent or borrow color from a cover. Choose which sections appear on Home.
 - **See what’s next.** Even on shuffle, the queue shows the order you’ll hear. Drag a handle or tap it for **Play next**. Turn shuffle off to return to the underlying list.
-- **Play from the launcher.** Pin the resizable player widget or long-press Suna for Search, Library, and Favorites.
+- **Play from the launcher.** Pin a [home screen widget](#six-home-screen-widgets) or long-press Suna for Search, Library, and Favorites.
 
 [![Landscape player showing a local music video with transport and subtitle controls](docs/screenshots/fullscreen.webp)](docs/GALLERY.md)
 
@@ -75,10 +75,10 @@ A filename alone doesn’t tell you the codec. Open **File details** to inspect 
 | :---: | :---: | :---: |
 | [![Online song search and a weekly chart](docs/screenshots/online-search.png)](docs/ONLINE.md) | [![On-device radio suggestions with reasons](docs/screenshots/local-radio.png)](docs/FEATURES.md#rediscover-your-library) | [![Listening calendar with a day selected](docs/screenshots/calendar.png)](docs/GALLERY.md#search-rediscover-and-replay) |
 
-Choose **Search → Online** to enable music from Audius. You can skip media access on the welcome screen. Search by song or artist, paste a public Audius link, or choose a chart by genre. Tap a result to listen with the same player, queue and lock-screen controls you use for local files.
+Choose **Search → Online → Enable online music** to listen to public songs from Audius. You can skip media access on the welcome screen. Search by song or artist, paste a public Audius link, or choose a chart by genre. Tap a result to listen with the same player, queue and lock-screen controls you use for local files.
 
 - **Song radio** previews related music before changing your queue.
-- **Playlists** shows how many tracks can play before you save a list. Mix streams with your own songs and videos.
+- **Playlists** shows the playable track count before you save a list. Mix streams with your own songs and videos.
 - **Downloads** finds original files artists have made available publicly. Save one in Music, give Suna access to it, and play the device copy in airplane mode.
 - **Lyrics** lets you ask LRCLIB for a matching recording. Your own LRC files take priority.
 
@@ -104,7 +104,7 @@ Open **Settings → Home screen widgets** to preview each style. Pin several at 
 | **Artwork** | A larger cover and a heart to save a favorite |
 | **Vinyl** | Tap the record to play or pause |
 | **Lyrics** | Follow a timed line and tap to open the full lyrics |
-| **Quick mix** | Start a daily mix, favorites or a saved playlist |
+| **Quick mix** | Start Daily mix, Favorites, Forgotten favorites or a saved playlist |
 | **AMOLED** | White controls on pure black |
 
 [See the gallery and pinned widgets](docs/GALLERY.md#six-home-screen-widgets) · [Sizes and controls](docs/FEATURES.md#home-screen-widgets)
@@ -115,30 +115,32 @@ Open **Settings → Home screen widgets** to preview each style. Pin several at 
 
 Suna starts offline. **No Suna ads, account or analytics.** The [Android manifest](app/src/main/AndroidManifest.xml) declares Internet access for optional online features. Local media discovery, device search, listening history and library recommendations run on your phone. Files and personal edits stay there.
 
-**Settings → Privacy & backup → Online music** stops streams and clears online session data. It keeps playlist entries and favorites so you can find them when you reconnect. [See which actions contact Audius, LRCLIB and YouTube Music](docs/ONLINE.md#what-leaves-the-phone).
+Turning off **Settings → Privacy & backup → Online music** stops streams and clears online session data. It keeps playlist entries and favorites so you can find them when you reconnect. [See which actions contact Audius, LRCLIB and YouTube Music](docs/ONLINE.md#what-leaves-the-phone).
 
 Turn off history or clear it in **Settings → Privacy & backup**. To stop saving positions, turn off **Settings → Playback → Resume playback**. The queue stays in order. Backups and playlists can contain filenames, folders and listening details. Pick a local destination in the system file chooser to keep exports on the device.
 
 ## Install on Android
 
-1. [Download the Suna APK](https://github.com/shresthashim/suna/releases/download/v0.1.0-preview.1/suna-0.1.0-preview.1.apk) on your phone. One file works on 32-bit and 64-bit ARM and x86 devices.
+1. [Download the Suna APK](https://github.com/shresthashim/suna/releases/download/v0.2.0-preview.1/suna-0.2.0-preview.1.apk) on your phone. One file works on 32-bit and 64-bit ARM and x86 devices.
 2. Open the APK in **Downloads** and tap **Install**. If Android asks, review the [install permission for your browser or file manager](https://support.google.com/pixelphone/answer/7391672). You can switch it off again after installation. Keep Play Protect enabled.
 3. Open **Suna**. Tap **Allow media access**, **Choose a folder** or **Skip for now**. You can stream from **Search → Online** without granting access to your files. If you already granted access, tap **Open library**.
 4. Pick a video in **Library → Videos**, tap **Listen** and lock the screen. Return to **Watch** to bring back the picture.
 
-This GitHub preview is signed with a development certificate and has debugging disabled. Before switching from another build, save a local backup in **Settings → Privacy & backup**. Android can refuse updates signed with a different key. [Check what a backup includes](docs/ARCHITECTURE.md#portable-library-backup) before removing an existing install.
+**Updating from 0.1.0 Preview 1?** Save a local backup in **Settings → Privacy & backup**, open the APK and choose **Update**. Keep Suna installed. Your existing player widget becomes Minimal.
+
+This preview adds Internet permission for optional online features. It starts offline, uses the same development certificate as the previous GitHub preview and has debugging disabled. Android can refuse updates signed with a different key. [Check what a backup includes](docs/ARCHITECTURE.md#portable-library-backup) before removing an existing install.
 
 <details>
 <summary><strong>Check your download or troubleshoot installation</strong></summary>
 
-Download the [checksum file](https://github.com/shresthashim/suna/releases/download/v0.1.0-preview.1/SHA256SUMS) into the same folder as the APK. On Linux, run `sha256sum -c SHA256SUMS`. The expected SHA-256 for Preview 1 is `baa8cf3f80600fc98db8a9b31a270ee579884259011e2cf089c7eac9e343c231`.
+Download the [checksum file](https://github.com/shresthashim/suna/releases/download/v0.2.0-preview.1/SHA256SUMS) into the same folder as the APK. On Linux, run `sha256sum -c SHA256SUMS`. The expected SHA-256 for 0.2.0 Preview 1 is `cf32b0d31a5da4229feb887068a6f369cd3074a3004282fdc185d501484cffe8`.
 
 - **App not installed** — Check for a different Suna installation, a newer version, limited storage or a device policy. Keep your library backup and existing installation until you know why Android refused the update.
 - **No songs or videos** — Open **Settings → Media library**, check access and filters, and refresh. On recent Android versions, video and music permissions are separate.
 - **A saved song shows an ID** — Turn on online music and tap **Refresh saved titles**. Suna keeps the title and artwork for the session. A saved stream needs an Internet connection.
 - **A file won’t play** — Open **File details** to check its tracks. [Compare the tested formats](docs/COMPATIBILITY.md#decode-results). Device decoders vary.
 
-[Release notes](https://github.com/shresthashim/suna/releases/tag/v0.1.0-preview.1) &nbsp; · &nbsp; [Known issues](docs/KNOWN_ISSUES.md) &nbsp; · &nbsp; [Report a problem](https://github.com/shresthashim/suna/issues/new?template=bug-report.yml)
+[Release notes](https://github.com/shresthashim/suna/releases/tag/v0.2.0-preview.1) &nbsp; · &nbsp; [Known issues](docs/KNOWN_ISSUES.md) &nbsp; · &nbsp; [Report a problem](https://github.com/shresthashim/suna/issues/new?template=bug-report.yml)
 
 </details>
 
@@ -146,7 +148,7 @@ Download the [checksum file](https://github.com/shresthashim/suna/releases/downl
 
 **Android 8.0+** &nbsp; · &nbsp; `com.suna.player` &nbsp; · &nbsp; Kotlin and Jetpack Compose
 
-For a ready-to-install build, use the [GitHub preview](https://github.com/shresthashim/suna/releases/tag/v0.1.0-preview.1). The commands below build a local debug APK. The [release checklist](docs/RELEASE.md) tracks name clearance, physical device testing and production signing.
+For a ready-to-install build, use the [GitHub preview](https://github.com/shresthashim/suna/releases/tag/v0.2.0-preview.1). The commands below build a local debug APK. The [release checklist](docs/RELEASE.md) tracks name clearance, physical device testing and production signing.
 
 Install JDK 21 and the Android SDK. Set `ANDROID_HOME` and put `sdkmanager` and `adb` on your path. The first build downloads the pinned Gradle distribution and dependencies.
 
@@ -169,7 +171,7 @@ Run connected tests on a dedicated emulator or test device with no prior Suna in
 ./gradlew :app:testDebugUnitTest :app:lintDebug
 ./gradlew :app:assemblePreview :app:lintPreview
 ./gradlew :app:connectedDebugAndroidTest
-./gradlew :app:assembleRelease :app:bundleRelease
+./gradlew :app:assembleRelease :app:bundleRelease :app:lintRelease
 ```
 
 | Output | Path |
@@ -206,6 +208,7 @@ If something goes wrong, [check known issues](docs/KNOWN_ISSUES.md) or [report a
 
 | Start here | What you’ll find |
 | --- | --- |
+| [Online guide](docs/ONLINE.md) · [Widgets](docs/FEATURES.md#home-screen-widgets) · [Calendar](docs/FEATURES.md#rediscover-your-library) | Search and download limits, widget sizes, local mixes and how day replay works |
 | [Feature report](docs/FEATURES.md) · [Product](docs/PRODUCT_SPEC.md) · [Design system](docs/DESIGN_SYSTEM.md) | What works, how to try it, three identity studies and design tokens |
 | [Architecture](docs/ARCHITECTURE.md) · [Stack](docs/TECH_STACK.md) | Storage, queue ownership, audio processing and Android compatibility |
 | [Research](docs/RESEARCH.md) · [Versions](gradle/libs.versions.toml) · [Licenses](docs/DEPENDENCIES.md) | Source references, pinned dependencies and license inventory |

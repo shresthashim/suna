@@ -1,6 +1,6 @@
 # Changes
 
-## 0.2.0-preview.1 · 29 December 2026
+## 0.2.0-preview.1 · 31 December 2026
 
 ### Online music
 

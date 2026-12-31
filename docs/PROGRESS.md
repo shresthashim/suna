@@ -1,6 +1,6 @@
 # Progress
 
-See [GitHub Preview 1](https://github.com/shresthashim/suna/releases/tag/v0.1.0-preview.1) for the current installable build. The dated entries below preserve earlier test results and open questions at each step.
+See [Suna 0.2.0 Preview 1](https://github.com/shresthashim/suna/releases/tag/v0.2.0-preview.1) for the current installable build. The dated entries below preserve earlier test results and open questions at each step.
 
 ## 2026-12-28 · Discovery
 
@@ -200,7 +200,7 @@ See [GitHub Preview 1](https://github.com/shresthashim/suna/releases/tag/v0.1.0-
 ## 2026-12-29 · GitHub Preview 1
 
 - Built and verified the non-debuggable preview using the development signer. The debug and preview checks passed in resource-limited builds without an emulator. [Recorded the checks and limitations](TEST_REPORT.md#github-preview-1).
-- Published the [APK and checksum](https://github.com/shresthashim/suna/releases/tag/v0.1.0-preview.1) as a pre-release and compared an anonymous download against the original. Added a [README install guide](../README.md#install-on-android), QR code and direct APK link.
+- Published the 0.1.0 APK and checksum as a pre-release and compared an anonymous download against the original. Added a [README install guide](../README.md#install-on-android), QR code and direct APK link.
 - Kept production signing and store distribution on hold. Real-device installation, updates, audio routes and the Android 11 Bluetooth workaround still need testing.
 
 ## 2026-12-29 · Preview handoff
@@ -232,3 +232,9 @@ See [GitHub Preview 1](https://github.com/shresthashim/suna/releases/tag/v0.1.0-
 - Migrated Room to schema 3 and kept aggregate totals separate from optional song details. Added a week view, calendar, yearly bars, all-time stats and replay for the current 90-day window.
 - Added import review, version switching in the current queue slot, public song link sharing and a player layout that measures controls before artwork.
 - Checked [45 Android 12 tests](measurements/connected/api31-0.2.json), 91 JVM cases, 20 Python tests and a separate set of [screen and playback checks](TEST_REPORT.md#discovery-and-day-replay). Updated the [gallery](GALLERY.md) and GitHub description. The local roadmap stays out of source control.
+
+## 2026-12-31 · GitHub preview update
+
+- Built version code 3 from [`6f4fcd9`](https://github.com/shresthashim/suna/commit/6f4fcd9e313a11c962438664c2e1231e50440171). Verified the in-place update from the first GitHub preview and recorded [package and device evidence](TEST_REPORT.md#installable-preview).
+- Published [0.2.0 Preview 1](https://github.com/shresthashim/suna/releases/tag/v0.2.0-preview.1) with an APK and checksum. Downloaded the public files without authentication and matched the local bytes.
+- Updated the README, QR, release links and old release page. Kept the original preview files at their historical addresses. No production release or store submission.
