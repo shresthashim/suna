@@ -4,6 +4,7 @@ import androidx.datastore.preferences.core.preferencesOf
 import com.suna.player.data.Options
 import com.suna.player.data.Pref
 import com.suna.player.playback.Transport
+import com.suna.player.playback.fadeVolume
 import com.suna.player.playback.tickInterval
 import org.junit.Assert.*
 import org.junit.Test
@@ -38,6 +39,21 @@ class TimingTest {
         assertEquals(1_000L, active.copy(sleepUntil = 500_000).waitForTick())
         assertEquals(50L, active.copy(sleepUntil = 105_000).waitForTick())
         assertEquals(16L, active.copy(sleepUntil = 100_016, fadeSleep = false).waitForTick())
+    }
+
+    @Test fun trackFadesAndSleepUseTheLowestActiveGain() {
+        val sleep = active.copy(sleepUntil = 104_000)
+        assertEquals(.4f, sleep.fadeVolume(100_000, 99_000, 2_000, 1_900), .0001f)
+        assertEquals(.25f, sleep.fadeVolume(100_000, 99_000, 2_000, 500), .0001f)
+        assertEquals(.5f, sleep.copy(fadeSleep = false).fadeVolume(100_000, 99_000, 2_000, 1_900), .0001f)
+        assertEquals(.3f, active.copy(endOfTrack = true).fadeVolume(100_000, 0, 0, 3_000), .0001f)
+    }
+
+    @Test fun unknownLengthsAndExpiredTimersKeepVolumeInRange() {
+        assertEquals(1f, active.fadeVolume(100_000, 0, 0, Long.MAX_VALUE), 0f)
+        assertEquals(1f, active.fadeVolume(100_000, 0, 2_000, Long.MAX_VALUE), 0f)
+        assertEquals(0f, active.fadeVolume(100_000, 0, 2_000, -1), 0f)
+        assertEquals(0f, active.copy(sleepUntil = 90_000).fadeVolume(100_000, 0, 0, 5_000), 0f)
     }
 
     @Test fun shortPollingIsReservedForActiveFadesAndLoops() {

@@ -84,9 +84,9 @@ If a step fails, use the [public report form](https://github.com/shresthashim/su
 Use the SDK and JDK from [the setup guide](../README.md#build-and-install). Add the Android command-line tools, platform tools and Build Tools 36.0.0 directories to `PATH`, plus Python 3 and GNU readelf. Obtain [Google bundletool 1.18.3](https://github.com/google/bundletool/releases/tag/1.18.3), verify its published digest and set `BUNDLETOOL` to the path of its all-in-one JAR.
 
 ```sh
-./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug
+./gradlew verifyDebug
 ./gradlew :app:connectedDebugAndroidTest
-./gradlew :app:assembleRelease :app:bundleRelease :app:lintRelease
+./gradlew verifyRelease
 python3 tools/verify_artifacts.py --skip-preview --bundletool "$BUNDLETOOL"
 python3 tools/license_inventory.py
 ```

@@ -6,11 +6,15 @@ plugins {
 
 android {
     namespace = "com.suna.player"
-    compileSdk { version = release(37) { minorApiLevel = 1 } }
+    compileSdk {
+        version = release(libs.versions.compileSdk.get().toInt()) {
+            minorApiLevel = libs.versions.compileSdkMinor.get().toInt()
+        }
+    }
     defaultConfig {
         applicationId = "com.suna.player"
         minSdk = 26
-        targetSdk = 37
+        targetSdk = libs.versions.targetSdk.get().toInt()
         versionCode = 4
         versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -20,8 +24,9 @@ android {
         buildConfig = true
     }
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        val javaVersion = JavaVersion.toVersion(libs.versions.jvm.get())
+        sourceCompatibility = javaVersion
+        targetCompatibility = javaVersion
     }
     buildTypes {
         release {
@@ -58,6 +63,8 @@ android {
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }
 
 dependencies {
+    implementation(project(":core"))
+
     implementation(libs.core)
     implementation(libs.activity)
     implementation(libs.lifecycle.runtime)

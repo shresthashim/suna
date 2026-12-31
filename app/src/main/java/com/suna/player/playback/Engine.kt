@@ -23,35 +23,6 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.*
 import kotlin.math.min
 
-data class Transport(
-    val queue: List<Item> = emptyList(),
-    val index: Int = 0,
-    val playing: Boolean = false,
-    val loading: Boolean = false,
-    val waitingForFocus: Boolean = false,
-    val shuffle: Boolean = false,
-    val order: List<Int> = emptyList(),
-    val repeat: Int = 0,
-    val listen: Boolean = false,
-    val error: String? = null,
-    val sleepUntil: Long? = null,
-    val endOfTrack: Boolean = false,
-    val fadeSleep: Boolean = true,
-    val loopA: Long? = null,
-    val loopB: Long? = null,
-    val systemSaver: Boolean = false,
-    val route: OutputRoute = OutputRoute(),
-    val trackRevision: Int = 0,
-) {
-    val current get() = queue.getOrNull(index)
-    val displayedIndex get() = if (order.isEmpty()) index else order.indexOf(index)
-    fun inPlayOrder() = if (order.isEmpty()) queue else order.map(queue::get)
-    val showPause get() = playing || loading || waitingForFocus
-    fun savingPower(options: Options) = systemSaver || options[Pref.powerSave]
-}
-
-data class Clock(val position: Long = 0, val duration: Long = 0)
-
 @OptIn(UnstableApi::class)
 fun Item.playable(subtitles: List<MediaItem.SubtitleConfiguration> = emptyList()): MediaItem {
     require(online || uri.startsWith("content://"))
@@ -106,9 +77,7 @@ class Engine(private val app: Suna) : Player.Listener {
     internal suspend fun awaitSelection() = operation?.join()
     private var selection = 0
     private var failures = 0
-    private var counted = false
-    private var playedMs = 0L
-    private var lastTick = 0L
+    private val listening = ListeningCounter()
     private var lastSave = 0L
     private var fadeStart = 0L
     private val timingChanges = Channel<Unit>(Channel.CONFLATED)
@@ -583,25 +552,13 @@ class Engine(private val app: Suna) : Player.Listener {
     }
 
     fun resetHistoryClock() {
-        counted = false
-        playedMs = 0
-        lastTick = if (player.isPlaying) SystemClock.elapsedRealtime() else 0L
+        listening.reset(if (player.isPlaying) SystemClock.elapsedRealtime() else 0L)
     }
 
-    private fun record(force: Boolean) {
-        val uri = player.currentMediaItem?.mediaId ?: return
-        val seconds = playedMs / 1000
-        if (settings[Pref.history] && seconds > 0 && (force || seconds >= 15)) {
-            val addPlay = !counted
-            counted = true
-            playedMs %= 1000
-            catalog.record(uri, addPlay, seconds, settings[Pref.dailyReplay])
-        } else if (!settings[Pref.history]) playedMs = 0L
-    }
-
-    private fun accrue(now: Long = SystemClock.elapsedRealtime()) {
-        if (lastTick > 0 && settings[Pref.history]) playedMs += (now - lastTick).coerceIn(0, 5_000)
-        lastTick = now
+    private fun record(force: Boolean, uri: String? = player.currentMediaItem?.mediaId) {
+        if (uri == null || !settings[Pref.history]) return
+        val update = listening.take(force) ?: return
+        catalog.record(uri, update.addPlay, update.seconds, settings[Pref.dailyReplay])
     }
 
     private fun tick() {
@@ -612,7 +569,7 @@ class Engine(private val app: Suna) : Player.Listener {
             sleep(null)
         }
         if (!player.isPlaying) return
-        accrue(now)
+        listening.advance(now, settings[Pref.history])
         record(force = false)
         if (now - lastSave >= 10_000) checkpoint()
         // Timed lyrics may have a home screen subscriber after the activity stops.
@@ -620,13 +577,7 @@ class Engine(private val app: Suna) : Player.Listener {
         state.loopB?.let { if (player.currentPosition >= it) seek(state.loopA ?: 0L) }
         val fade = settings[Pref.fade] * 1000L
         val remaining = if (player.duration > 0) player.duration - player.currentPosition else Long.MAX_VALUE
-        var volume = 1f
-        if (fade > 0) volume = min((now - fadeStart).toFloat() / fade, remaining.toFloat() / fade)
-        if (state.fadeSleep) {
-            if (deadline != null) volume = min(volume, (deadline - now) / 10_000f)
-            if (state.endOfTrack) volume = min(volume, remaining / 10_000f)
-        }
-        val target = volume.coerceIn(0f, 1f)
+        val target = state.fadeVolume(now, fadeStart, fade, remaining)
         if (player.volume != target) player.volume = target
     }
 
@@ -662,14 +613,11 @@ class Engine(private val app: Suna) : Player.Listener {
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
         decoders.nextItem()
         surfaceWait?.cancel()
-        val previous = state.current?.uri
-        accrue()
-        val seconds = playedMs / 1000
-        val addPlay = !counted
-        if (previous != null && seconds > 0 && settings[Pref.history]) catalog.record(previous, addPlay, seconds, settings[Pref.dailyReplay])
-        counted = false
-        playedMs = 0
-        if (!player.isPlaying) lastTick = 0L
+        // Media3 already points at the next item. Credit the outgoing queue occurrence.
+        val now = SystemClock.elapsedRealtime()
+        listening.advance(now, settings[Pref.history])
+        record(force = true, uri = state.current?.uri)
+        listening.reset(if (player.isPlaying) now else 0L)
         pipeline.replayGain = null
         transport.value = state.copy(loopA = null, loopB = null, error = null)
         fadeStart = SystemClock.elapsedRealtime()
@@ -715,13 +663,12 @@ class Engine(private val app: Suna) : Player.Listener {
         if (isPlaying) {
             if (player.currentTracks.isTypeSelected(C.TRACK_TYPE_AUDIO) ||
                 player.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO)) failures = 0
-            lastTick = SystemClock.elapsedRealtime()
-            fadeStart = lastTick
+            fadeStart = SystemClock.elapsedRealtime()
+            listening.resume(fadeStart)
             if (settings[Pref.fade] > 0) player.volume = 0f
         } else {
-            accrue()
+            listening.pause(SystemClock.elapsedRealtime(), settings[Pref.history])
             record(force = true)
-            lastTick = 0
         }
     }
 
@@ -784,7 +731,7 @@ class Engine(private val app: Suna) : Player.Listener {
     }
 
     fun close() {
-        accrue()
+        listening.pause(SystemClock.elapsedRealtime(), settings[Pref.history])
         record(force = true)
         checkpoint()
         drives.close()

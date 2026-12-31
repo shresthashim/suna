@@ -48,6 +48,8 @@ internal class TestMedia : Closeable {
         require(File(name).name == name)
         if (Build.VERSION.SDK_INT < 29) {
             grantMediaAccess(video)
+            // The legacy scanner needs a shared, app-owned directory before scoped storage.
+            @Suppress("DEPRECATION")
             val folder = checkNotNull(context.externalMediaDirs.firstOrNull())
             val file = File(folder, name)
             check(file.createNewFile())

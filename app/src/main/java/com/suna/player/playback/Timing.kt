@@ -28,3 +28,21 @@ internal fun Transport.tickInterval(
     loopB?.let { approach(((it - position) / speed).toLong(), 1_000L) }
     return next.coerceAtLeast(1)
 }
+
+/** Apply the quietest active fade. Never amplify if a callback arrives late. */
+internal fun Transport.fadeVolume(
+    now: Long,
+    fadeStart: Long,
+    fadeDuration: Long,
+    remaining: Long,
+): Float {
+    var volume = 1f
+    if (fadeDuration > 0) {
+        volume = minOf((now - fadeStart).toFloat() / fadeDuration, remaining.toFloat() / fadeDuration)
+    }
+    if (fadeSleep) {
+        sleepUntil?.let { volume = minOf(volume, (it - now) / 10_000f) }
+        if (endOfTrack) volume = minOf(volume, remaining / 10_000f)
+    }
+    return volume.coerceIn(0f, 1f)
+}

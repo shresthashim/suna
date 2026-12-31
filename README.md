@@ -170,12 +170,12 @@ To play videos as audio by default, enable **Settings → Playback → Listen to
 <details>
 <summary><strong>Build checks and unsigned release outputs</strong></summary>
 
-Run connected tests on a dedicated emulator or test device with no prior Suna install. Android's test runner installs and removes the application. Keep personal app data on a different device.
+Run `./gradlew :core:test` for a fast check of search, lyrics and audio processing. The full debug check runs both JVM suites, Android lint and the debug APK builds. The connected step needs a dedicated emulator or test device with no prior Suna install. Android's test runner installs and removes the application.
 
 ```sh
-./gradlew :app:testDebugUnitTest :app:lintDebug
+./gradlew verifyDebug
 ./gradlew :app:connectedDebugAndroidTest
-./gradlew :app:assembleRelease :app:bundleRelease :app:lintRelease
+./gradlew verifyRelease
 ```
 
 | Output | Path |
