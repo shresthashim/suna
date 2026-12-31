@@ -11,8 +11,8 @@ android {
         applicationId = "com.suna.player"
         minSdk = 26
         targetSdk = 37
-        versionCode = 3
-        versionName = "0.2.0"
+        versionCode = 4
+        versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildFeatures {
@@ -29,7 +29,7 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
         }
-        // An installable GitHub preview. Production outputs stay unsigned.
+        // Development certificate for internal checks only. Sign the GitHub APK outside Gradle.
         create("preview") {
             initWith(getByName("release"))
             versionNameSuffix = "-preview.1"
