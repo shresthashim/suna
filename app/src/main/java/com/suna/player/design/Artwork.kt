@@ -115,6 +115,7 @@ object Artwork {
                 if (bounds.outWidth !in 1..1024 || bounds.outHeight !in 1..1024) return@withContext null
                 val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return@withContext null
                 ensureActive()
+                if (!app.onlineEnabled) return@withContext null
                 Art(bitmap, color(bitmap)).also { cache.put(key, it) }
             } catch (error: CancellationException) {
                 throw error

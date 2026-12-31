@@ -115,7 +115,7 @@ fun Panels() {
                             RowAction(mix.name, R.drawable.ic_lists, quantity(R.plurals.items, model.playlistItems(mix.id).size)) {
                                 val items = model.pendingItems
                                 model.catalog.task {
-                                    model.dao.rememberStreams(items)
+                                    model.catalog.rememberStreams(items)
                                     model.dao.add(mix.id, items.map(Item::uri))
                                     model.catalog.report("Saved to " + mix.name)
                                 }

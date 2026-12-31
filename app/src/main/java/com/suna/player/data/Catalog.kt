@@ -33,6 +33,16 @@ data class Library(
     val hasVideos = items.any(Item::video)
 }
 
+internal fun Library.withDetails(details: Map<String, StreamResult>): Library {
+    if (streams.isEmpty() || details.isEmpty()) return this
+    val hydrated = streams.map { item ->
+        val media = details[item.uri]?.item?.media
+        if (media == null || media == item.media) item else Item(media, item.mark)
+    }
+    if (hydrated == streams) return this
+    return copy(streams = hydrated, byId = byId + hydrated.associateBy(Item::uri))
+}
+
 private const val EXTERNAL_TREE = "content://com.android.externalstorage.documents/tree/"
 
 internal fun volume(source: String) = when {
@@ -131,6 +141,35 @@ class Catalog(
     val dao = db.library()
     val indexer = Indexer(context, dao)
     val messages = MutableSharedFlow<String>(extraBufferCapacity = 16)
+    private val details = MutableStateFlow<Map<String, StreamResult>>(emptyMap())
+    internal fun detailsFor(uri: String) = details.value[uri]
+    internal fun rememberDetails(results: List<StreamResult>, replace: Boolean = true) {
+        if (results.isEmpty()) return
+        details.update { old ->
+            if (settings.values.value?.get(Pref.online) != true) return@update emptyMap()
+            val merged = LinkedHashMap(old)
+            for (result in results) {
+                val uri = result.item.uri
+                if (!result.item.online || result.item.needsDetails || (!replace && uri in merged)) continue
+                merged.remove(uri)
+                merged[uri] = result
+            }
+            val keys = merged.keys.iterator()
+            while (merged.size > 768) {
+                keys.next()
+                keys.remove()
+            }
+            merged
+        }
+    }
+
+    init {
+        scope.launch {
+            settings.values.filterNotNull().map { it[Pref.online] }.distinctUntilChanged().collect {
+                if (!it) details.value = emptyMap()
+            }
+        }
+    }
     private val filters = settings.values.filterNotNull().map(::Filters).distinctUntilChanged()
     private val readable = combine(dao.library(), indexer.grants.filterNotNull()) { rows, grants ->
         rows.filter { it.online || grants.allows(it) }
@@ -138,12 +177,13 @@ class Catalog(
     val library = combine(readable, dao.marks(), filters, ::Triple)
         .runningFold(Library()) { old, (files, marks, filter) -> buildLibrary(files, marks, filter, old.byId) }
         .drop(1)
+        .combine(details, Library::withDetails)
         .flowOn(Dispatchers.Default).stateIn(scope, SharingStarted.WhileSubscribed(5000), Library())
     internal suspend fun snapshot(settingsSnapshot: Options? = null): Library = withContext(Dispatchers.IO) {
         val options = settingsSnapshot ?: settings.read()
         val allowed = currentGrants(options)
         val rows = dao.library().first().filter { it.online || allowed.allows(it) }
-        buildLibrary(rows, dao.marks().first(), Filters(options))
+        buildLibrary(rows, dao.marks().first(), Filters(options)).withDetails(details.value)
     }
 
     private val changes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)

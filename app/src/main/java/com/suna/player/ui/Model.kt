@@ -66,7 +66,17 @@ class Model(application: Application, savedState: SavedStateHandle) : AndroidVie
     init {
         viewModelScope.launch {
             app.settings.values.filterNotNull().collect {
-                if (!it[Pref.online]) online.edit("")
+                if (!it[Pref.online]) {
+                    online.edit("")
+                    if (options[Pref.online]) {
+                        com.suna.player.design.Artwork.trim(hidden = true)
+                        if (pickedItem?.online == true) {
+                            pickedItem = null
+                            panel = null
+                        }
+                        pendingItems = pendingItems.filterNot(Item::online)
+                    }
+                }
                 options = it
                 if (!loaded && it[Pref.welcomed] && isVisible) catalog.scan()
                 loaded = true
@@ -176,7 +186,7 @@ class Model(application: Application, savedState: SavedStateHandle) : AndroidVie
     }
     fun mark(item: Item, edit: (Mark) -> Mark) {
         catalog.task {
-            if (item.online) dao.rememberStreams(listOf(item))
+            if (item.online) catalog.rememberStreams(listOf(item))
             catalog.update(item.uri, edit)
         }
     }
@@ -185,11 +195,11 @@ class Model(application: Application, savedState: SavedStateHandle) : AndroidVie
         pendingItems = items
         panel = Panel.Add
     }
-    fun create(items: List<Item> = emptyList()) {
+    fun create(items: List<Item> = emptyList(), suggested: String = "") {
         panel = null
-        request = Request("New playlist", "Playlist name", "", "Create") { name ->
+        request = Request("New playlist", "Playlist name", suggested.take(120), "Create") { name ->
             catalog.task {
-                dao.rememberStreams(items)
+                catalog.rememberStreams(items)
                 val mix = catalog.create(name, items.map(Item::uri))
                 withContext(Dispatchers.Main) {
                     chosen = emptySet()

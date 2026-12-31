@@ -7,6 +7,10 @@ import androidx.media3.datasource.DataSpec
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suna.player.online.Audius
 import com.suna.player.online.parseResults
+import com.suna.player.online.parsePage
+import com.suna.player.online.Discovery
+import com.suna.player.online.Scope
+import com.suna.player.online.CatalogError
 import com.suna.player.playback.resolveSource
 import com.suna.player.playback.playable
 import java.io.IOException
@@ -38,6 +42,35 @@ class OnlineTest {
         assertEquals("audius:K8r", track.uri)
         assertEquals(track.uri, track.playable().localConfiguration?.uri.toString())
         assertEquals(90_000L, track.duration)
+    }
+
+    @Test fun downloadsNeedSeparatePublicAuthorization() {
+        fun free(id: String) = entry(id).put("is_downloadable", true).put("is_download_gated", false)
+            .put("access", JSONObject().put("stream", true).put("download", true))
+        val rows = JSONArray().put(free("okay")).put(entry("stream"))
+            .put(free("locked").put("is_download_gated", true))
+            .put(free("follow").put("download_conditions", JSONObject().put("follow_user_id", 13)))
+            .put(free("unknown").put("is_download_gated", JSONObject.NULL))
+            .put(free("denied").put("access", JSONObject().put("stream", true).put("download", false)))
+        val json = JSONObject().put("data", rows).toString()
+        assertEquals(6, parseResults(json).size)
+        val list = parsePage(Discovery.Search("test", Scope.Downloads), json).songs
+        assertEquals("audius:okay", list.single().item.uri)
+        assertTrue(list.single().downloadable)
+    }
+
+    @Test fun publicListsKeepOrderAndSkipPrivateAndDuplicateSongs() {
+        val tracks = JSONArray().put(entry("b")).put(entry("a").put("is_private", true))
+            .put(entry("c")).put(entry("b"))
+        val list = JSONObject().put("id", "mix").put("playlist_name", "Blue")
+            .put("track_count", 4).put("tracks", tracks).put("access", JSONObject().put("stream", true))
+        val result = JSONObject().put("data", JSONArray().put(list))
+        val page = parsePage(Discovery.Set("mix"), result.toString())
+        assertEquals(4, page.selected?.size)
+        assertEquals(listOf("audius:b", "audius:c"), page.songs.map { it.item.uri })
+        list.put("is_private", true)
+        assertTrue(parsePage(Discovery.Search("b", Scope.Playlists), result.toString()).lists.isEmpty())
+        assertThrows(CatalogError::class.java) { parsePage(Discovery.Set("mix"), result.toString()) }
     }
 
     @Test fun onlyOptedInProviderIdsReachNetworkAndSeeksKeepTheirRange() {

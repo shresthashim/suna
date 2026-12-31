@@ -135,6 +135,27 @@ class Engine(private val app: Suna) : Player.Listener {
         updateSystemSaver()
         audio.registerAudioDeviceCallback(devices, null)
         scope.launch {
+            // A restored queue carries IDs only. Never contact a provider just to render a
+            // widget or a paused queue. Refresh the active label when playback really starts.
+            transport.map { state -> state.current?.takeIf { state.playing && it.needsDetails }?.uri }
+                .distinctUntilChanged().collectLatest { uri ->
+                    if (uri == null || !app.onlineEnabled) return@collectLatest
+                    try {
+                        val result = catalog.detailsFor(uri)
+                            ?: withTimeoutOrNull(15_000) { app.audius.details(listOf(uri)).singleOrNull() }
+                            ?: return@collectLatest
+                        val current = state.current ?: return@collectLatest
+                        if (!app.onlineEnabled || uri != current.uri || !current.needsDetails) return@collectLatest
+                        catalog.rememberDetails(listOf(result))
+                        player.replaceMediaItem(player.currentMediaItemIndex, Item(result.item.media, current.mark).playable())
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (_: Exception) {
+                        // A missing title or cover must never interrupt the audio.
+                    }
+                }
+        }
+        scope.launch {
             output.routes.collect { route ->
                 transport.value = state.copy(route = route)
                 updateSound()
@@ -357,7 +378,7 @@ class Engine(private val app: Suna) : Player.Listener {
     private suspend fun prepareItems(items: List<Item>): List<MediaItem> = withContext(Dispatchers.Default) {
         if (items.any(Item::online)) {
             check(app.onlineEnabled)
-            dao.rememberStreams(items)
+            catalog.rememberStreams(items)
             check(app.onlineEnabled)
         }
         items.mapIndexed { i, item ->
