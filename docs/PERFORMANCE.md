@@ -30,10 +30,14 @@ To review a capture, use the run ID shown in Actions and check out the matching 
 ```sh
 capture=$(mktemp -d)
 gh run download "$RUN_ID" --name suna-profiles --dir "$capture"
+./gradlew :app:assembleProfile
+python3 tools/import_profiles.py --check "$capture" --apk app/build/outputs/apk/profile/app-profile.apk
 git diff --no-index app/src/main/baselineProfiles "$capture"
 ```
 
-A difference produces exit status 1. Review both files together. After accepting a capture, replace the two files under `app/src/main/baselineProfiles/`, run `./gradlew verifyRelease` and check the measured build. See [Android’s Baseline Profile guide](https://developer.android.com/topic/performance/baselineprofiles/create-baselineprofile) for the distinction between capturing journeys and measuring performance on a physical device.
+The diff command returns 1 when the text files differ. The profile check returns an error for missing or duplicate rules, non-Suna entries, missing startup flags or descriptors absent from the APK. Omit `"$capture"` to check the committed pair. Without `--apk`, the check only validates the two text files.
+
+Review both files together. After accepting a capture, replace the two files under `app/src/main/baselineProfiles/`, run `./gradlew verifyRelease` and check the measured build. See [Android’s Baseline Profile guide](https://developer.android.com/topic/performance/baselineprofiles/create-baselineprofile) for the distinction between capturing journeys and measuring performance on a physical device.
 
 ### Collect locally
 

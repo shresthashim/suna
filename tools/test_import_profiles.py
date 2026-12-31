@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from import_profiles import import_profiles
+from import_profiles import DEST, check_profiles, import_profiles
 
 
 class ImportProfilesTest(unittest.TestCase):
@@ -27,6 +27,23 @@ class ImportProfilesTest(unittest.TestCase):
         startup = (self.dest / "startup-prof.txt").read_text()
         self.assertEqual("Lcom/suna/player/Suna;\nHSLcom/suna/player/Suna;->onCreate()V\n", baseline)
         self.assertEqual(baseline.replace("HSL", "SL"), startup)
+
+    def test_committed_pair_contains_only_merged_suna_rules(self):
+        counts = check_profiles(DEST)
+        self.assertGreater(counts["baseline"], counts["startup"])
+
+    def test_check_rejects_duplicate_rules_and_lost_startup_flags(self):
+        self.dest.mkdir()
+        startup = self.dest / "startup-prof.txt"
+        baseline = self.dest / "baseline-prof.txt"
+        rule = "SLcom/suna/player/Suna;->onCreate()V\n"
+        startup.write_text(rule)
+        baseline.write_text(rule * 2)
+        with self.assertRaisesRegex(ValueError, "unique"):
+            check_profiles(self.dest)
+        baseline.write_text(rule.replace("SL", "HL"))
+        with self.assertRaisesRegex(ValueError, "startup rules or flags"):
+            check_profiles(self.dest)
 
     def test_rejects_ambiguous_capture_and_no_app_rules(self):
         other = self.captures / "other-startup-prof.txt"
