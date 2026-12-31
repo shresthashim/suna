@@ -1,6 +1,25 @@
 # Application architecture
 
-Suna uses a single Android application module with package boundaries. Application scope provides constructor dependencies. MediaStore, Room and Media3 have different responsibilities and lifetimes.
+Suna ships one Android application. The player and its Android integrations live in `:app`. Rules that can run on a plain JVM live in `:core`. A separate `:benchmark` APK drives the app for measurements.
+
+```mermaid
+flowchart LR
+    bench[":benchmark"] -. "drives the profile and benchmark variants" .-> app[":app"]
+    app -->|depends on| core[":core"]
+```
+
+## Where to make a change
+
+| Concern | Start here | Ownership |
+| --- | --- | --- |
+| Matching, shuffle, timed lyrics | [Core domain](../core/src/main/kotlin/com/suna/player/domain) | Pure Kotlin functions operate on supplied values. |
+| Sound, crossfade, listening time | [Core playback](../core/src/main/kotlin/com/suna/player/playback) | Processes samples or elapsed time. Callers supply the clock and manage persistence. |
+| Library and playlists | [Catalog](../app/src/main/java/com/suna/player/data/Catalog.kt) | Combines settings with database results into [library snapshots](../app/src/main/java/com/suna/player/data/Library.kt). [Room entities](../app/src/main/java/com/suna/player/data/SunaDatabase.kt) describe storage. [LibraryDao](../app/src/main/java/com/suna/player/data/LibraryDao.kt) owns queries and transactions. |
+| Playback and queue | [PlaybackService](../app/src/main/java/com/suna/player/playback/PlaybackService.kt) | Owns the Media3 session and [Engine](../app/src/main/java/com/suna/player/playback/Engine.kt). Screens and widgets observe the same [transport and clock](../app/src/main/java/com/suna/player/playback/Transport.kt). |
+| Online providers | [MusicServices](../app/src/main/java/com/suna/player/online/MusicServices.kt) | Checks the online setting. Follow the [data sharing rules](ONLINE.md#what-leaves-the-phone) for every new request. |
+| Presentation | [Screens](../app/src/main/java/com/suna/player/ui), [design](../app/src/main/java/com/suna/player/design), [launcher](../app/src/main/java/com/suna/player/launcher) | Compose, shared visual components and Android launcher surfaces. |
+
+[Suna](../app/src/main/java/com/suna/player/Suna.kt) wires application-scoped dependencies. Keep Android framework types, provider access, file permissions and lifecycle work in `:app`. The module boundary keeps `:core` free of Android, Room and Media3 dependencies even where the Kotlin packages share a name.
 
 ## Library
 
@@ -67,6 +86,8 @@ On some OMX decoders, the stream offset advances before the final MP3 buffer arr
 On Android 12L and later, Suna opts into Android's spatial audio behavior only when the listener enables it. The operating system determines support for a recording and output route. Android 8 through 12 can expose a legacy headphone virtualizer on the player's audio session. Querying and applying effects happens off the main thread. Changes to the route, enabled state or session release the previous effect.
 
 ## Service scheduling and persistence
+
+The engine passes monotonic timestamps to [ListeningCounter](../core/src/main/kotlin/com/suna/player/playback/ListeningCounter.kt). It writes whole seconds every 15 seconds of listening or when playback stops or changes tracks. Fractions carry across a pause. A new queue occurrence starts a new count, even for the same URI. Turning off history discards uncommitted time. [Timing](../app/src/main/java/com/suna/player/playback/Timing.kt) chooses the next wakeup and combines track and sleep fades using the lowest active gain.
 
 Playback time advances on the service looper. When paused with no deadline, the progress coroutine waits for an event. Playing uses 300 ms foreground and 1,000 ms background or saver intervals. A fade or approaching loop end temporarily requests a shorter interval. Media3 retains control of audio focus and decoder timing. A failed item's delayed skip checks the same error, selection and play intent before continuing.
 
