@@ -57,6 +57,12 @@ fun Panels() {
                             Action(if (item.mark.favorite) R.drawable.ic_liked else R.drawable.ic_heart, "Favorite",
                                 active = item.mark.favorite) { model.favorite(item) }
                         }) { if (item.online) model.play(listOf(item)) else model.go(Page.Info, key = item.uri) }
+                        if (model.current?.uri == item.uri && !item.needsDetails) {
+                            RowAction("Other versions", R.drawable.ic_refresh,
+                                if (item.online) "Search Audius for this recording" else "Find another copy on this device") {
+                                model.go(Page.Versions, key = item.uri)
+                            }
+                        }
                         RowAction("Play next", R.drawable.ic_next) { engine?.enqueue(listOf(item), true); close() }
                         RowAction("Add to queue", R.drawable.ic_queue) { engine?.enqueue(listOf(item)); close() }
                         RowAction("Add to playlist", R.drawable.ic_plus) { model.addTo(listOf(item)) }
