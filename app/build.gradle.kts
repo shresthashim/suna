@@ -55,6 +55,11 @@ android {
         }
     }
     sourceSets.getByName("profile").manifest.srcFile("src/benchmark/AndroidManifest.xml")
+    // The unminified collection APK must not consume a previous run's startup layout.
+    sourceSets.getByName("main").baselineProfiles.directories.clear()
+    buildTypes.filter { it.isMinifyEnabled }.forEach { type ->
+        sourceSets.getByName(type.name).baselineProfiles.directories.add("src/main/baselineProfiles")
+    }
     sourceSets.getByName("androidTest").assets.directories.add("schemas")
     testOptions { animationsDisabled = true }
     lint { abortOnError = true }
