@@ -28,23 +28,34 @@ jobs:
 
       - name: Select JDK 21 and the Android SDK
         run: |
-          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
-          echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
-          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
-          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-          echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
+          {
+            echo "JAVA_HOME=$JAVA_HOME_21_X64"
+            echo "ANDROID_USER_HOME=$RUNNER_TEMP/android"
+            echo "ANDROID_AVD_HOME=$RUNNER_TEMP/android/avd"
+          } >> "$GITHUB_ENV"
+          {
+            echo "$JAVA_HOME_21_X64/bin"
+            echo "$ANDROID_HOME/cmdline-tools/latest/bin"
+            echo "$ANDROID_HOME/platform-tools"
+            echo "$ANDROID_HOME/emulator"
+          } >> "$GITHUB_PATH"
 
       - name: Build the app and test APKs before starting the emulator
         run: |
           ./gradlew --no-daemon --max-workers=2 :app:assembleDebug :app:assembleDebugAndroidTest
-          git diff --exit-code -- app/schemas
+          if [[ -n "$(git status --porcelain -- app/schemas)" ]]; then
+            git status --short -- app/schemas
+            exit 1
+          fi
 
       - name: Prepare a disposable AOSP image
         run: |
           set -euo pipefail
+          mkdir -p "$ANDROID_AVD_HOME"
           image="system-images;android-$API_LEVEL;default;x86_64"
           sdkmanager --install "emulator" "$image"
           echo no | avdmanager create avd --name suna-test --package "$image" --device pixel_2
+          emulator -list-avds | grep -Fx suna-test
           sudo setfacl -m "u:$(id -un):rw" /dev/kvm
           emulator -accel-check
 
@@ -53,13 +64,18 @@ jobs:
         run: |
           set -euo pipefail
           adb start-server
-          emulator @suna-test -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot \
+          emulator -avd suna-test -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot \
             -gpu swiftshader -memory 3072 -cores 2 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          emulator_pid=$!
           trap 'adb emu kill >/dev/null 2>&1 || true' EXIT
-          if ! timeout 240 bash -c 'until adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; do sleep 2; done'; then
-            tail -30 "$RUNNER_TEMP/emulator.log"
-            exit 1
-          fi
+          deadline=$((SECONDS + 240))
+          until adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; do
+            if ! kill -0 "$emulator_pid" 2>/dev/null || (( SECONDS >= deadline )); then
+              tail -30 "$RUNNER_TEMP/emulator.log"
+              exit 1
+            fi
+            sleep 2
+          done
           test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = "$API_LEVEL"
           adb shell wm size 576x1216
           adb shell wm density 240
@@ -72,7 +88,8 @@ jobs:
           adb shell am instrument -w -r --no-window-animation \
             com.suna.player.test/androidx.test.runner.AndroidJUnitRunner > "$report"
           if ! python3 tools/device_report.py --instrumentation "$report" > "$RUNNER_TEMP/results.json"; then
-            grep -E '^(INSTRUMENTATION_STATUS: (class|test|stack)=|FAILURES|Tests run:)' "$report" | tail -28
+            grep -B 5 -A 8 '^INSTRUMENTATION_STATUS: stack=' "$report" || true
+            tail -30 "$report"
             exit 1
           fi
           cat "$RUNNER_TEMP/results.json"
