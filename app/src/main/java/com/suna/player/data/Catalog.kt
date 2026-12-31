@@ -14,26 +14,6 @@ import kotlinx.coroutines.flow.*
 import java.time.LocalDate
 import java.util.UUID
 
-data class Filters(val hidden: Boolean, val duration: Int, val excluded: Set<String>, val merge: Boolean,
-    val online: Boolean = false, val history: Boolean = true) {
-    constructor(options: Options) : this(options[Pref.hidden], options[Pref.minDuration],
-        options[Pref.excluded], options[Pref.duplicates], options[Pref.online], options[Pref.history])
-}
-
-data class Library(
-    val items: List<Item> = emptyList(),
-    val duplicateCandidates: List<Item> = emptyList(),
-    val hidden: List<Item> = emptyList(),
-    val byId: Map<String, Item> = items.associateBy(Item::uri),
-    val ready: Boolean = false,
-    val streams: List<Item> = emptyList(),
-    val history: Boolean = true,
-) {
-    // Compute these once when building the filtered snapshot off the UI thread.
-    val hasSongs = items.any { !it.video }
-    val hasVideos = items.any(Item::video)
-}
-
 internal fun Library.withDetails(details: Map<String, StreamResult>): Library {
     if (streams.isEmpty() || details.isEmpty()) return this
     val hydrated = streams.map { item ->
