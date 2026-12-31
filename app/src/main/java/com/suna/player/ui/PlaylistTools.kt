@@ -15,6 +15,8 @@ import androidx.compose.ui.unit.dp
 import com.suna.player.R
 import com.suna.player.data.Entry
 import com.suna.player.data.Item
+import com.suna.player.data.Suggestion
+import com.suna.player.data.playlistSuggestions
 import com.suna.player.design.*
 import com.suna.player.design.Dimensions.edge
 import com.suna.player.domain.Query
@@ -27,6 +29,7 @@ internal class PlaylistDraft {
     val category = mutableStateOf("All")
     val selected = mutableStateOf(emptySet<String>())
     val saving = mutableStateOf(false)
+    val suggest = mutableStateOf(true)
 }
 
 @Composable
@@ -41,6 +44,7 @@ fun AddMedia(origin: Route) {
     var category by origin.additions.category
     var selected by origin.additions.selected
     var saving by origin.additions.saving
+    var suggest by origin.additions.suggest
     val matches by produceState<List<Item>?>(null, entries, library, query, category) {
         value = withContext(Dispatchers.Default) {
             val existing = entries.mapTo(hashSetOf(), Entry::uri)
@@ -54,6 +58,13 @@ fun AddMedia(origin: Route) {
                     else -> true
                 } && (query.isBlank() || filter.matches(item.terms))
             }
+        }
+    }
+    val suggestions by produceState(emptyList<Suggestion>(), matches, entries, library, suggest, category, query) {
+        val candidates = matches
+        value = if (!suggest || candidates == null || category != "All" || query.isNotBlank()) emptyList()
+        else withContext(Dispatchers.Default) {
+            playlistSuggestions(candidates, entries.mapNotNull { library.byId[it.uri] }, library.history)
         }
     }
     val list = rememberLazyListState()
@@ -125,14 +136,31 @@ fun AddMedia(origin: Route) {
                         else TextButton({ selected = emptySet() }, enabled = !saving) { Text("Clear") }
                     }
                 }
+                val reasons = remember(suggestions) { suggestions.associate { it.item.uri to it.why } }
+                val ordered = remember(rows, suggestions) {
+                    if (reasons.isEmpty()) rows else rows.filter { it.uri in reasons }.sortedBy { row ->
+                        suggestions.indexOfFirst { it.item.uri == row.uri }
+                    } + rows.filterNot { it.uri in reasons }
+                }
                 LazyColumn(Modifier.weight(1f), list, contentPadding = PaddingValues(bottom = 16.dp)) {
-                    items(rows, key = Item::uri) { item ->
+                    if (reasons.isNotEmpty()) item("suggestions") {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = edge), verticalAlignment = Alignment.CenterVertically) {
+                            Line("Suggested for this mix", Modifier.weight(1f), type.titleMedium, max = 2)
+                            TextButton({ suggest = false }) { Text("Hide") }
+                        }
+                    }
+                    itemsIndexed(ordered, key = { _, item -> item.uri }) { index, item ->
+                        if (reasons.isNotEmpty() && index == reasons.size) {
+                            Small("Your library", Modifier.padding(horizontal = edge, vertical = 12.dp))
+                        }
                         val checked = item.uri in selected
                         val toggle = {
                             focus.clearFocus()
                             if (!saving) selected = if (checked) selected - item.uri else selected + item.uri
                         }
-                        TrackRow(item, checked, selecting = true, long = toggle, click = toggle)
+                        val reason = reasons[item.uri]
+                        TrackRow(item, checked, selecting = true, long = toggle, click = toggle,
+                            subtitle = if (reason == null) item.credit else reason + " · " + item.artist)
                     }
                 }
             }

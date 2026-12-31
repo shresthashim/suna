@@ -94,6 +94,9 @@ fun Panels() {
                                 model.online.refresh(listOf(item))
                             }
                         } else {
+                            RowAction("Song radio", R.drawable.ic_radio, "Preview a mix from your device") {
+                                model.go(Page.Radio, key = item.uri)
+                            }
                             RowAction("Go to artist", R.drawable.ic_music, item.artist) { model.go(Page.Collection, "Artists", item.artist) }
                             RowAction("Go to album", R.drawable.ic_library, item.album) { model.go(Page.Collection, "Albums", item.album) }
                             RowAction("File details", R.drawable.ic_info) { model.go(Page.Info, key = item.uri) }
