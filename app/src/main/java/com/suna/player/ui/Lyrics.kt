@@ -45,8 +45,11 @@ internal fun LyricPreview(lines: List<Lyric>, engine: Engine) {
     val index = lines.activeLyric(clock.position).coerceAtLeast(0)
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(colors.surfaceContainer)
         .clickable(onClickLabel = "Open lyrics") { model.go(Page.Lyrics) }.padding(14.dp)) {
-        Line(lines[index].text, style = type.titleMedium, color = colors.primary, max = 2)
-        lines.getOrNull(index + 1)?.let { Small(it.text, Modifier.padding(top = 4.dp), max = 2) }
+        // Keep the transport controls still as lyrics advance, including on the last line.
+        val last = index == lines.lastIndex && index > 0
+        if (last) Small(lines[index - 1].text, Modifier.padding(bottom = 4.dp))
+        Line(lines[index].text, style = type.titleMedium, color = colors.primary)
+        lines.getOrNull(index + 1)?.let { Small(it.text, Modifier.padding(top = 4.dp)) }
     }
 }
 

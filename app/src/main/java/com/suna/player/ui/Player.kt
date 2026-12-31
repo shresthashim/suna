@@ -6,7 +6,6 @@ import android.media.MediaRouter2
 import android.os.Build
 import android.provider.Settings
 import androidx.compose.animation.*
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -20,8 +19,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.suna.player.R
@@ -122,20 +123,28 @@ fun NowPlaying() {
                     Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { ControlDeck(item, engine, lines) }
                 }
             } else {
-                val preview by animateDpAsState(
-                    if (lines.firstOrNull()?.atMs == null) 0.dp else 80.dp,
-                    tween(if (LocalMotion.current) 240 else 0), label = "lyric preview space")
-                val deck = (if (largeText) 436.dp else 370.dp) + preview
-                val maxCover = minOf(width - 48.dp, (height - deck).coerceAtLeast(176.dp), 520.dp)
-                val widerPreview = item.video && !model.state.listen && (largeText || width < 360.dp)
-                val stage = if (widerPreview) Modifier.width(minOf(width - 48.dp, 540.dp)).aspectRatio(16 / 9f)
-                    else Modifier.size(maxCover)
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally) {
-                    Spacer(Modifier.height(12.dp))
-                    ArtStage(item, art, stage)
-                    Spacer(Modifier.height(16.dp))
-                    ControlDeck(item, engine, lines)
+                // Measure the controls first. Long titles, the meter and a timed lyric preview all
+                // change the space left for art. Keep a minimum cover and allow large text to scroll.
+                val watch = item.video && !model.state.listen
+                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 24.dp)) {
+                    val viewport = constraints.maxHeight
+                    Layout(content = {
+                        ArtStage(item, art, Modifier)
+                        ControlDeck(item, engine, lines)
+                    }, modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { children, bounds ->
+                        val deck = children[1].measure(bounds.copy(minHeight = 0))
+                        val top = 12.dp.roundToPx()
+                        val gap = 16.dp.roundToPx()
+                        val max = minOf(bounds.maxWidth, 520.dp.roundToPx())
+                        val min = if (watch) max * 9 / 16 else minOf(max, 176.dp.roundToPx())
+                        val size = (viewport - deck.height - top - gap).coerceIn(min, max)
+                        val stage = children[0].measure(Constraints.fixed(if (watch) max else size, size))
+                        val controlsY = top + stage.height + gap
+                        layout(bounds.maxWidth, maxOf(viewport, controlsY + deck.height)) {
+                            stage.placeRelative((bounds.maxWidth - stage.width) / 2, top)
+                            deck.placeRelative(0, controlsY)
+                        }
+                    }
                 }
             }
         }
