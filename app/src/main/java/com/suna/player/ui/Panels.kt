@@ -83,6 +83,12 @@ fun Panels() {
                                     Discovery.Artist(artist, item.artist)
                                 else Discovery.Search(item.artist, Scope.Songs))
                             }
+                            if (details?.downloadable == true) {
+                                RowAction("Download original", R.drawable.ic_download, "Available from the artist on Audius") {
+                                    close()
+                                    model.download.inspect(item)
+                                }
+                            }
                             if (item.needsDetails) RowAction("Refresh song details", R.drawable.ic_refresh) {
                                 close()
                                 model.online.refresh(listOf(item))

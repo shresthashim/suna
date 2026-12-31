@@ -29,8 +29,12 @@ internal class DocumentPicker(private val state: SavedStateHandle) {
         }
     }
 
+    fun original(file: com.suna.player.online.Original) {
+        pending = FileRequest(FileAction.Original, file.track.item.uri, file.filename)
+    }
+
     fun started(request: FileRequest) {
-        state["picker"] = arrayOf(request.action.name, request.id, request.name)
+        state["picker"] = arrayOf(request.action.name, request.id, if (request.action == FileAction.Original) "" else request.name)
         pending = null
     }
 
@@ -42,6 +46,7 @@ internal class DocumentPicker(private val state: SavedStateHandle) {
 
 internal fun Model.documentResult(uri: Uri?) {
     val target = picker.finish() ?: return
+    if (target.action == FileAction.Original) return download.save(target.id, uri)
     if (uri == null) return
     if (uri.scheme != "content") return catalog.report("Choose a file on this device")
     when (target.action) {

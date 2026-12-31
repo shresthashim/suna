@@ -19,7 +19,7 @@ data class Route(val page: Page, val title: String = "", val key: String = "") {
     internal val additions by lazy { PlaylistDraft() }
 }
 enum class Panel { Track, Playlist, Add, Timer, Advanced, Speed, Tracks, Sort, Batch, Presets }
-enum class FileAction { Folder, Cover, Lyrics, Subtitle, Export, Import, Backup, Restore, Permissions }
+enum class FileAction { Folder, Cover, Lyrics, Subtitle, Export, Import, Backup, Restore, Permissions, Original }
 
 data class Request(
     val title: String, val hint: String, val value: String? = null, val button: String = "Save",
@@ -30,6 +30,7 @@ class Model(application: Application, savedState: SavedStateHandle) : AndroidVie
     internal val picker = DocumentPicker(savedState)
     val app = application as Suna
     internal val online = OnlineSearch(app.audius, app.catalog, viewModelScope)
+    internal val download = OnlineDownload(this, viewModelScope)
     val catalog = app.catalog
     val dao = catalog.dao
     private val stack = mutableStateListOf(Route(Page.Home))
@@ -68,6 +69,7 @@ class Model(application: Application, savedState: SavedStateHandle) : AndroidVie
             app.settings.values.filterNotNull().collect {
                 if (!it[Pref.online]) {
                     online.reset()
+                    download.cancel()
                     if (options[Pref.online]) {
                         com.suna.player.design.Artwork.trim(hidden = true)
                         if (pickedItem?.online == true) {
