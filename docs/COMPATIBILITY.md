@@ -100,10 +100,10 @@ The terminal status alone can be the same for a passing and failing run. The rep
 
 ## Run on a hosted emulator
 
-The [Android device tests workflow](../.github/workflows/device.yml) runs on demand. Open [Actions → Android device tests](https://github.com/shresthashim/suna/actions/workflows/device.yml), select **Run workflow**, then choose a reviewed branch and API 34 or 26. From a terminal with GitHub CLI, use the following command.
+The [Android device tests workflow](../.github/workflows/device.yml) runs on demand. Open [Actions → Android device tests](https://github.com/shresthashim/suna/actions/workflows/device.yml), select **Run workflow**, then choose a reviewed branch, the **tests** suite and API 34 or 26. The [profiles suite](PERFORMANCE.md#collect-profiles-on-github) is for AndroidX profile collection on API 34. From a terminal with GitHub CLI, use the following command.
 
 ```sh
-gh workflow run device.yml --ref main -f api=34
+gh workflow run device.yml --ref main -f suite=tests -f api=34
 ```
 
 The hosted Linux runner builds the debug and test APKs, starts a fresh AOSP x86_64 emulator, and checks the requested API before installation. It uses the same direct test runner and [result checks](../tools/device_report.py) as the local procedure above. The job summary shows the validated test count, system version, memory page size and playback measurements. Raw logs and APKs stay on the disposable runner.

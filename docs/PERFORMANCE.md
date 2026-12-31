@@ -15,19 +15,41 @@ Keep Gradle and the emulator separate on memory-constrained hosts. The [direct A
 
 ## Reproduce a profile
 
+### Collect profiles on GitHub
+
+Run [Android device tests](https://github.com/shresthashim/suna/actions/workflows/device.yml) on a reviewed branch. Choose **profiles** and API **34**. This runs the two [AndroidX journeys](../benchmark/src/main/java/com/suna/measure/GenerateProfiles.kt) on a fresh AOSP emulator with a separate benchmark installation. The full device test suite is a separate selection.
+
+```sh
+gh workflow run device.yml --ref main -f suite=profiles -f api=34
+```
+
+The [collector](../.github/scripts/collect-profiles.sh) checks the test runner, then passes the launch and listening output to [the importer](../tools/import_profiles.py). The importer validates both files using the Android SDK’s `profgen` and matches every Suna rule to the unminified APK that produced it. Only the two merged text files are retained in the `suna-profiles` artifact for seven days. The job cannot push changes to the branch.
+
+To review a capture, use the run ID shown in Actions and check out the matching source revision. The following commands download into a temporary directory and compare without changing the checkout.
+
+```sh
+capture=$(mktemp -d)
+gh run download "$RUN_ID" --name suna-profiles --dir "$capture"
+git diff --no-index app/src/main/baselineProfiles "$capture"
+```
+
+A difference produces exit status 1. Review both files together. After accepting a capture, replace the two files under `app/src/main/baselineProfiles/`, run `./gradlew verifyRelease` and check the measured build. See [Android’s Baseline Profile guide](https://developer.android.com/topic/performance/baselineprofiles/create-baselineprofile) for the distinction between capturing journeys and measuring performance on a physical device.
+
+### Collect locally
+
 Use a dedicated Android 13 or later test device. The `:benchmark` module installs `com.suna.player.benchmark` and `com.suna.measure`. The target has a separate application ID, uses the SDK's local debug signing configuration and is non-debuggable. It is profileable from the shell. Neither setting changes the normal release manifest.
 
 ```sh
 ./gradlew :benchmark:connectedProfileAndroidTest \
   -Pandroid.testInstrumentationRunnerArguments.class=com.suna.measure.GenerateProfiles
-python3 tools/import_profiles.py
+python3 tools/import_profiles.py --apk app/build/outputs/apk/profile/app-profile.apk
 ./gradlew :benchmark:connectedBenchmarkAndroidTest \
   -Pandroid.testInstrumentationRunnerArguments.class=com.suna.measure.MeasureSuna
 ```
 
 The startup journey allows up to 30 iterations, and the longer playback journey allows up to 40. These are limits for future profile collection. They do not change the five timed iterations in each benchmark or the historical results below.
 
-The unminified capture variant keeps class names intact. The first journey records startup and access to Home. The second selects a local recording, pauses it, opens the queue, uses system Back, scrolls and searches. The importer merges ART flags by descriptor, limits additions to Suna classes and writes startup and baseline rules into `app/src/main/baselineProfiles`. Libraries can contribute their own rules separately. R8 rewrites the profiles for the minified target. Regenerate them after changing the main journeys.
+The unminified capture variant keeps class names intact and excludes Suna’s previous profile rules. The release, preview and minified benchmark builds share the committed rules. Add the Android SDK command-line tools to your path so the importer can run `profgen`. The first journey records startup and access to Home. The second selects a local recording, pauses it, opens the queue, uses system Back, scrolls and searches. The importer merges ART flags by descriptor, limits additions to Suna classes and writes startup and baseline rules into `app/src/main/baselineProfiles`. Libraries can contribute their own rules separately. R8 rewrites the profiles for the minified target. Regenerate them after changing the main journeys.
 
 The fixture inserts 48 silent twelve-second WAVs, grants read access to audio for the benchmark install and removes the URIs it created at teardown. Use a clean test library to keep results comparable. A host interruption can prevent teardown. Check the owner package and identifier before removing any residual test items.
 
