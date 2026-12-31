@@ -37,9 +37,9 @@ Also check the phone edges visually, scan the release QR code from the desktop l
 ```sh
 git fetch origin main gh-pages
 pages=$(git subtree split --prefix=site origin/main)
-git diff --exit-code origin/main:site "$pages^{tree}" &&
+git diff --exit-code origin/main:site "${pages}^{tree}" &&
   git merge-base --is-ancestor origin/gh-pages "$pages" &&
-  git push origin "$pages:refs/heads/gh-pages"
+  git push origin "${pages}:refs/heads/gh-pages"
 gh api repos/shresthashim/suna/pages/builds/latest --jq '{status, commit, error}'
 ```
 
