@@ -261,3 +261,9 @@
 
 - Published [Suna on GitHub Pages](https://shresthashim.github.io/suna/) with a streaming guide, six widget previews, a captioned demo and the stable Android download. Linked it from the repository and README.
 - [Checked the public deployment](TEST_REPORT.md#android-download-page) in three browser engines. Both mobile downloads matched the signed 1.0.0 APK. The [website guide](WEBSITE.md) covers previewing and publishing changes.
+
+## 2026-12-31 · Kotlin core and contributor checks
+
+- Split pure Kotlin matching, lyrics, sound processing and listening time into [the core module](ARCHITECTURE.md#where-to-make-a-change). Separated database queries from library state and playback timing from the service loop.
+- Verified all 108 JVM tests and compared 53 Android tests before and after on both Android 8.0 and 14. [Results and limits](TEST_REPORT.md#kotlin-core-and-android-regression-checks) include device settings and the two summary files.
+- Added the [contributor guide](../CONTRIBUTING.md), [developer tools index](../tools/README.md) and [private reporting instructions](../SECURITY.md).

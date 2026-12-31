@@ -8,6 +8,25 @@ Start with the [Android playback checks](COMPATIBILITY.md) for comparable result
 - [Mixed playlists](#mixed-playlist-editing) · [Shuffle and Play next](#play-next-during-shuffle) · [Power and interruptions](#power-interruptions-and-output)
 - [Large collections](PERFORMANCE.md#runtime-pass) · [Startup measurements](PERFORMANCE.md) · [Release checks](RELEASE.md)
 
+## Kotlin core and Android regression checks
+
+On 31 December 2026, [the refactor](https://github.com/shresthashim/suna/pull/55) split pure Kotlin processing, library state and playback timing from the code that talks to Android. These checks cover source changes after the published 1.0.0 APK.
+
+| AOSP emulator | Before | After | After-run data |
+| --- | --- | --- | --- |
+| Android 8.0 · API 26 | [53/53](https://github.com/shresthashim/suna/actions/runs/53009239039) | [53/53](https://github.com/shresthashim/suna/actions/runs/53010190968) | [JSON](measurements/connected/api26-core.json) |
+| Android 14 · API 34 | [53/53](https://github.com/shresthashim/suna/actions/runs/53008998361) | [53/53](https://github.com/shresthashim/suna/actions/runs/53010185354) | [JSON](measurements/connected/api34-core.json) |
+
+The four hosted runs used fresh x86_64 images with 4 KiB pages, 3,072 MiB RAM, two virtual CPUs and a 576 × 1216 display at 240 dpi. The [first setup attempt](https://github.com/shresthashim/suna/actions/runs/53007797458) stopped before instrumentation. [Sharing the emulator directory](https://github.com/shresthashim/suna/pull/54) fixed startup. The subsequent runs used the same 53 tests and the same validation rules.
+
+For each API, audio, video and PCM outcomes matched across all 16 decoder samples. The Watch check reported zero rebuffers and zero underruns. Both WAV and MP3 transition tests mixed audio. Timing observations on separate hosts do not establish a speed change.
+
+**Local checks.** All 101 original JVM test methods passed alongside seven new listening and fade tests. The total was 19 in `:core` and 89 in `:app`. A clean source archive ran `:core:test` with JDK 21, cached dependencies, no Gradle build cache, no `local.properties` and no Android SDK environment variables.
+
+`verifyDebug`, `:benchmark:assemble` and `verifyRelease` passed. Debug and release lint each reported zero errors, zero warnings and one existing hint about launcher shortcut usage. The package verifier checked the debug APK, unsigned release APK and unsigned bundle with bundletool 1.18.3. All four exported Room schemas and the 146-entry dependency inventory stayed unchanged.
+
+These checks did not use a physical phone, measure battery consumption or stream from live providers. The [device coverage gaps](KNOWN_ISSUES.md) remain open.
+
 ## Android download page
 
 On 31 December 2026, [GitHub Pages deployed](https://github.com/shresthashim/suna/actions/runs/53005249381) the contents of `site/` from [PR #51](https://github.com/shresthashim/suna/pull/51). All 27 files served over HTTPS matched the merged files. The repository homepage points to [the live site](https://shresthashim.github.io/suna/).
