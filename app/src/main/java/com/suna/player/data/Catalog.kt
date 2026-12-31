@@ -14,9 +14,10 @@ import kotlinx.coroutines.flow.*
 import java.time.LocalDate
 import java.util.UUID
 
-data class Filters(val hidden: Boolean, val duration: Int, val excluded: Set<String>, val merge: Boolean) {
+data class Filters(val hidden: Boolean, val duration: Int, val excluded: Set<String>, val merge: Boolean,
+    val online: Boolean = false) {
     constructor(options: Options) : this(options[Pref.hidden], options[Pref.minDuration],
-        options[Pref.excluded], options[Pref.duplicates])
+        options[Pref.excluded], options[Pref.duplicates], options[Pref.online])
 }
 
 data class Library(
@@ -25,10 +26,21 @@ data class Library(
     val hidden: List<Item> = emptyList(),
     val byId: Map<String, Item> = items.associateBy(Item::uri),
     val ready: Boolean = false,
+    val streams: List<Item> = emptyList(),
 ) {
     // Compute these once when building the filtered snapshot off the UI thread.
     val hasSongs = items.any { !it.video }
     val hasVideos = items.any(Item::video)
+}
+
+internal fun Library.withDetails(details: Map<String, StreamResult>): Library {
+    if (streams.isEmpty() || details.isEmpty()) return this
+    val hydrated = streams.map { item ->
+        val media = details[item.uri]?.item?.media
+        if (media == null || media == item.media) item else Item(media, item.mark)
+    }
+    if (hydrated == streams) return this
+    return copy(streams = hydrated, byId = byId + hydrated.associateBy(Item::uri))
 }
 
 private const val EXTERNAL_TREE = "content://com.android.externalstorage.documents/tree/"
@@ -77,6 +89,7 @@ internal fun buildLibrary(
     val personal = marks.associateBy(Mark::uri)
     val visible = ArrayList<Item>(files.size)
     val hidden = mutableListOf<Item>()
+    val streams = mutableListOf<Item>()
     val candidates = linkedSetOf<Item>()
     val seen = hashMapOf<Pair<String, Long>, Item>()
     for (file in files) {
@@ -85,6 +98,12 @@ internal fun buildLibrary(
         val mark = personal[file.uri] ?: Mark(file.uri)
         val item = if (existing != null && existing.media == file && existing.mark == mark)
             existing else Item(file, mark)
+        // Online references can resolve in a chosen playlist or saved queue. Never add them
+        // to local search, folders, device-wide shuffle or automatic home recommendations.
+        if (file.source == AUDIUS) {
+            if (filter.online && file.online && !mark.hidden) streams.add(item)
+            continue
+        }
         if (item.mark.hidden) hidden.add(item)
         if (!filter.hidden && isHidden(file.folder, file.file)) continue
         if (file.duration in 1L until filter.duration * 1000L) continue
@@ -108,7 +127,9 @@ internal fun buildLibrary(
             .groupBy { it.media.file.lowercase() to it.media.size }
             .values.filter { it.size > 1 }.flatten()
     }
-    return Library(shown, matches, hidden, accessible.associateBy(Item::uri), ready = true)
+    val byId = accessible.associateByTo(linkedMapOf(), Item::uri)
+    streams.associateByTo(byId, Item::uri)
+    return Library(shown, matches, hidden, byId, ready = true, streams = streams)
 }
 
 class Catalog(
@@ -120,19 +141,55 @@ class Catalog(
     val dao = db.library()
     val indexer = Indexer(context, dao)
     val messages = MutableSharedFlow<String>(extraBufferCapacity = 16)
-    private val filters = settings.values.filterNotNull().map(::Filters).distinctUntilChanged()
-    private val readable = combine(dao.library(), indexer.grants.filterNotNull()) { rows, grants ->
-        rows.filter { grants.allows(it) }
+    internal val onlineLyrics = MutableStateFlow<com.suna.player.online.ProviderLyrics?>(null)
+    private val details = MutableStateFlow<Map<String, StreamResult>>(emptyMap())
+    internal fun detailsFor(uri: String) = details.value[uri]
+    internal fun rememberDetails(results: List<StreamResult>, replace: Boolean = true) {
+        if (results.isEmpty()) return
+        details.update { old ->
+            if (settings.values.value?.get(Pref.online) != true) return@update emptyMap()
+            val merged = LinkedHashMap(old)
+            for (result in results) {
+                val uri = result.item.uri
+                if (!result.item.online || result.item.needsDetails || (!replace && uri in merged)) continue
+                merged.remove(uri)
+                merged[uri] = result
+            }
+            val keys = merged.keys.iterator()
+            while (merged.size > 768) {
+                keys.next()
+                keys.remove()
+            }
+            merged
+        }
     }
+
+    init {
+        scope.launch {
+            settings.values.filterNotNull().map { it[Pref.online] }.distinctUntilChanged().collect {
+                if (!it) {
+                    details.value = emptyMap()
+                    onlineLyrics.value = null
+                }
+            }
+        }
+    }
+    private val filters = settings.values.filterNotNull().map(::Filters).distinctUntilChanged()
+    private val references = dao.streamIds().distinctUntilChanged().map { ids -> ids.mapNotNull(::streamBookmark) }
+    private val readable = combine(dao.library(), indexer.grants.filterNotNull()) { rows, grants ->
+        rows.filter(grants::allows)
+    }.combine(references) { files, streams -> if (streams.isEmpty()) files else files + streams }
     val library = combine(readable, dao.marks(), filters, ::Triple)
         .runningFold(Library()) { old, (files, marks, filter) -> buildLibrary(files, marks, filter, old.byId) }
         .drop(1)
+        .combine(details, Library::withDetails)
         .flowOn(Dispatchers.Default).stateIn(scope, SharingStarted.WhileSubscribed(5000), Library())
     internal suspend fun snapshot(settingsSnapshot: Options? = null): Library = withContext(Dispatchers.IO) {
         val options = settingsSnapshot ?: settings.read()
         val allowed = currentGrants(options)
-        val rows = dao.library().first().filter(allowed::allows)
-        buildLibrary(rows, dao.marks().first(), Filters(options))
+        val local = dao.library().first().filter(allowed::allows)
+        val rows = if (options[Pref.online]) local + references.first() else local
+        buildLibrary(rows, dao.marks().first(), Filters(options)).withDetails(details.value)
     }
 
     private val changes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)

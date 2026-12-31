@@ -123,6 +123,7 @@ fun Browser(route: Route, twoColumns: Boolean) {
     Column(Modifier.fillMaxSize()) {
         if (selecting) SelectionBar(rows, mix)
         else Header(title, if (detail) model::back else null) {
+            if (search) Pill("Online", false, R.drawable.ic_radio, compact = true) { model.go(Page.Online) }
             if (cat == "Playlist" && mix != null) {
                 Action(R.drawable.ic_plus, "Add to this playlist") { model.go(Page.AddMedia, key = mix.id) }
                 Action(R.drawable.ic_more, "Playlist options") { model.showMix(mix) }
@@ -193,6 +194,9 @@ fun Browser(route: Route, twoColumns: Boolean) {
                     search && text.isNotBlank() -> Empty("No matches", "Try a shorter name or another filter.")
                     lists || cat == "Playlists" -> Empty("Make your first mix", "Pick songs and videos, then put them in your own order.",
                         "New playlist") { model.create() }
+                    mix != null && !model.options[Pref.online] && entries[mix.id].orEmpty().any { trackId(it.uri) != null } ->
+                        Empty("Online music is off", "Your playlist is saved. Enable online music to play its streams.",
+                            "Online music") { model.go(Page.Online) }
                     mix != null && savedCount > 0 -> Empty("Recordings unavailable",
                         "This playlist is saved. Reconnect your drive or check access and library filters.",
                         "Manage library") { model.go(Page.Storage) }
@@ -218,7 +222,10 @@ fun Browser(route: Route, twoColumns: Boolean) {
                                 "Playlist" -> R.drawable.playlist_sleeve
                                 else -> R.drawable.album_sleeve
                             })
-                        val summary = if (rows.size < savedCount) "${rows.size} of $savedCount available"
+                        val pending = rows.count(Item::needsDetails)
+                        val summary = if (pending > 0) quantity(R.plurals.items, rows.size) + " · " +
+                            (if (pending == 1) "1 saved stream" else "$pending saved streams")
+                            else if (rows.size < savedCount) "${rows.size} of $savedCount available"
                             else quantity(R.plurals.items, rows.size) + " · " + rows.sumOf(Item::duration) / 60000 + " min"
                         if (mix == null) Small(summary, Modifier.padding(top = 12.dp))
                         else Row(Modifier.widthIn(max = 480.dp).fillMaxWidth().padding(horizontal = if (grid) 0.dp else 8.dp),
@@ -228,6 +235,14 @@ fun Browser(route: Route, twoColumns: Boolean) {
                             } else Spacer(Modifier.width(48.dp))
                             Small(summary, Modifier.weight(1f, fill = false), max = 2)
                             LayoutToggle(grid)
+                        }
+                        if (pending > 0) {
+                            if (model.online.refreshing) LinearProgressIndicator(Modifier.padding(horizontal = edge).fillMaxWidth())
+                            else TextButton({ model.online.refresh(rows) }) {
+                                Glyph(R.drawable.ic_refresh, size = 18.dp)
+                                Spacer(Modifier.width(8.dp))
+                                Text("Refresh titles from Audius")
+                            }
                         }
                     }
                     Row(Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = if (grid) 0.dp else edge),

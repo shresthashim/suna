@@ -2,7 +2,7 @@
 
 On resumption, read this file, [progress](docs/PROGRESS.md), [tasks](docs/TASKS.md) and [known issues](docs/KNOWN_ISSUES.md) first. Preserve existing work and verify the local branch against GitHub before merging.
 
-- Keep `com.suna.player` offline. No Internet permission, telemetry, cloud metadata, microphone access, broad filesystem management or destructive changes to source media.
+- Keep `com.suna.player` offline by default. Use the Internet permission only for explicitly enabled online features. Never send local searches, files, metadata, playlists or listening history to a provider. No telemetry, microphone access, broad filesystem management or destructive changes to source media.
 - Treat video listening as a first-class path. A single Media3 session owns playback. UI visibility controls video selection, never audio continuity.
 - Use scoped MediaStore reads and persisted user-selected document grants. Recheck access on return and keep playlists intact across storage changes.
 - Prefer small, focused commits on topic branches. Open PRs into `main` and include concrete checks. Keep generated signing material and local files out of source control.

@@ -49,7 +49,11 @@ data class Item(val media: Media, val mark: Mark = Mark(media.uri)) {
     val video get() = media.video
     val musicVideo = video && (mark.musicVideo ?: likelyMusicVideo(media.file, media.folder, media.duration, media.artist))
     val duration get() = media.duration
-    val credit get() = if (media.artist.isBlank() && mark.artist == null && video) media.folder.trimEnd('/').substringAfterLast('/') else artist
+    val credit get() = when {
+        media.online -> "Audius · $artist"
+        media.artist.isBlank() && mark.artist == null && video -> media.folder.trimEnd('/').substringAfterLast('/')
+        else -> artist
+    }
     val terms by lazy(LazyThreadSafetyMode.PUBLICATION) {
         searchable("$title $artist $album " + media.genre + " " + media.folder + " " + media.file)
     }
@@ -89,6 +93,16 @@ data class Sidecar(@PrimaryKey val uri: String, val lyrics: String)
 abstract class LibraryDao {
     @Query("SELECT * FROM Media WHERE available = 1 ORDER BY added DESC, uri")
     abstract fun library(): Flow<List<Media>>
+    // Build the stream library from actual references. Searching or playing a long mix must
+    // never populate the local Media table with a second, permanent browsing history.
+    @Query("""
+        SELECT uri FROM Entry WHERE uri GLOB 'audius:*'
+        UNION SELECT uri FROM QueueRow WHERE uri GLOB 'audius:*'
+        UNION SELECT uri FROM Mark WHERE uri GLOB 'audius:*' AND (favorite OR lastPlayed > 0)
+        UNION SELECT uri FROM Bookmark WHERE uri GLOB 'audius:*'
+        UNION SELECT uri FROM Sidecar WHERE uri GLOB 'audius:*'
+    """)
+    abstract fun streamIds(): Flow<List<String>>
     @Query("SELECT * FROM Media WHERE available = 1 AND source = :source")
     abstract suspend fun files(source: String): List<Media>
     @Query("SELECT * FROM Media WHERE uri = :uri")

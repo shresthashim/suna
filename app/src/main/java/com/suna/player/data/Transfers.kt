@@ -19,6 +19,7 @@ fun parsePlaylist(text: String, items: List<Item>): List<Item> {
 fun m3u(items: List<Item>) = buildString {
     appendLine("#EXTM3U")
     for (item in items) {
+        if (item.online) continue
         appendLine("#EXTINF:" + (item.duration / 1000) + "," +
             (item.artist + " - " + item.title).replace('\n',' ').replace('\r',' '))
         val path = item.media.folder.trim('/') + "/" + item.media.file

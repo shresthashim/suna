@@ -218,3 +218,10 @@ See [GitHub Preview 1](https://github.com/shresthashim/suna/releases/tag/v0.1.0-
 - Kept the existing player component for Minimal. Added Artwork, Vinyl, Lyrics, Quick mix and AMOLED, all tied to the same playback service. Added an in-app preview gallery and selection of Daily mix, Favorites or a saved playlist.
 - Bound six simultaneous widgets to a test host on Android 12 and exercised the system pin dialog in Quickstep. Fixed background lyric timing after comparing the widget with three known LRC timestamps. See [device checks and interruptions](TEST_REPORT.md#home-screen-widgets-on-android-12).
 - Added checks for the six provider declarations to the package verifier and prepared version code 3 for an in-place update from the previous GitHub preview.
+
+## 2026-12-31 · Optional online music
+
+- Kept device search and playback offline by default. The main package now includes Internet permission for explicitly enabled online actions. Added [online music and privacy](ONLINE.md).
+- Added public Audius song and playlist searches, shared links, weekly genre charts, related songs, streaming controls, mixed playlists and artist-approved download selection. YouTube Music opens externally.
+- Kept provider metadata in memory. Saved lists, queue and favorites resolve from provider IDs. Only an explicit lyric lookup on a stream can send its provider title and artist to LRCLIB. Local lyric files take priority.
+- Recorded [Android 12 tests](TEST_REPORT.md#optional-online-music-on-android-12) including screen-off controls, process restart and actual offline playback of an artist-enabled original. The earlier realme check applies to 0.1.0 only.

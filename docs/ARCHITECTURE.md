@@ -8,6 +8,16 @@ Suna uses a single Android application module with package boundaries. Applicati
 
 `SunaDatabase` separates cached source rows from overrides, history, bookmarks and playlists. Missing sources become unavailable without cascading deletes. An entry can appear once per playlist and any number of times in a queue. Query results go through visibility and duplicate filtering on a dispatcher outside the UI thread. User edits affect Suna's library only.
 
+## Online audio
+
+The local index and its permissions exclude provider records. `Catalog` resolves explicit playlist and queue references from the separate stream set only when the online preference is enabled. Room stores an Audius ID and the listener’s own choices. An in-memory map merges provider metadata into visible items for the session. Search text and access flags are transient.
+
+`online/Routes` constructs fixed HTTPS requests from validated IDs. The catalog accepts public full tracks and rejects unlisted, scheduled, gated and malformed results. `playback/SunaSources` is the Media3 boundary. Local content URIs pass through unchanged. A validated provider ID can resolve to a stream only while online access is enabled, including on seeks and queue transitions. Disabling access cancels discovery, drops session labels, and removes online queue items without removing playlist entries.
+
+Search covers use the bounded in-memory image cache. A restored queue stays paused without contacting a service. Playback of a restored stream can resolve metadata for that item. The lyric lookup uses the online recording’s title and primary artist only after an explicit request. Local sidecars and embedded words win. The player and widget share the existing playback clock.
+
+A requested download has separate gates for stream access, public download availability, membership conditions, file format and size. Only an original supplied through the download endpoint can be written to a local file created by the system picker. See [request boundaries](ONLINE.md).
+
 ## Listening
 
 `PlaybackService` owns one ExoPlayer and one MediaSession. `SessionLink` binds the client to that service. Trusted controllers may transport the queue but cannot replace media sources or override track policy. The player handles focus, noisy output and a local playback wake lock. A service-scoped engine publishes infrequent changes separately from time progress. A serialized writer saves queue order when it changes and stores playback position on periodic checkpoints and transitions.

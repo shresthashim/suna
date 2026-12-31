@@ -77,6 +77,9 @@ fun Home(twoColumns: Boolean) {
                 verticalAlignment = Alignment.CenterVertically) {
                 Wordmark(102.dp)
                 Spacer(Modifier.weight(1f))
+                if (model.options[Pref.online]) Action(R.drawable.ic_radio, "Online music") {
+                    model.go(Page.Online)
+                }
                 Action(R.drawable.ic_history, "History") { model.go(Page.Collection, "History") }
                 Action(R.drawable.ic_settings, "Settings") { model.go(Page.Settings) }
             }
@@ -87,10 +90,7 @@ fun Home(twoColumns: Boolean) {
         if (items.isEmpty()) {
             if (!model.scan.busy && model.library.ready) item("empty") {
                 if (model.scan.offlineTrees.isNotEmpty()) DisconnectedDrive()
-                else Empty("Your library starts here",
-                    if (model.access.any) "No matching files yet. Try another folder or adjust your library filters."
-                    else "Let Suna find music and videos on your device, or pick one folder.",
-                    "Manage library") { model.go(Page.Storage) }
+                else StartListening(current, stored)
             }
         } else {
             if (feature != null) item("feature") {
@@ -147,6 +147,30 @@ fun Home(twoColumns: Boolean) {
 }
 
 @Composable
+private fun StartListening(current: Item?, stored: Map<String, Long>) {
+    val model = ui
+    if (current?.online == true) {
+        Featured(current, stored[current.uri] ?: 0L, true, listOf(current))
+        RowAction("Online music", R.drawable.ic_radio, "Songs, playlists and artist downloads") { model.go(Page.Online) }
+    } else Box(Modifier.widthIn(max = 640.dp).padding(horizontal = edge, vertical = 8.dp)) {
+        RadioGraphic("Find your next song", "Search online") { model.go(Page.Online) }
+    }
+    RowAction("Manage library", R.drawable.ic_folder,
+        if (model.access.any) "No matching files yet. Try another folder or adjust your library filters."
+        else "Listen offline with your own music and videos. Share a folder or allow media access.") {
+        model.go(Page.Storage)
+    }
+    if (model.options[Pref.online] && model.library.streams.isNotEmpty()) {
+        val saved = model.library.streams.filter { it.mark.favorite }.take(5)
+        if (saved.isNotEmpty()) {
+            Section("Online favorites") { model.go(Page.Online) }
+            saved.forEachIndexed { i, track -> TrackRow(track) { model.play(saved, i) } }
+        }
+        if (model.options[Pref.history]) RowAction("Listening stats", R.drawable.ic_stats) { model.go(Page.Stats) }
+    }
+}
+
+@Composable
 private fun Added(items: List<Item>, limit: Int) {
     val model = ui
     Section("Recently added") { model.go(Page.Collection, "Recently added") }
@@ -193,7 +217,7 @@ private fun Featured(item: Item, position: Long, active: Boolean, items: List<It
                                 if (active) model.engine?.toggle()
                                 else model.play(items, items.indexOf(item), start = position, expand = false)
                             }
-                            Line(formatTime(item.duration), style = type.labelMedium, color = Paper)
+                            if (!item.needsDetails) Line(formatTime(item.duration), style = type.labelMedium, color = Paper)
                         }
                     }
                 }
@@ -234,7 +258,7 @@ private fun Featured(item: Item, position: Long, active: Boolean, items: List<It
 @Composable
 fun TrackRow(
     item: Item, selected: Boolean = false, selecting: Boolean = false, subtitle: String = item.credit,
-    long: (() -> Unit)? = null, tail: (@Composable () -> Unit)? = null, click: () -> Unit,
+    long: (() -> Unit)? = null, tail: (@Composable () -> Unit)? = null, art: Art? = null, click: () -> Unit,
 ) {
     val model = ui
     val playing = model.state.current?.uri == item.uri
@@ -245,7 +269,7 @@ fun TrackRow(
         .padding(start = edge, end = 6.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Box(contentAlignment = Alignment.Center) {
-            Cover(item, Modifier.size(52.dp), 8.dp)
+            Cover(item, Modifier.size(52.dp), 8.dp, art = art)
             if (selected || (playing && model.state.playing) || item.video) {
                 Box(Modifier.size(52.dp).clip(RoundedCornerShape(8.dp)).background(Color.Black.copy(alpha = .42f)),
                     contentAlignment = Alignment.Center) {
@@ -268,7 +292,7 @@ fun TrackRow(
                 Glyph(R.drawable.ic_liked, "Favorite", 14.dp, colors.primary)
                 Spacer(Modifier.width(8.dp))
             }
-            if (!largeText) Line(formatTime(item.duration), style = type.bodySmall.copy(fontFeatureSettings = "tnum"), color = colors.onSurfaceVariant)
+            if (!largeText && !item.needsDetails) Line(formatTime(item.duration), style = type.bodySmall.copy(fontFeatureSettings = "tnum"), color = colors.onSurfaceVariant)
             Action(R.drawable.ic_more, "Options for " + item.title, size = 20.dp) { model.track(item) }
         }
     }

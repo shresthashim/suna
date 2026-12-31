@@ -1,6 +1,6 @@
 # Suna Player
 
-Suna (सुन) is a music and video library for people who own their files. The wordmark is **suna.** The line is **Just listen.** Suna must work in airplane mode from first launch. No accounts, ads, purchases, network calls or tracking.
+Suna (सुन) is a music and video library for people who own their files. The wordmark is **suna.** The line is **Just listen.** Suna must work in airplane mode from first launch. No Suna accounts, ads, purchases or tracking. The same APK can search and play online music after the listener opts in. Local playback, scanning, search, recommendations and file access never require a network.
 
 ## Primary journey
 
@@ -12,7 +12,7 @@ Suna (सुन) is a music and video library for people who own their files. Th
 
 ## Product priorities
 
-Continuity, safe volume and correct permissions come first. Artwork, browsing speed and one-handed controls come next. Processing features must be opt-in, bounded and honest about format and route limits. Use the device's indexed metadata, local history and explicit choices for discovery. Never imply that a recommendation came from a network service.
+Continuity, safe volume and correct permissions come first. Artwork, browsing speed and one-handed controls come next. Processing features must be opt-in, bounded and honest about format and route limits. Use the device's indexed metadata, local history and explicit choices for discovery. Label online recommendations with their source. Never send a local search, file, playlist, tag or listening history to a provider.
 
 ## Acceptance
 

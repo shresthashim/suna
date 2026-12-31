@@ -85,8 +85,9 @@ open class PlayerWidget : AppWidgetProvider() {
                 WidgetCommand.NEXT -> engine.next()
                 WidgetCommand.FAVORITE -> {
                     // A late tap on a previous cover must never favorite the next track.
-                    if (current == null || current.uri != expected ||
-                        !app.catalog.currentGrants().allows(current.media)) return false
+                    if (current == null || current.uri != expected) return false
+                    if (current.online && !app.onlineEnabled ||
+                        !current.online && !app.catalog.currentGrants().allows(current.media)) return false
                     app.catalog.update(current.uri) { it.copy(favorite = !it.favorite) }
                     return true
                 }

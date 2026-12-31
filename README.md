@@ -2,7 +2,7 @@
 
 # Suna Player &nbsp; सुन
 
-**One offline library for your songs and videos.** Start a live session, tap **Listen**, and slip your phone into your pocket. The sound keeps playing when the screen locks. Tap **Watch** to pick up the picture at the same point.
+**Your music and videos, offline first.** Start a live session, tap **Listen**, and slip your phone into your pocket. The sound keeps playing when the screen locks. Tap **Watch** to pick up the picture at the same point.
 
 [![Download the Suna APK for Android](brand/download-apk.svg)](https://github.com/shresthashim/suna/releases/download/v0.1.0-preview.1/suna-0.1.0-preview.1.apk)
 
@@ -67,9 +67,22 @@ A filename alone doesn’t tell you the codec. Open **File details** to inspect 
 
 </details>
 
+## Listen beyond your library
+
+Choose **Search → Online** to enable music from Audius. You can skip media access on the welcome screen. Search by song or artist, paste a public Audius link, or choose a chart by genre. Tap a result to listen with the same player, queue and lock-screen controls you use for local files.
+
+- **Song radio** previews related music before changing your queue.
+- **Playlists** shows how many tracks can play before you save a list. Mix streams with your own songs and videos.
+- **Downloads** finds original files artists have made available publicly. Save one in Music, give Suna access to it, and play the device copy in airplane mode.
+- **Lyrics** lets you ask LRCLIB for a matching recording. Your own LRC files take priority.
+
+Catalog availability varies. **Search YouTube Music** opens another app or browser. [Online listening guide](docs/ONLINE.md)
+
 ## Privacy by design
 
-Suna has **no Internet permission, ads, accounts or analytics**. The [Android manifest](app/src/main/AndroidManifest.xml) declares the permissions. Media discovery, recommendations and listening history run on the device. Title and artist edits live in Suna's database. Your original recordings stay untouched.
+Suna starts offline. **No Suna ads, account or analytics.** The [Android manifest](app/src/main/AndroidManifest.xml) declares Internet access for optional online features. Local media discovery, device search, listening history and library recommendations run on your phone. Files and personal edits stay there.
+
+**Settings → Privacy & backup → Online music** stops streams and clears online session data. It keeps playlist entries and favorites so you can find them when you reconnect. [See which actions contact Audius, LRCLIB and YouTube Music](docs/ONLINE.md#what-leaves-the-phone).
 
 Turn off history or clear it in **Settings → Privacy & backup**. To stop saving positions, turn off **Settings → Playback → Resume playback**. The queue stays in order. Backups and playlists can contain filenames, folders and listening details. Pick a local destination in the system file chooser to keep exports on the device.
 

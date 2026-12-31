@@ -8,18 +8,19 @@ import androidx.lifecycle.viewModelScope
 import com.suna.player.Suna
 import com.suna.player.data.*
 import com.suna.player.playback.*
+import com.suna.player.online.lookupLyrics
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 
 enum class Page { Home, Library, Search, Playlists, Collection, Player, Video, Sound, Settings, Queue,
-    Lyrics, Stats, Storage, About, Licenses, Info, Appearance, Behavior, Data, AddMedia, OrderPlaylist, Widgets }
+    Lyrics, Stats, Storage, About, Licenses, Info, Appearance, Behavior, Data, AddMedia, OrderPlaylist, Widgets, Online }
 
 data class Route(val page: Page, val title: String = "", val key: String = "") {
     // Keep potentially large selections in the ViewModel, out of the saved state Bundle.
     internal val additions by lazy { PlaylistDraft() }
 }
 enum class Panel { Track, Playlist, Add, Timer, Advanced, Speed, Tracks, Sort, Batch, Presets }
-enum class FileAction { Folder, Cover, Lyrics, Subtitle, Export, Import, Backup, Restore, Permissions }
+enum class FileAction { Folder, Cover, Lyrics, Subtitle, Export, Import, Backup, Restore, Permissions, Original }
 
 data class Request(
     val title: String, val hint: String, val value: String? = null, val button: String = "Save",
@@ -29,6 +30,8 @@ data class Request(
 class Model(application: Application, savedState: SavedStateHandle) : AndroidViewModel(application) {
     internal val picker = DocumentPicker(savedState)
     val app = application as Suna
+    internal val online = OnlineSearch(app.audius, app.catalog, viewModelScope)
+    internal val download = OnlineDownload(this, viewModelScope)
     val catalog = app.catalog
     val dao = catalog.dao
     private val stack = mutableStateListOf(Route(Page.Home))
@@ -60,11 +63,54 @@ class Model(application: Application, savedState: SavedStateHandle) : AndroidVie
     var wideVideo by mutableStateOf(false)
     var pip by mutableStateOf(false)
     var isVisible = false
+    private var lyricsJob: Job? = null
+    internal var lookingUp by mutableStateOf<String?>(null)
+        private set
+
+    internal fun lookup(item: Item) {
+        if (!app.onlineEnabled || !item.online || item.needsDetails || lookingUp != null) return
+        val uri = item.uri
+        lookingUp = uri
+        lyricsJob = viewModelScope.launch {
+            try {
+                val result = withTimeoutOrNull(16_000) { app.audius.http.lookupLyrics(item.media) }
+                ensureActive()
+                if (!app.onlineEnabled || current?.uri != uri) return@launch
+                if (result == null) catalog.report("No close lyric match found. You can choose a local LRC file.")
+                else catalog.onlineLyrics.value = result
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                if (isActive) catalog.report("Couldn’t reach LRCLIB. Check your connection and try again.")
+            } finally {
+                if (isActive) lookingUp = null
+            }
+        }
+    }
+
+    private fun cancelLyrics() {
+        lyricsJob?.cancel()
+        lookingUp = null
+    }
+
     val current get() = state.current?.let { library.byId[it.uri] ?: it }
 
     init {
         viewModelScope.launch {
             app.settings.values.filterNotNull().collect {
+                if (!it[Pref.online]) {
+                    online.reset()
+                    download.cancel()
+                    cancelLyrics()
+                    if (options[Pref.online]) {
+                        com.suna.player.design.Artwork.trim(hidden = true)
+                        if (pickedItem?.online == true) {
+                            pickedItem = null
+                            panel = null
+                        }
+                        pendingItems = pendingItems.filterNot(Item::online)
+                    }
+                }
                 options = it
                 if (!loaded && it[Pref.welcomed] && isVisible) catalog.scan()
                 loaded = true
@@ -84,6 +130,7 @@ class Model(application: Application, savedState: SavedStateHandle) : AndroidVie
                 connected?.visible(isVisible)
                 connected?.transport?.collect {
                     val emptied = state.current != null && it.current == null && it.queue.isEmpty()
+                    if (state.current?.uri != it.current?.uri) cancelLyrics()
                     state = it
                     if ((emptied || it.error != null && it.current == null) &&
                         route.page in listOf(Page.Video, Page.Player, Page.Lyrics)) home(Page.Home)
@@ -150,6 +197,7 @@ class Model(application: Application, savedState: SavedStateHandle) : AndroidVie
             request != null -> request = null
             panel != null -> panel = null
             chosen.isNotEmpty() -> chosen = emptySet()
+            route.page == Page.Online && online.back() -> Unit
             stack.size > 1 -> stack.removeAt(stack.lastIndex)
             else -> home(Page.Home)
         }
@@ -173,17 +221,21 @@ class Model(application: Application, savedState: SavedStateHandle) : AndroidVie
         chosen = if (item.uri in chosen) chosen - item.uri else chosen + item.uri
     }
     fun mark(item: Item, edit: (Mark) -> Mark) {
-        catalog.task { catalog.update(item.uri, edit) }
+        catalog.task {
+            if (item.online) catalog.rememberStreams(listOf(item))
+            catalog.update(item.uri, edit)
+        }
     }
     fun favorite(item: Item) = mark(item) { it.copy(favorite = !it.favorite) }
     fun addTo(items: List<Item>) {
         pendingItems = items
         panel = Panel.Add
     }
-    fun create(items: List<Item> = emptyList()) {
+    fun create(items: List<Item> = emptyList(), suggested: String = "") {
         panel = null
-        request = Request("New playlist", "Playlist name", "", "Create") { name ->
+        request = Request("New playlist", "Playlist name", suggested.take(120), "Create") { name ->
             catalog.task {
+                catalog.rememberStreams(items)
                 val mix = catalog.create(name, items.map(Item::uri))
                 withContext(Dispatchers.Main) {
                     chosen = emptySet()

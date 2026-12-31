@@ -36,6 +36,7 @@ Publish only the verified preview APK and its checksum as GitHub pre-release ass
 ## Production gates
 
 - [ ] Confirm name, tagline, artwork and package availability for each target market.
+- [ ] Check the [online feature disclosures](ONLINE.md), Audius API terms, creator download permissions and lyric provider requirements for each intended market. Verify that a fresh install, restored paused queue and device-only playback do not contact a provider. Record the current services and data disclosures in any distribution listing.
 - [ ] Review [Google Play permissions](https://support.google.com/googleplay/android-developer/answer/14115180) and [target API](https://developer.android.com/google/play/requirements/target-sdk) at submission. Justify ongoing video access as a core library function and declare the playback foreground service.
 - [ ] Check data safety answers against the merged release manifest and all dependencies.
 - [ ] Test signed builds on real hardware, including audio focus changes, Bluetooth, removable storage and an ARM phone with 16 KB kernel pages.

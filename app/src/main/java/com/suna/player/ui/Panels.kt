@@ -22,6 +22,8 @@ import com.suna.player.design.*
 import com.suna.player.design.Dimensions.edge
 import com.suna.player.domain.formatTime
 import com.suna.player.playback.Sound
+import com.suna.player.online.Discovery
+import com.suna.player.online.Scope
 import kotlinx.coroutines.delay
 
 @Composable
@@ -54,7 +56,7 @@ fun Panels() {
                         TrackRow(item, tail = {
                             Action(if (item.mark.favorite) R.drawable.ic_liked else R.drawable.ic_heart, "Favorite",
                                 active = item.mark.favorite) { model.favorite(item) }
-                        }) { model.go(Page.Info, key = item.uri) }
+                        }) { if (item.online) model.play(listOf(item)) else model.go(Page.Info, key = item.uri) }
                         RowAction("Play next", R.drawable.ic_next) { engine?.enqueue(listOf(item), true); close() }
                         RowAction("Add to queue", R.drawable.ic_queue) { engine?.enqueue(listOf(item)); close() }
                         RowAction("Add to playlist", R.drawable.ic_plus) { model.addTo(listOf(item)) }
@@ -68,9 +70,34 @@ fun Panels() {
                             }
                             SwitchLine("Music video", item.musicVideo) { on -> model.mark(item) { it.copy(musicVideo = on) } }
                         }
-                        RowAction("Go to artist", R.drawable.ic_music, item.artist) { model.go(Page.Collection, "Artists", item.artist) }
-                        RowAction("Go to album", R.drawable.ic_library, item.album) { model.go(Page.Collection, "Albums", item.album) }
-                        RowAction("File details", R.drawable.ic_info) { model.go(Page.Info, key = item.uri) }
+                        if (item.online) {
+                            val details = model.catalog.detailsFor(item.uri)
+                            RowAction("Song radio", R.drawable.ic_radio, "Preview related tracks on Audius") {
+                                model.go(Page.Online)
+                                model.online.open(Discovery.Related(item.uri, item.title))
+                            }
+                            if (!item.needsDetails) RowAction("More from this artist", R.drawable.ic_music, item.artist) {
+                                model.go(Page.Online)
+                                val artist = details?.uploader
+                                model.online.open(if (artist != null && item.album == "Audius")
+                                    Discovery.Artist(artist, item.artist)
+                                else Discovery.Search(item.artist, Scope.Songs))
+                            }
+                            if (details?.downloadable == true) {
+                                RowAction("Download original", R.drawable.ic_download, "Available from the artist on Audius") {
+                                    close()
+                                    model.download.inspect(item)
+                                }
+                            }
+                            if (item.needsDetails) RowAction("Refresh song details", R.drawable.ic_refresh) {
+                                close()
+                                model.online.refresh(listOf(item))
+                            }
+                        } else {
+                            RowAction("Go to artist", R.drawable.ic_music, item.artist) { model.go(Page.Collection, "Artists", item.artist) }
+                            RowAction("Go to album", R.drawable.ic_library, item.album) { model.go(Page.Collection, "Albums", item.album) }
+                            RowAction("File details", R.drawable.ic_info) { model.go(Page.Info, key = item.uri) }
+                        }
                         if (model.route.title == "Playlist") {
                             val id = model.route.key
                             RowAction("Remove from playlist", R.drawable.ic_minus) {
@@ -91,7 +118,18 @@ fun Panels() {
                         }
                         RowAction("Choose artwork", R.drawable.ic_folder) { close(); model.choose(FileAction.Cover) }
                         RowAction("Add to queue", R.drawable.ic_queue) { close(); engine?.enqueue(model.playlistItems(mix.id)) }
-                        RowAction("Export M3U8", R.drawable.ic_share) { close(); model.choose(FileAction.Export) }
+                        val total = model.entries[mix.id].orEmpty().size
+                        val local = model.playlistItems(mix.id).count { !it.online }
+                        if (local == 0) RowAction("Export M3U8", R.drawable.ic_share,
+                            "Add an accessible local recording to export this playlist.")
+                        else RowAction("Export M3U8", R.drawable.ic_share,
+                            if (local < total) "Only $local of $total entries are accessible local files." else null) {
+                            close()
+                            if (local == total) model.choose(FileAction.Export)
+                            else model.request = Request("Export local files?", "The M3U8 will include $local of $total entries. Streams and missing recordings will be skipped.", button = "Export") {
+                                model.choose(FileAction.Export)
+                            }
+                        }
                         RowAction("Delete playlist", R.drawable.ic_remove, destructive = true) {
                             close()
                             model.request = Request("Delete playlist?", "Remove “" + mix.name + "” from Suna. Your files will stay on the device.",
@@ -106,9 +144,10 @@ fun Panels() {
                         RowAction("New playlist", R.drawable.ic_plus) { model.create(model.pendingItems) }
                         model.mixes.forEach { mix ->
                             RowAction(mix.name, R.drawable.ic_lists, quantity(R.plurals.items, model.playlistItems(mix.id).size)) {
-                                val items = model.pendingItems.map(Item::uri)
+                                val items = model.pendingItems
                                 model.catalog.task {
-                                    model.dao.add(mix.id, items)
+                                    model.catalog.rememberStreams(items)
+                                    model.dao.add(mix.id, items.map(Item::uri))
                                     model.catalog.report("Saved to " + mix.name)
                                 }
                                 model.chosen = emptySet()

@@ -48,7 +48,8 @@ class PackageChecks(unittest.TestCase):
 
     def test_rejects_accidental_access_and_qa_builds(self):
         for old, new in [
-            ('<uses-sdk', '<uses-permission android:name="android.permission.INTERNET"/><uses-sdk'),
+            ('<uses-permission android:name="android.permission.INTERNET"/>', ''),
+            ('<uses-sdk', '<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/><uses-sdk'),
             ('<uses-sdk', '<uses-permission-sdk-23 android:name="android.permission.RECORD_AUDIO"/><uses-sdk'),
             ('android:maxSdkVersion="32"', ''),
             ('<application ', '<application android:debuggable="true" '),

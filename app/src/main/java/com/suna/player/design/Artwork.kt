@@ -25,7 +25,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.suna.player.R
+import com.suna.player.Suna
 import com.suna.player.data.Item
+import com.suna.player.data.StreamResult
+import com.suna.player.data.online
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -98,8 +101,34 @@ object Artwork {
         return Color((red / total).coerceIn(0f, 1f), (green / total).coerceIn(0f, 1f), (blue / total).coerceIn(0f, 1f))
     }
 
+    // Only visible rows after an explicit online search load covers. The launcher, playlists
+    // and restored player may reuse an in-memory cover, but must never fetch it on their own.
+    internal suspend fun onlineCover(app: Suna, result: StreamResult): Art? {
+        val key = result.item.uri
+        val image = result.cover ?: return null
+        cache.get(key)?.let { return it }
+        return withContext(io) {
+            try {
+                val bytes = app.audius.cover(image) ?: return@withContext null
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+                if (bounds.outWidth !in 1..1024 || bounds.outHeight !in 1..1024) return@withContext null
+                val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return@withContext null
+                ensureActive()
+                if (!app.onlineEnabled) return@withContext null
+                Art(bitmap, color(bitmap)).also { cache.put(key, it) }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                null
+            }
+        }
+    }
+
     suspend fun get(context: Context, item: Item?, custom: String?, size: Int): Art {
         val uri = custom ?: item?.uri ?: return Art(null)
+        if (custom == null && item?.online == true) return cache.get(uri) ?: Art(null)
+        if (!uri.startsWith("content://")) return Art(null)
         val key = uri + "|" + (item?.media?.modified ?: 0) + "|" + size
         cache.get(key)?.let { return it }
         return withContext(io) {

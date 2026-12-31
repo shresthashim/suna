@@ -54,8 +54,10 @@ data class Clock(val position: Long = 0, val duration: Long = 0)
 
 @OptIn(UnstableApi::class)
 fun Item.playable(subtitles: List<MediaItem.SubtitleConfiguration> = emptyList()): MediaItem {
-    require(uri.startsWith("content://"))
+    require(online || uri.startsWith("content://"))
+    require(subtitles.all { it.uri.scheme == "content" })
     return MediaItem.Builder().setMediaId(uri).setUri(uri).setTag(this)
+        .apply { if (online) setMimeType(MimeTypes.AUDIO_MPEG) }
         .setSubtitleConfigurations(subtitles)
         .setMediaMetadata(MediaMetadata.Builder().setTitle(title).setArtist(artist).setAlbumTitle(album)
             .setMediaType(if (video) MediaMetadata.MEDIA_TYPE_VIDEO else MediaMetadata.MEDIA_TYPE_MUSIC)
@@ -76,6 +78,7 @@ class Engine(private val app: Suna) : Player.Listener {
     val tags = MutableStateFlow(Tags())
     private val decoders = VideoDecoders()
     val player = ExoPlayer.Builder(app, pipeline.renderers(app, output).setMediaCodecSelector(decoders))
+        .setMediaSourceFactory(playbackSources(app))
         // Preserve the current sync sample in the encoded buffer when it fits. Re-enabling
         // video can then attach at the audio position without a seek that resets both streams.
         .setLoadControl(DefaultLoadControl.Builder()
@@ -132,6 +135,27 @@ class Engine(private val app: Suna) : Player.Listener {
         updateSystemSaver()
         audio.registerAudioDeviceCallback(devices, null)
         scope.launch {
+            // A restored queue carries IDs only. Never contact a provider just to render a
+            // widget or a paused queue. Refresh the active label when playback really starts.
+            transport.map { state -> state.current?.takeIf { state.playing && it.needsDetails }?.uri }
+                .distinctUntilChanged().collectLatest { uri ->
+                    if (uri == null || !app.onlineEnabled) return@collectLatest
+                    try {
+                        val result = catalog.detailsFor(uri)
+                            ?: withTimeoutOrNull(15_000) { app.audius.details(listOf(uri)).singleOrNull() }
+                            ?: return@collectLatest
+                        val current = state.current ?: return@collectLatest
+                        if (!app.onlineEnabled || uri != current.uri || !current.needsDetails) return@collectLatest
+                        catalog.rememberDetails(listOf(result))
+                        player.replaceMediaItem(player.currentMediaItemIndex, Item(result.item.media, current.mark).playable())
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (_: Exception) {
+                        // A missing title or cover must never interrupt the audio.
+                    }
+                }
+        }
+        scope.launch {
             output.routes.collect { route ->
                 transport.value = state.copy(route = route)
                 updateSound()
@@ -142,6 +166,13 @@ class Engine(private val app: Suna) : Player.Listener {
             app.settings.values.filterNotNull().collect {
                 if (settings[Pref.history] != it[Pref.history]) resetHistoryClock()
                 settings = it
+                if (!it[Pref.online]) {
+                    if (state.current?.online == true) {
+                        player.pause()
+                        player.stop()
+                    }
+                    reconcileAccess("Online playback is off. Your playlists are saved.") { !it.online }
+                }
                 applySettings()
             }
         }
@@ -160,7 +191,7 @@ class Engine(private val app: Suna) : Player.Listener {
         scope.launch {
             catalog.indexer.grants.filterNotNull().collect { allowed ->
                 // Permission changes while the app is in use must also reach the service and widget.
-                if (initialized) reconcileAccess(allowed::allows)
+                if (initialized) reconcileAccess { if (it.online) app.onlineEnabled else allowed.allows(it) }
             }
         }
         scope.launch {
@@ -210,7 +241,10 @@ class Engine(private val app: Suna) : Player.Listener {
         reconcileAccess { !it.onDrive(id) }
     }
 
-    private fun reconcileAccess(allows: (Media) -> Boolean) {
+    private fun reconcileAccess(
+        message: String = "Storage access changed. Unavailable files left the queue.",
+        allows: (Media) -> Boolean,
+    ) {
         val items = state.queue
         if (items.all { allows(it.media) }) return
         operation?.cancel()
@@ -229,7 +263,7 @@ class Engine(private val app: Suna) : Player.Listener {
             player.removeMediaItems(start, end)
             end = start
         }
-        catalog.report("Storage access changed. Unavailable files left the queue.")
+        catalog.report(message)
     }
 
     private fun updateSound() {
@@ -275,7 +309,7 @@ class Engine(private val app: Suna) : Player.Listener {
         val next = if (seconds > 0) state.queue.getOrNull(player.nextMediaItemIndex) else null
         val minDuration = (2 * seconds + 1) * 1000L
         pipeline.crossfade.request = if (seconds in 1..4 && current != null && next != null &&
-            current.uri != next.uri && !current.video && !next.video &&
+            current.uri != next.uri && !current.video && !next.video && !current.online && !next.online &&
             minOf(current.duration, next.duration) >= minDuration &&
             !state.savingPower(settings) && settings[Pref.speed] == 100 && settings[Pref.pitch] == 100 &&
             settings[Pref.fade] == 0 && state.sleepUntil == null && !state.endOfTrack &&
@@ -342,6 +376,11 @@ class Engine(private val app: Suna) : Player.Listener {
     }
 
     private suspend fun prepareItems(items: List<Item>): List<MediaItem> = withContext(Dispatchers.Default) {
+        if (items.any(Item::online)) {
+            check(app.onlineEnabled)
+            catalog.rememberStreams(items)
+            check(app.onlineEnabled)
+        }
         items.mapIndexed { i, item ->
             if (i % 128 == 0) ensureActive()
             item.playable()
@@ -670,6 +709,12 @@ class Engine(private val app: Suna) : Player.Listener {
     }
 
     override fun onPlayerError(error: PlaybackException) {
+        if (state.current?.online == true) {
+            // Don't retry other streams automatically during a network outage.
+            player.pause()
+            reportFailure("Couldn't stream this track. Check your connection and tap play to retry.", error)
+            return
+        }
         if (player.playerError === error && player.playbackState == Player.STATE_IDLE &&
             player.currentMediaItem != null && decoders.retry(error)) {
             // Preparing the same item retains position, queue and playWhenReady.

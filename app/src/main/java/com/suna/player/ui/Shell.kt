@@ -70,6 +70,7 @@ fun SunaScreen(model: Model) {
                     }
                     if (model.panel != null) Panels()
                     model.request?.let { Prompt(it) }
+                    DownloadProgress(model.download)
                     SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
                         .padding(bottom = if (model.route.page in primaryPages) 148.dp else 12.dp))
                 }
@@ -163,7 +164,7 @@ private fun MainContent() {
         val nav = !full && route.page in primaryPages.keys + Page.Collection
         val typing = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
         val showMini = !full && route.page != Page.Lyrics && model.current != null && model.chosen.isEmpty() &&
-            !(typing && route.page in listOf(Page.AddMedia, Page.Search))
+            !(typing && route.page in listOf(Page.AddMedia, Page.Search, Page.Online))
         Row(Modifier.fillMaxSize().then(if (full) Modifier else Modifier.windowInsetsPadding(WindowInsets.safeDrawing))) {
             if (rail && nav) Navigation(true)
             Column(Modifier.weight(1f)) {
@@ -191,6 +192,7 @@ private fun MainContent() {
                                 Page.OrderPlaylist -> OrderPlaylist(target.key)
                                 Page.Lyrics -> LyricsScreen()
                                 Page.Widgets -> WidgetsScreen(target.title)
+                                Page.Online -> OnlineScreen()
                                 Page.Sound -> SoundScreen()
                                 Page.Stats -> Statistics()
                                 Page.Info -> InfoScreen(target.key)
@@ -248,7 +250,10 @@ private class LocalOpen : OpenDocument() {
 }
 private class LocalSave : CreateDocument("application/octet-stream") {
     override fun createIntent(context: android.content.Context, input: String) =
-        super.createIntent(context, input).putExtra(Intent.EXTRA_LOCAL_ONLY, true)
+        super.createIntent(context, input).putExtra(Intent.EXTRA_LOCAL_ONLY, true).apply {
+            val extension = input.substringAfterLast('.')
+            com.suna.player.online.OriginalType.entries.firstOrNull { it.extension == extension }?.let { type = it.mime }
+        }
 }
 
 @Composable
@@ -287,12 +292,14 @@ internal fun FileRequests() {
                 FileAction.Folder -> tree.launch(null)
                 FileAction.Cover -> open.launch(arrayOf("image/*"))
                 FileAction.Lyrics, FileAction.Subtitle, FileAction.Import, FileAction.Restore -> open.launch(arrayOf("*/*"))
+                FileAction.Original -> save.launch(target.name)
                 FileAction.Backup -> save.launch("suna-library.json")
                 FileAction.Export -> save.launch(target.name.replace('/', '_') + ".m3u8")
             }
         } catch (_: android.content.ActivityNotFoundException) {
             model.catalog.report("This device has no document picker")
             model.picker.finish()
+            if (target.action == FileAction.Original) model.download.cancel()
         }
     }
 }

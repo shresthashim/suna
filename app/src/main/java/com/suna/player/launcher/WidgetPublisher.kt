@@ -104,7 +104,9 @@ class WidgetPublisher(private val app: Suna) {
             val dao = app.catalog.dao
             val marks = if (track == null) flowOf(null) else dao.observeMark(track.uri)
             val words = if (lyrics == null || track == null) flowOf(null)
-                else combine(dao.observeLyrics(track.uri), engine.tags) { local, tags -> local?.lyrics ?: tags.lyrics }
+                else combine(dao.observeLyrics(track.uri), engine.tags, app.catalog.onlineLyrics) { local, tags, remote ->
+                    local?.lyrics ?: tags.lyrics ?: remote?.takeIf { it.uri == track.uri }?.text
+                }
             val art = if (pins.keys.any { it != WidgetStyle.Lyrics && it != WidgetStyle.Amoled })
                 Artwork.get(app, track, null, 256) else Art(null)
             combine(marks, words) { mark, text -> mark to text }.distinctUntilChanged().collectLatest { (mark, text) ->

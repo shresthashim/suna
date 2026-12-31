@@ -197,6 +197,7 @@ private fun ControlDeck(item: Item, engine: Engine) {
             }
             Action(R.drawable.ic_queue, "Queue") { model.go(Page.Queue) }
         }
+        LyricPreview(item, engine)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             TextButton({ output(context) }, Modifier.weight(1f)) {
                 Glyph(R.drawable.ic_headphones, size = 18.dp, tint = colors.onSurfaceVariant)

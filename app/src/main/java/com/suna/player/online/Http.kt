@@ -1,0 +1,70 @@
+package com.suna.player.online
+
+import java.io.ByteArrayOutputStream
+import java.io.IOException
+import java.net.URL
+import javax.net.ssl.HttpsURLConnection
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.*
+
+internal class CatalogError(val status: Int) : IOException()
+
+/** Only protocol clients construct URLs. Cancel the connection even while a read is blocked. */
+internal class Http(private val enabled: () -> Boolean) {
+    suspend fun <T> request(
+        url: String,
+        io: CoroutineDispatcher = Dispatchers.IO,
+        block: (HttpsURLConnection, () -> Boolean) -> T,
+    ): T = suspendCancellableCoroutine { continuation ->
+        io.dispatch(EmptyCoroutineContext) {
+            if (!continuation.isActive) return@dispatch
+            var connection: HttpsURLConnection? = null
+            try {
+                if (!enabled()) throw IOException()
+                val request = URL(url).openConnection() as HttpsURLConnection
+                connection = request
+                request.connectTimeout = 8_000
+                request.readTimeout = 10_000
+                request.useCaches = false
+                request.instanceFollowRedirects = false
+                request.setRequestProperty("User-Agent", "Suna/" + com.suna.player.BuildConfig.VERSION_NAME + " (https://github.com/shresthashim/suna)")
+                continuation.invokeOnCancellation {
+                    Dispatchers.IO.dispatch(EmptyCoroutineContext) { request.disconnect() }
+                }
+                if (!continuation.isActive) return@dispatch
+                if (!enabled()) throw IOException()
+                val result = block(request) { continuation.isActive && enabled() }
+                if (!enabled()) throw IOException()
+                if (continuation.isActive) continuation.resume(result)
+            } catch (error: Exception) {
+                if (continuation.isActive) continuation.resumeWithException(error)
+            } finally {
+                connection?.disconnect()
+            }
+        }
+    }
+
+    suspend fun read(
+        url: String, limit: Int, type: String = "application/json", io: CoroutineDispatcher = Dispatchers.IO,
+    ) = request(url, io) { request, active ->
+        request.instanceFollowRedirects = type == "image/"
+        val status = request.responseCode
+        if (status != 200) throw CatalogError(status)
+        if (request.contentLengthLong > limit || request.contentType?.startsWith(type, true) != true)
+            throw IOException()
+        val buffer = ByteArray(8192)
+        val bytes = ByteArrayOutputStream()
+        request.inputStream.use { input ->
+            while (active()) {
+                val count = input.read(buffer)
+                if (count == -1) break
+                if (bytes.size() + count > limit) throw IOException()
+                bytes.write(buffer, 0, count)
+            }
+        }
+        if (!active()) throw IOException()
+        bytes.toByteArray()
+    }
+}
