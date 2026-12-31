@@ -22,6 +22,10 @@ Start with the [Android playback checks](COMPATIBILITY.md) for comparable result
 | Certificate SHA-256 | `efe479887e6d78720352d4563184fed9a4676dab50f5d9f2428c12908c6b99d2` |
 | Access | Internet permission for optional features. Media permissions and selected folders remain separate. No microphone or broad file management permission. |
 
+**Mobile download.** Checked the live GitHub README in a signed-out Chromium session with touch input. Tapping the orange button at 360 CSS pixels and the text link at 393 pixels downloaded the same APK. The QR code opened the versioned release at 588, 196 and 154 pixels. The old release page links to the update and keeps both original assets.
+
+**Build checks.** Debug, preview and release lint each reported zero errors, zero warnings and one suggestion about reporting launcher shortcut use. The first unsigned build stopped during lint. A separate run completed successfully. The [artifact checks](../tools/verify_artifacts.py) passed for the debug APK, preview APK, unsigned release APK and unsigned App Bundle. Bundletool 1.18.3 validated the bundle. All 145 release coordinates matched the [dependency inventory](dependencies.csv). Only the installable preview and its checksum were uploaded.
+
 **Update on Android 12.** Installed the previous GitHub APK on a fresh x86_64 AOSP emulator and updated in place with the new preview in airplane mode. The existing media permission, favorite, three timed lyric lines and paused 11-item queue survived. The player reported 1,897 ms before the update and 1,904 ms after it. Android kept the two existing widget IDs and their hosts. The old launcher pin showed the song and artwork as Minimal.
 
 Pinned the remaining five designs from Suna. Android reported six bindings in Launcher3 and six in a separate test host. Minimal started the local track and AMOLED paused the same session at 3,667 ms. The Lyrics widget showed the imported line and Artwork showed the favorite.
