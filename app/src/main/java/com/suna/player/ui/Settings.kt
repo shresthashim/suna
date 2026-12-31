@@ -117,7 +117,7 @@ fun SettingsScreen(page: Page) {
                     Text("Device searches, files and listening history stay on this device. Exported files can contain filenames, folders and listening history. Choose a local destination to keep them private.",
                         Modifier.padding(edge), style = type.bodyLarge)
                     SettingSwitch("Online music", Pref.online,
-                        "Send online searches to Audius and load streams and covers from its media hosts. Turning this off stops streams and keeps your playlists.")
+                        "Search Audius and load music, covers and artist downloads. Lyric lookup shares the online title and artist with LRCLIB when you ask. Switching this off stops streams and keeps playlists.")
                     ProviderLinks(Modifier.padding(horizontal = edge))
                     SettingSwitch("Remember history", Pref.history, "Record plays, listening time and recent device searches")
                     RowAction("Clear history", R.drawable.ic_remove, destructive = true) {

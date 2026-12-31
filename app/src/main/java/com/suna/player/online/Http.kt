@@ -29,7 +29,7 @@ internal class Http(private val enabled: () -> Boolean) {
                 request.readTimeout = 10_000
                 request.useCaches = false
                 request.instanceFollowRedirects = false
-                request.setRequestProperty("User-Agent", "Suna/Android (https://github.com/shresthashim/suna)")
+                request.setRequestProperty("User-Agent", "Suna/" + com.suna.player.BuildConfig.VERSION_NAME + " (https://github.com/shresthashim/suna)")
                 continuation.invokeOnCancellation {
                     Dispatchers.IO.dispatch(EmptyCoroutineContext) { request.disconnect() }
                 }

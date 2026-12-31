@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.suna.player.Suna
 import com.suna.player.data.*
 import com.suna.player.playback.*
+import com.suna.player.online.lookupLyrics
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 
@@ -62,6 +63,36 @@ class Model(application: Application, savedState: SavedStateHandle) : AndroidVie
     var wideVideo by mutableStateOf(false)
     var pip by mutableStateOf(false)
     var isVisible = false
+    private var lyricsJob: Job? = null
+    internal var lookingUp by mutableStateOf<String?>(null)
+        private set
+
+    internal fun lookup(item: Item) {
+        if (!app.onlineEnabled || !item.online || item.needsDetails || lookingUp != null) return
+        val uri = item.uri
+        lookingUp = uri
+        lyricsJob = viewModelScope.launch {
+            try {
+                val result = withTimeoutOrNull(16_000) { app.audius.http.lookupLyrics(item.media) }
+                ensureActive()
+                if (!app.onlineEnabled || current?.uri != uri) return@launch
+                if (result == null) catalog.report("No close lyric match found. You can choose a local LRC file.")
+                else catalog.onlineLyrics.value = result
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                if (isActive) catalog.report("Couldn’t reach LRCLIB. Check your connection and try again.")
+            } finally {
+                if (isActive) lookingUp = null
+            }
+        }
+    }
+
+    private fun cancelLyrics() {
+        lyricsJob?.cancel()
+        lookingUp = null
+    }
+
     val current get() = state.current?.let { library.byId[it.uri] ?: it }
 
     init {
@@ -70,6 +101,7 @@ class Model(application: Application, savedState: SavedStateHandle) : AndroidVie
                 if (!it[Pref.online]) {
                     online.reset()
                     download.cancel()
+                    cancelLyrics()
                     if (options[Pref.online]) {
                         com.suna.player.design.Artwork.trim(hidden = true)
                         if (pickedItem?.online == true) {
@@ -98,6 +130,7 @@ class Model(application: Application, savedState: SavedStateHandle) : AndroidVie
                 connected?.visible(isVisible)
                 connected?.transport?.collect {
                     val emptied = state.current != null && it.current == null && it.queue.isEmpty()
+                    if (state.current?.uri != it.current?.uri) cancelLyrics()
                     state = it
                     if ((emptied || it.error != null && it.current == null) &&
                         route.page in listOf(Page.Video, Page.Player, Page.Lyrics)) home(Page.Home)

@@ -141,6 +141,7 @@ class Catalog(
     val dao = db.library()
     val indexer = Indexer(context, dao)
     val messages = MutableSharedFlow<String>(extraBufferCapacity = 16)
+    internal val onlineLyrics = MutableStateFlow<com.suna.player.online.ProviderLyrics?>(null)
     private val details = MutableStateFlow<Map<String, StreamResult>>(emptyMap())
     internal fun detailsFor(uri: String) = details.value[uri]
     internal fun rememberDetails(results: List<StreamResult>, replace: Boolean = true) {
@@ -166,7 +167,10 @@ class Catalog(
     init {
         scope.launch {
             settings.values.filterNotNull().map { it[Pref.online] }.distinctUntilChanged().collect {
-                if (!it) details.value = emptyMap()
+                if (!it) {
+                    details.value = emptyMap()
+                    onlineLyrics.value = null
+                }
             }
         }
     }
