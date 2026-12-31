@@ -45,6 +45,7 @@ Android grants the app-wide `INTERNET` permission at installation. Suna checks i
 | Download original | Audius and its media hosts receive the request. The destination and local folder name stay on the phone. |
 | Look up lyrics | LRCLIB receives the streaming title and primary artist. Local filenames, tags and edits are excluded. |
 | Share a song or open it in YouTube Music | Android passes the public song link to another app. |
+| Tap **Latest release on GitHub** in **About Suna** | Android opens the public release page in an external app. This works independently of the streaming switch. Suna does not check for updates automatically. |
 
 Read [Google’s privacy policy](https://policies.google.com/privacy), [YouTube’s terms](https://www.youtube.com/t/terms), the [Audius privacy policy](https://audius.co/documents/PrivacyPolicy.pdf) and [API terms](https://audius.co/documents/ApiTerms.pdf). Suna has no account system or analytics SDK. Device searches, audio and video files, local tags, listening history and playlist names stay local.
 

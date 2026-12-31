@@ -27,6 +27,8 @@ These are published notices from a limited period. Image-only marks, alternate s
 
 **Suna 1.0.0** uses package `com.suna.player`, version code **4**, minimum Android 8.0 and target API 37. A GitHub release contains one installable, optimized `suna.apk` and a `SHA256SUMS` file. The app bundle, unsigned builds, test builds, mapping files and signing material stay out of release assets.
 
+In 1.0.0, **Settings → About Suna** shows your installed version. Tap **Latest release on GitHub** to open the release page in an external app. Android handles APK installation. Suna never downloads updates in the background.
+
 ### Updating from a GitHub preview
 
 Keep the existing installation. Back up important local playlists and edits in **Settings → Privacy & backup**. Open the new APK with Android’s installer and choose **Update**. A local backup omits online songs and app settings, so keeping the app installed is important. A differently signed local build cannot update in place through this lineage. Stop if Android offers only to uninstall an existing copy.

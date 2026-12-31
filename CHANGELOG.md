@@ -6,7 +6,7 @@
 - **Keep one queue.** Mix streams with songs and videos on your phone. Use the same player, volume buttons, media controls and six home screen widgets. Save artist-enabled Audius originals for offline listening.
 - **Pick another recording.** Open the public song in YouTube Music or try an Audius search for the same title and artist. Switching tabs alone sends no query.
 - **Restart without losing your place.** A paused queue stays paused. Saved YouTube songs keep their labels locally for up to 28 days. Turning online music off removes those labels and keeps favorites and playlist entries.
-- **Update in place.** Version code 4 adds a dedicated GitHub signing key with upgrade support for both previous APKs. Keep Suna installed and choose **Update**. See [installation and verification](docs/RELEASE.md#github-apk).
+- **Update in place.** Version code 4 adds a dedicated GitHub signing key with upgrade support for both previous APKs. Keep Suna installed and choose **Update**. To check for a newer APK, open **Settings → About Suna → Latest release on GitHub**. See [installation and verification](docs/RELEASE.md#github-apk).
 
 ## 0.2.0-preview.1 · 31 December 2026
 
