@@ -1,4 +1,5 @@
 buildscript {
+    // AGP's built-in Kotlin and the JVM core share the compiler pinned in the catalog.
     dependencies { classpath(libs.kotlin.gradle) }
 }
 

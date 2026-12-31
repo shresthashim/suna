@@ -1,9 +1,10 @@
 package com.suna.player.playback
 
+import java.nio.Buffer
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-internal data class Overlap(val from: String, val to: String, val seconds: Int)
+data class Overlap(val from: String, val to: String, val seconds: Int)
 
 /**
  * Keeps only the outgoing tail of a known, local PCM stream. A normal gapless
@@ -11,7 +12,7 @@ internal data class Overlap(val from: String, val to: String, val seconds: Int)
  * With no compatible successor we return the tail intact to the audio sink.
  * Seeking flushes the processor without draining, discarding obsolete audio.
  */
-internal class Crossfade {
+class Crossfade {
     @Volatile var request: Overlap? = null
     @Volatile var mixedFrames = 0L
         private set
@@ -101,11 +102,14 @@ internal class Crossfade {
             holding = it
             target = plan
         }
-        val start = pcm.position()
-        pcm.position(start + prefix)
+        // Use Buffer's Android signatures, even when compiling against a desktop JDK
+        // that also has covariant ByteBuffer overloads for position, limit and flip.
+        val bounds: Buffer = pcm
+        val start = bounds.position()
+        bounds.position(start + prefix)
         buffer.put(pcm)
-        pcm.limit(start + prefix)
-        pcm.position(start)
+        bounds.limit(start + prefix)
+        bounds.position(start)
     }
 
     fun finish(next: String?, sampleRate: Int, channelCount: Int): ByteBuffer? {
@@ -125,7 +129,8 @@ internal class Crossfade {
         val tail = holding
         holding = null
         target = null
-        tail?.flip()
+        val bounds: Buffer? = tail
+        bounds?.flip()
         return tail
     }
 }

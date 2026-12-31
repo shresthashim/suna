@@ -58,6 +58,8 @@ android {
 ksp { arg("room.schemaLocation", "$projectDir/schemas") }
 
 dependencies {
+    implementation(project(":core"))
+
     implementation(libs.core)
     implementation(libs.activity)
     implementation(libs.lifecycle.runtime)
