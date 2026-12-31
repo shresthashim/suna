@@ -5,12 +5,13 @@ plugins {
 }
 
 java {
-    sourceCompatibility = JavaVersion.VERSION_17
-    targetCompatibility = JavaVersion.VERSION_17
+    val javaVersion = JavaVersion.toVersion(libs.versions.jvm.get())
+    sourceCompatibility = javaVersion
+    targetCompatibility = javaVersion
 }
 
 kotlin {
-    compilerOptions.jvmTarget.set(JvmTarget.JVM_17)
+    compilerOptions.jvmTarget.set(libs.versions.jvm.map(JvmTarget::fromTarget))
 }
 
 dependencies {

@@ -4,16 +4,21 @@ plugins {
 
 android {
     namespace = "com.suna.measure"
-    compileSdk { version = release(37) { minorApiLevel = 1 } }
+    compileSdk {
+        version = release(libs.versions.compileSdk.get().toInt()) {
+            minorApiLevel = libs.versions.compileSdkMinor.get().toInt()
+        }
+    }
     targetProjectPath = ":app"
     defaultConfig {
         minSdk = 29
-        targetSdk = 37
+        targetSdk = libs.versions.targetSdk.get().toInt()
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_17
-        targetCompatibility = JavaVersion.VERSION_17
+        val javaVersion = JavaVersion.toVersion(libs.versions.jvm.get())
+        sourceCompatibility = javaVersion
+        targetCompatibility = javaVersion
     }
     buildTypes {
         for (variant in listOf("profile", "benchmark")) {

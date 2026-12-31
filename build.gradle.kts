@@ -9,3 +9,21 @@ plugins {
     alias(libs.plugins.compose) apply false
     alias(libs.plugins.ksp) apply false
 }
+
+tasks.register("verifyDebug") {
+    group = "verification"
+    description = "Run both JVM suites, lint the app and package the debug and device-test APKs."
+    dependsOn(
+        ":core:test",
+        ":app:testDebugUnitTest",
+        ":app:lintDebug",
+        ":app:assembleDebug",
+        ":app:assembleDebugAndroidTest",
+    )
+}
+
+tasks.register("verifyRelease") {
+    group = "verification"
+    description = "Lint the release variant and produce the unsigned APK and Android App Bundle."
+    dependsOn(":app:lintRelease", ":app:assembleRelease", ":app:bundleRelease")
+}
