@@ -16,17 +16,15 @@ Open [the local page](http://127.0.0.1:8000/). The feature tour and six widget p
 
 ## Check a change
 
-The optional [browser checks](../tools/check_site.cjs) use Node.js and Playwright. Install the browser tools in a temporary directory, separate from the Android build. Run each engine separately on a memory-constrained computer.
+The optional [browser checks](../tools/check_site.cjs) use Node.js 20+ and the [locked Playwright package](../tools/package-lock.json). Run from the repository root with the preview server running in another terminal. Run each engine separately on a memory-constrained computer.
 
 ```sh
-scratch=$(mktemp -d)
-npm install --prefix "$scratch" --no-save --ignore-scripts playwright-core@1.66.1
-export NODE_PATH="$scratch/node_modules"
-"$NODE_PATH/.bin/playwright-core" install chromium
-node tools/check_site.cjs http://127.0.0.1:8000/ chromium
+npm --prefix tools ci --ignore-scripts
+tools/node_modules/.bin/playwright-core install chromium
+npm --prefix tools run check:site -- http://127.0.0.1:8000/ chromium
 ```
 
-To check another engine, replace `chromium` in the last two commands with `firefox` or `webkit`. To check a deployment, replace the local URL with `https://shresthashim.github.io/suna/`. Keep the trailing slash.
+To check another engine, replace `chromium` in the last two commands with `firefox` or `webkit`. To check a deployment, replace the local URL with `https://shresthashim.github.io/suna/`. Keep the trailing slash. You can also set `BROWSER_PATH` to the full path of an installed Chrome or Chromium executable and skip the browser installation step for Chromium.
 
 Also check the phone edges visually, scan the release QR code from the desktop layout and download the APK from the mobile layout in a signed-out browser. Check that both download buttons reach the current release asset. The automatic checks inspect the links without downloading the app.
 

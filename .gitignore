@@ -21,3 +21,14 @@ dist/
 
 # Local product notes
 /docs/IDEAS.md
+
+# Local builds, tooling and desktop files
+*.apk
+*.aab
+*.apks
+*.idsig
+*.py[cod]
+.venv/
+node_modules/
+.DS_Store
+Thumbs.db

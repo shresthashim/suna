@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security or privacy problem privately
+    url: https://github.com/shresthashim/suna/security/advisories/new
+    about: Use GitHub’s private form if the problem could expose data or affect user safety.
+  - name: Check known issues
+    url: https://github.com/shresthashim/suna/blob/main/docs/KNOWN_ISSUES.md
+    about: Review device, format and online playback limitations.

@@ -1,0 +1,10 @@
+{
+  "name": "suna-page-checks",
+  "private": true,
+  "scripts": {
+    "check:site": "node check_site.cjs"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.1"
+  }
+}

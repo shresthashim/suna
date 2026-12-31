@@ -1,0 +1,46 @@
+# Developer tools
+
+Run commands from the repository root. For normal development start with [the contributing guide](../CONTRIBUTING.md). The report readers and release validators use the Python standard library. The commands that inspect Android artifacts also require [Android SDK tools](../docs/RELEASE.md#build-and-inspect-locally).
+
+## Check a checkout
+
+```sh
+python3 -m unittest discover -s tools -p 'test_*.py'
+./gradlew verifyDebug
+python3 tools/junit_report.py
+```
+
+The Python suite checks test-report parsing, release verification, local Markdown links, images and download references. The link check uses files tracked by Git, so stage new documentation and assets before running it. External URLs are not fetched.
+
+| Tool | Input and result |
+| --- | --- |
+| [junit_report.py](junit_report.py) | Reads the Gradle XML for both JVM suites. Prints a Markdown table and rejects missing, duplicate, failed or skipped results. |
+| [device_report.py](device_report.py) | Checks a [connected or direct run](../docs/COMPATIBILITY.md#run-the-apks-directly) against the running test device and prints a JSON summary. Keep raw device logs private. |
+| [benchmark_report.py](benchmark_report.py) | Reads an AndroidX benchmark JSON file and writes numeric measurements to a new file. See [performance](../docs/PERFORMANCE.md). |
+| [verify_artifacts.py](verify_artifacts.py) | Checks package contents, permissions and signing state after the [debug and release builds](../docs/RELEASE.md#build-and-inspect-locally). |
+| [verify_github.py](verify_github.py) | Checks a [downloaded stable APK](../docs/RELEASE.md#verify-a-github-download) against its release version, Git revision, checksum and signing certificate history. |
+| [check_site.cjs](check_site.cjs) | Exercises mobile and desktop layouts, links, the demo, widget previews and script-free navigation. Follow [website setup](../docs/WEBSITE.md#check-a-change) for the Node dependency and browser. |
+
+## Regenerate files deliberately
+
+The following tools write assets or project records. Review their diffs separately from application code.
+
+| Tool | Output |
+| --- | --- |
+| [license_inventory.py](license_inventory.py) | [Release inventory](../docs/DEPENDENCIES.md#reproduce-the-inventory) from the Gradle release report and local POM cache |
+| [import_profiles.py](import_profiles.py) | Startup and baseline rules from a [profile collection run](../docs/PERFORMANCE.md#reproduce-a-profile) |
+| [make_fixtures.py](make_fixtures.py) | [Sample library](../README.md#try-the-sample-library) in the directory you supply. Requires NumPy and FFmpeg. |
+| [make_codec_samples.py](make_codec_samples.py) | Synthetic FFmpeg samples for the instrumentation APK under [androidTest](../app/src/androidTest/assets/codecs/) |
+| [icons.py](icons.py) and [identity.py](identity.py) | Vector assets and [brand masters](../docs/DESIGN_SYSTEM.md#masters) |
+
+## GitHub Actions
+
+[Verify Suna](../.github/workflows/verify.yml) checks the project, website and Android packages. [Android device tests](../.github/workflows/device.yml) builds the debug APKs before booting one disposable emulator. Neither workflow needs a release key.
+
+```sh
+gh workflow run verify.yml --ref main
+gh workflow run device.yml --ref main -f api=34
+gh workflow run device.yml --ref main -f api=26
+```
+
+To test a reviewed topic branch, replace `main` with its pushed branch name. Inspect each job in [Actions](https://github.com/shresthashim/suna/actions) and include links to the relevant runs in the pull request.

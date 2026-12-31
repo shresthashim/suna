@@ -1,0 +1,78 @@
+name: Verify Suna
+run-name: Verify Suna on ${{ github.ref_name }}
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  repository:
+    name: Tooling, documentation and website
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check reports, release tools, documentation links and APK references
+        run: python3 -m unittest discover -s tools -p 'test_*.py' -v
+
+      - name: Exercise the download page in Chrome
+        run: |
+          set -euo pipefail
+          npm --prefix tools ci --ignore-scripts --no-audit --no-fund
+          python3 -m http.server 8000 --bind 127.0.0.1 --directory site > "$RUNNER_TEMP/site.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          url=http://127.0.0.1:8000/
+          curl --silent --show-error --fail --retry 5 --retry-connrefused --output /dev/null "$url"
+          chrome=$(command -v google-chrome)
+          BROWSER_PATH="$chrome" npm --prefix tools run check:site -- "$url" chromium
+
+  android:
+    name: JVM tests, lint and packages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Select JDK 21 and Android Build Tools 36
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          {
+            echo "$JAVA_HOME_21_X64/bin"
+            echo "$ANDROID_HOME/cmdline-tools/latest/bin"
+            echo "$ANDROID_HOME/build-tools/36.0.0"
+          } >> "$GITHUB_PATH"
+
+      - name: Run both JVM suites, lint debug and build the APKs and benchmarks
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon --max-workers=2 verifyDebug :benchmark:assemble
+          python3 tools/junit_report.py | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Build and lint the unsigned APK and Android App Bundle
+        run: ./gradlew --no-daemon --max-workers=2 verifyRelease
+
+      - name: Verify package contents, permissions, alignment and signing state
+        run: |
+          set -euo pipefail
+          jar="$RUNNER_TEMP/bundletool.jar"
+          curl --fail --silent --show-error --retry 3 --location --output "$jar" \
+            https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar
+          echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  $jar" | sha256sum --check -
+          python3 tools/verify_artifacts.py --skip-preview --bundletool "$jar"
+
+      - name: Check the committed Room schemas and dependency inventory
+        run: |
+          python3 tools/license_inventory.py
+          if [[ -n "$(git status --porcelain -- app/schemas docs/dependencies.csv)" ]]; then
+            git status --short -- app/schemas docs/dependencies.csv
+            git diff -- app/schemas docs/dependencies.csv
+            exit 1
+          fi
