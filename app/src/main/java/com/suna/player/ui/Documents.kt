@@ -84,12 +84,11 @@ private fun Model.readDocument(uri: Uri, target: FileRequest) {
             ?.use { if (it.moveToFirst()) it.getString(0) else null } ?: "Imported"
         when (action) {
             FileAction.Import -> {
-                val matches = parsePlaylist(boundedText(uri, 4_194_304), catalog.snapshot().items)
-                if (matches.isEmpty()) return@task catalog.report("No matches in the current library")
-                val mix = catalog.create(name.substringBeforeLast('.'), matches.map(Item::uri))
+                val plan = reviewPlaylist(name, boundedText(uri, 4_194_304), catalog.snapshot().items)
+                if (plan.lines.isEmpty()) return@task catalog.report("There were no songs to review in this file.")
                 withContext(Dispatchers.Main) {
-                    go(Page.Collection, "Playlist", mix.id)
-                    catalog.report("Imported " + app.resources.getQuantityString(R.plurals.imported, matches.size, matches.size))
+                    importing = plan
+                    go(Page.ImportReview)
                 }
             }
             FileAction.Restore -> {

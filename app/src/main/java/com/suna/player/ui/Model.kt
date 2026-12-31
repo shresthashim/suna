@@ -13,7 +13,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 
 enum class Page { Home, Library, Search, Playlists, Collection, Player, Video, Sound, Settings, Queue,
-    Lyrics, Stats, Storage, About, Licenses, Info, Appearance, Behavior, Data, AddMedia, OrderPlaylist, Widgets, Online, Radio }
+    Lyrics, Stats, Storage, About, Licenses, Info, Appearance, Behavior, Data, AddMedia, OrderPlaylist, Widgets, Online, Radio, ImportReview }
 
 data class Route(val page: Page, val title: String = "", val key: String = "") {
     // Keep potentially large selections in the ViewModel, out of the saved state Bundle.
@@ -28,6 +28,7 @@ data class Request(
 )
 
 class Model(application: Application, savedState: SavedStateHandle) : AndroidViewModel(application) {
+    internal var importing by mutableStateOf<PlaylistImport?>(null)
     internal val picker = DocumentPicker(savedState)
     val app = application as Suna
     internal val online = OnlineSearch(app.audius, app.catalog, viewModelScope)
@@ -176,6 +177,7 @@ class Model(application: Application, savedState: SavedStateHandle) : AndroidVie
     }
 
     fun home(page: Page) {
+        importing = null
         panel = null
         chosen = emptySet()
         stack.clear()
@@ -198,7 +200,10 @@ class Model(application: Application, savedState: SavedStateHandle) : AndroidVie
             panel != null -> panel = null
             chosen.isNotEmpty() -> chosen = emptySet()
             route.page == Page.Online && online.back() -> Unit
-            stack.size > 1 -> stack.removeAt(stack.lastIndex)
+            stack.size > 1 -> {
+                if (route.page == Page.ImportReview) importing = null
+                stack.removeAt(stack.lastIndex)
+            }
             else -> home(Page.Home)
         }
     }

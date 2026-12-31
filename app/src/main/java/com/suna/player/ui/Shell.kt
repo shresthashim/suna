@@ -194,6 +194,7 @@ private fun MainContent() {
                                 Page.Widgets -> WidgetsScreen(target.title)
                                 Page.Online -> OnlineScreen()
                                 Page.Radio -> LocalRadio(target.key)
+                                Page.ImportReview -> ImportReview()
                                 Page.Sound -> SoundScreen()
                                 Page.Stats -> Statistics()
                                 Page.Info -> InfoScreen(target.key)
