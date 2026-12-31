@@ -92,7 +92,11 @@ internal fun WidgetsScreen(initial: String) {
                 StylePicker(style) { style = it }
                 if (style == WidgetStyle.QuickMix) {
                     RowAction("Mix source", R.drawable.ic_lists, mix?.title ?: "Choose a mix") { choosing = true }
-                    Hint(if (mix?.tracks?.isEmpty() == true)
+                    Hint(if (source == FORGOTTEN && !model.options[Pref.history])
+                        "Turn on history or choose a different mix."
+                    else if (source == FORGOTTEN && mix?.tracks?.isEmpty() == true)
+                        "This mix needs favorites you last played at least 90 days ago."
+                    else if (mix?.tracks?.isEmpty() == true)
                         "No available tracks. Choose another mix or check library access."
                     else "All Quick mix widgets use this selection. Tapping one replaces your current queue.")
                 }
@@ -188,6 +192,7 @@ private fun MixChooser(source: String, mixes: List<Mix>, close: () -> Unit, pick
         LazyColumn(Modifier.heightIn(max = 380.dp)) {
             item { MixOption(DAILY, "Daily mix", source, pick) }
             item { MixOption(FAVORITES, "Favorites", source, pick) }
+            item { MixOption(FORGOTTEN, "Forgotten favorites", source, pick) }
             items(mixes, key = Mix::id) { MixOption(it.id, it.name, source, pick) }
         }
     }, confirmButton = { TextButton(onClick = close) { Text("Cancel") } })

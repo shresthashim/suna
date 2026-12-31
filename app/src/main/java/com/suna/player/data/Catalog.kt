@@ -15,9 +15,9 @@ import java.time.LocalDate
 import java.util.UUID
 
 data class Filters(val hidden: Boolean, val duration: Int, val excluded: Set<String>, val merge: Boolean,
-    val online: Boolean = false) {
+    val online: Boolean = false, val history: Boolean = true) {
     constructor(options: Options) : this(options[Pref.hidden], options[Pref.minDuration],
-        options[Pref.excluded], options[Pref.duplicates], options[Pref.online])
+        options[Pref.excluded], options[Pref.duplicates], options[Pref.online], options[Pref.history])
 }
 
 data class Library(
@@ -27,6 +27,7 @@ data class Library(
     val byId: Map<String, Item> = items.associateBy(Item::uri),
     val ready: Boolean = false,
     val streams: List<Item> = emptyList(),
+    val history: Boolean = true,
 ) {
     // Compute these once when building the filtered snapshot off the UI thread.
     val hasSongs = items.any { !it.video }
@@ -129,7 +130,7 @@ internal fun buildLibrary(
     }
     val byId = accessible.associateByTo(linkedMapOf(), Item::uri)
     streams.associateByTo(byId, Item::uri)
-    return Library(shown, matches, hidden, byId, ready = true, streams = streams)
+    return Library(shown, matches, hidden, byId, ready = true, streams = streams, history = filter.history)
 }
 
 class Catalog(

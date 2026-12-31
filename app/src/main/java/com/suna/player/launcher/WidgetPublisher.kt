@@ -79,7 +79,7 @@ class WidgetPublisher(private val app: Suna) {
         val source = app.settings.values.filterNotNull().map { it[Pref.quickMix] }.distinctUntilChanged()
         source.collectLatest { chosen ->
             // No ongoing reads of the collection unless Quick mix is actually pinned.
-            val changes = if (chosen == DAILY || chosen == FAVORITES) flowOf(Unit)
+            val changes = if (chosen == DAILY || chosen == FAVORITES || chosen == FORGOTTEN) flowOf(Unit)
                 else catalog.db.invalidationTracker.createFlow("Mix", "Entry").map { Unit }
             combine(catalog.library, changes) { library, _ -> library }
                 .map { library ->

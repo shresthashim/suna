@@ -22,7 +22,7 @@ import com.suna.player.domain.formatTime
 import kotlinx.coroutines.*
 
 val homeSections = listOf("Recently played", "Recently added", "Music videos", "Favorites",
-    "In rotation", "Rediscover", "Most played", "Smart playlists", "Listening stats")
+    "In rotation", "Rediscover", "Forgotten favorites", "Most played", "Smart playlists", "Listening stats")
 
 internal fun collection(items: List<Item>, name: String, key: String = ""): List<Item> = when (name) {
     "Songs" -> items.filterNot(Item::video)
@@ -43,6 +43,7 @@ internal fun collection(items: List<Item>, name: String, key: String = ""): List
     }
     "Rediscover" -> items.filter { it.mark.lastPlayed in 1 until System.currentTimeMillis() - 604_800_000L }
         .sortedBy { it.mark.lastPlayed }
+    "Forgotten favorites" -> forgottenFavorites(items)
     "Unplayed" -> items.filter { it.mark.lastPlayed == 0L }
     "Long listens" -> items.filter { it.duration >= 600_000 }
     "Daily mix" -> dailyMix(items)
@@ -62,9 +63,12 @@ fun Home(twoColumns: Boolean) {
     val items = model.library.items
     val stored = if (model.options[Pref.remember]) model.dao.positionsRemembered().value else emptyMap()
     val available = model.options[Pref.homeHidden]
-    val sections by produceState<Map<String, List<Item>>>(emptyMap(), items, available) {
+    val history = model.options[Pref.history]
+    val sections by produceState<Map<String, List<Item>>>(emptyMap(), items, available, history) {
         value = withContext(Dispatchers.Default) {
-            homeSections.dropLast(2).filterNot(available::contains).associateWith { collection(items, it).take(10) }
+            homeSections.dropLast(2).filterNot(available::contains)
+                .filter { history || it !in setOf("In rotation", "Forgotten favorites", "Rediscover", "Recently played", "Most played") }
+                .associateWith { collection(items, it).take(10) }
         }
     }
     val splitFeature = twoColumns && "Recently added" !in available
