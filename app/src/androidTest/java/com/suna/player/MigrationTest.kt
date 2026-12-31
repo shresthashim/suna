@@ -13,13 +13,32 @@ import org.junit.runner.RunWith
 class MigrationTest {
     @get:Rule val helper = MigrationTestHelper(InstrumentationRegistry.getInstrumentation(), SunaDatabase::class.java)
 
+    @Test fun versionTwoKeepsTotalsButNeverInventsDailyTracks() {
+        val name = "suna-listening-days.db"
+        helper.createDatabase(name, 2).use { db ->
+            db.execSQL("INSERT INTO Daily (day,seconds) VALUES ('2026-12-01',1550)")
+            db.execSQL("INSERT INTO QueueRow (rank,uri,shuffleRank) VALUES (0,'b',1), (1,'c',0)")
+        }
+        helper.runMigrationsAndValidate(name, 3, true).use { db ->
+            db.query("SELECT seconds FROM Daily WHERE day = '2026-12-01'").use {
+                assertTrue(it.moveToFirst())
+                assertEquals(1550L, it.getLong(0))
+            }
+            db.query("SELECT * FROM DayTrack").use { assertFalse(it.moveToFirst()) }
+            db.query("SELECT uri FROM QueueRow WHERE shuffleRank=0").use {
+                assertTrue(it.moveToFirst())
+                assertEquals("c", it.getString(0))
+            }
+        }
+    }
+
     @Test fun versionOneKeepsQueueDuplicatesAndPlaybackPosition() {
         val name = "suna-migration.db"
         helper.createDatabase(name, 1).use { db ->
             db.execSQL("INSERT INTO QueueRow (rank,uri) VALUES (0,'a'), (1,'b'), (2,'a')")
             db.execSQL("INSERT INTO Playback (id,current,position,shuffle,repeatMode,listen) VALUES (1,2,4850,1,0,1)")
         }
-        helper.runMigrationsAndValidate(name, 2, true).use { db ->
+        helper.runMigrationsAndValidate(name, 3, true).use { db ->
             db.query("SELECT uri,shuffleRank FROM QueueRow ORDER BY rank").use { cursor ->
                 for (uri in listOf("a", "b", "a")) {
                     assertTrue(cursor.moveToNext())

@@ -38,6 +38,19 @@ class LibraryTest {
         assertEquals(setOf("audius:favorite", "audius:playlist"), dao.streamIds().first().toSet())
     }
 
+    @Test fun dateDetailsExpireIndependentlyOfDailyTotals() = runBlocking {
+        dao.save(Daily("2026-01-01", 442L))
+        dao.save(DayTrack("2026-01-01", file.uri, 442L))
+        dao.save(DayTrack("2026-01-02", file.uri, 300L))
+        dao.save(DayTrack("2026-01-02", file.uri, 307L))
+        dao.trimDayTracks("2026-01-02")
+        assertTrue(dao.dayTracks("2026-01-01").first().isEmpty())
+        assertEquals(442L, dao.seconds("2026-01-01"))
+        assertEquals(307L, dao.dayTracks("2026-01-02").first().single().seconds)
+        dao.clearDayTracks()
+        assertNull(dao.daySeconds("2026-01-02", file.uri))
+    }
+
     @Test fun missingStorageDoesNotEraseUserState() = runBlocking {
         dao.applyScan(listOf(file), emptyList(), ScanPoint("sd", "a", 23))
         dao.save(Mark(file.uri, favorite = true))

@@ -37,6 +37,7 @@ object Pref {
     val audioOnly = flag("listen")
     val remember = flag("resume", true)
     val history = flag("record", true)
+    val dailyReplay = flag("dailyReplay")
     val online = flag("online")
     val skip = number("seekStep", 10)
     val pauseOnLoss = flag("pauseOnLoss")
@@ -74,6 +75,7 @@ class Settings(context: Context, scope: CoroutineScope) {
     suspend fun <T> set(pref: Setting<T>, value: T) {
         store.edit {
             it[pref.key] = value
+            if (pref == Pref.history && value == false) it[Pref.dailyReplay.key] = false
             // A second volume envelope on top of a real overlap would mute the incoming track.
             if (pref == Pref.fade && value != 0) it[Pref.crossfade.key] = 0
             if (pref == Pref.crossfade && value != 0) it[Pref.fade.key] = 0

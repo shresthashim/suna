@@ -165,6 +165,7 @@ class Engine(private val app: Suna) : Player.Listener {
         scope.launch {
             app.settings.values.filterNotNull().collect {
                 if (settings[Pref.history] != it[Pref.history]) resetHistoryClock()
+                else if (settings[Pref.dailyReplay] != it[Pref.dailyReplay]) record(force = true)
                 settings = it
                 if (!it[Pref.online]) {
                     if (state.current?.online == true) {
@@ -564,7 +565,7 @@ class Engine(private val app: Suna) : Player.Listener {
             val addPlay = !counted
             counted = true
             playedMs %= 1000
-            catalog.record(uri, addPlay, seconds)
+            catalog.record(uri, addPlay, seconds, settings[Pref.dailyReplay])
         } else if (!settings[Pref.history]) playedMs = 0L
     }
 
@@ -635,7 +636,7 @@ class Engine(private val app: Suna) : Player.Listener {
         accrue()
         val seconds = playedMs / 1000
         val addPlay = !counted
-        if (previous != null && seconds > 0 && settings[Pref.history]) catalog.record(previous, addPlay, seconds)
+        if (previous != null && seconds > 0 && settings[Pref.history]) catalog.record(previous, addPlay, seconds, settings[Pref.dailyReplay])
         counted = false
         playedMs = 0
         if (!player.isPlaying) lastTick = 0L

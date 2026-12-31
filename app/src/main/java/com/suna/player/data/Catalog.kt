@@ -238,6 +238,7 @@ class Catalog(
     fun setVisible(visible: Boolean) {
         observation?.cancel()
         if (!visible) return
+        trimReplay()
         if (recheckDrive) {
             recheckDrive = false
             scan(change = true)
@@ -275,9 +276,18 @@ class Catalog(
     // A queued write can reach Room after the listener clears history.
     private val historyRevision = java.util.concurrent.atomic.AtomicLong()
 
-    fun record(uri: String, played: Boolean, seconds: Long) {
+    private var lastTrimmed: LocalDate? = null
+    private fun trimReplay(today: LocalDate = LocalDate.now()) {
+        if (lastTrimmed == today) return
+        lastTrimmed = today
+        task { dao.trimDayTracks(replayCutoff(today).toString()) }
+    }
+
+    fun record(uri: String, played: Boolean, seconds: Long, dailyReplay: Boolean = false) {
         val revision = historyRevision.get()
-        val day = LocalDate.now().toString()
+        val today = LocalDate.now()
+        trimReplay(today)
+        val day = today.toString()
         val at = System.currentTimeMillis()
         task {
             db.withTransaction {
@@ -288,7 +298,12 @@ class Catalog(
                     val mark = dao.mark(uri) ?: Mark(uri)
                     dao.save(mark.copy(plays = mark.plays + 1, lastPlayed = at))
                 }
-                if (seconds > 0) dao.save(Daily(day, (dao.seconds(day) ?: 0) + seconds))
+                if (seconds > 0) {
+                    dao.save(Daily(day, (dao.seconds(day) ?: 0) + seconds))
+                    if (dailyReplay && settings.values.value?.get(Pref.dailyReplay) == true) {
+                        dao.save(DayTrack(day, uri, (dao.daySeconds(day, uri) ?: 0) + seconds))
+                    }
+                }
             }
         }
     }
@@ -335,6 +350,7 @@ class Catalog(
     suspend fun clearHistory() = db.withTransaction {
         historyRevision.incrementAndGet()
         dao.clearDays()
+        dao.clearDayTracks()
         dao.clearPlays()
     }
 }

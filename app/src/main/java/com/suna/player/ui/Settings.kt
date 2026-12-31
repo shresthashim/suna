@@ -120,8 +120,10 @@ fun SettingsScreen(page: Page) {
                         "Search Audius and load music, covers and artist downloads. Lyric lookup shares the online title and artist with LRCLIB when you ask. Switching this off stops streams and keeps playlists.")
                     ProviderLinks(Modifier.padding(horizontal = edge))
                     SettingSwitch("Remember history", Pref.history, "Record plays, listening time and recent device searches")
+                    if (model.options[Pref.history]) SettingSwitch("Remember songs by day", Pref.dailyReplay,
+                        "Keep up to 90 days of listening time per recording on this device for Play this day. Clear history removes these details.")
                     RowAction("Clear history", R.drawable.ic_remove, destructive = true) {
-                        model.request = Request("Clear listening history?", "This removes play counts, listening time and recent searches. Your queue and saved positions stay.",
+                        model.request = Request("Clear listening history?", "This removes play counts, daily song details, listening time and recent searches. Your queue and saved positions stay.",
                             button = "Clear") {
                             model.engine?.resetHistoryClock()
                             model.catalog.task {
