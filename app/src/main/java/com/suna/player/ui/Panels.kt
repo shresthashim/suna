@@ -100,7 +100,7 @@ fun Panels() {
                             }
                             if (item.provider == Provider.YouTube) {
                                 val context = LocalContext.current
-                                RowAction("Open in YouTube Music", R.drawable.ic_music) {
+                                RowAction("Open in YouTube Music", R.drawable.ic_external) {
                                     close()
                                     model.openSong(context, item)
                                 }
