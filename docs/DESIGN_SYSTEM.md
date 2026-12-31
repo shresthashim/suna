@@ -42,7 +42,7 @@ The onboarding illustration is a built-in ImageGen asset, converted to WebP for 
 
 ## Discovery and widgets
 
-- **Device and Online** have separate search contexts. The persimmon record illustration invites exploration before the listener requests a chart. Songs, Playlists and Downloads name the three kinds of online results.
+- **Device and Online** have separate search contexts. Inside Online, YouTube Music comes first and Audius is one tap away. The selected tab, search hint, category labels and song credit name the source. The record illustration invites exploration before a chart request. A sign-in prompt offers an external link and a separate Audius search.
 - **Song radio** explains each suggestion in the space usually used for artist details. The picker displays suggestions above the library, never twice in the same list. Action rows wrap when space runs out.
 - **Listening stats** uses a graduated accent fill for time and a stronger selection color for the chosen day. Each day exposes a full date and a spoken duration. The selected day also displays numeric totals.
 - **Widgets** use Android RemoteViews and a single playback session. Minimal and AMOLED prioritize transport, Artwork and Vinyl emphasize the cover, Lyrics shows text and Quick mix starts a collection. [Compare the six styles](GALLERY.md#six-home-screen-widgets).

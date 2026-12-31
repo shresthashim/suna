@@ -10,13 +10,17 @@ Suna uses a single Android application module with package boundaries. Applicati
 
 ## Online audio
 
-The local index and its permissions exclude provider records. `Catalog` resolves explicit playlist and queue references from the separate stream set only when the online preference is enabled. Room stores an Audius ID and the listener’s own choices. An in-memory map merges provider metadata into visible items for the session. Search text and access flags are transient.
+The local index and its permissions exclude provider records. `Catalog` resolves references from an independent set derived from queues, playlist membership, favorites, bookmarks, lyrics and history while online music is enabled. `youtube:` and `audius:` identifiers cannot resolve to one another. Metadata for browsing stays in memory. [Room schema 4](../app/schemas/com.suna.player.data.SunaDatabase/4.json) adds an initially empty table for titles, artists, albums and durations of referenced YouTube tracks. The cache drops labels when a reference goes away, the clock moves before the fetch date, 28 days pass or the preference is disabled. Audius labels, cover keys, searches and access decisions remain transient.
 
-`online/Routes` constructs fixed HTTPS requests from validated IDs. The catalog accepts public full tracks and rejects unlisted, scheduled, gated and malformed results. `playback/SunaSources` is the Media3 boundary. Local content URIs pass through unchanged. A validated provider ID can resolve to a stream only while online access is enabled, including on seeks and queue transitions. Disabling access cancels discovery, drops session labels, and removes online queue items without removing playlist entries.
+[MusicServices](../app/src/main/java/com/suna/player/online/MusicServices.kt) dispatches each explicit action to one provider. YouTube Music opens first. Audius is a separate tab. A pasted HTTPS link is reduced to a public ID or path. The sign-in and unavailable states let the listener open a song externally or request an Audius search with the online recording’s title and artist. A query never crosses services on a tab change.
+
+[Source selection](../app/src/main/java/com/suna/player/playback/SunaSources.kt) passes local content URIs through unchanged. `online/Routes` builds Audius HTTPS endpoints from validated IDs and rejects gated, unlisted and malformed results. [MusicPlayback](../app/src/main/java/com/suna/player/online/MusicPlayback.kt) checks playability and selects the public audio rendition of a finite HLS playlist. It validates HTTPS hosts, segment paths, lengths and durations. The Media3 HLS loader sees only internal segment IDs. An in-memory cache holds up to three short-lived playlists. Access checks cover loads, seeks and transitions. A sign-in or service rejection stops playback without automatic retries. An unavailable recording follows the bounded queue recovery path.
+
+Disabling access cancels discovery and playback requests, clears session state and removes online queue items without deleting saved playlist entries.
 
 Search covers use the bounded in-memory image cache. A restored queue stays paused without contacting a service. Playback of a restored stream can resolve metadata for that item. The lyric lookup uses the online recording’s title and primary artist only after an explicit request. Local sidecars and embedded words win. The player and widget share the existing playback clock.
 
-A requested download has separate gates for stream access, public download availability, membership conditions, file format and size. Only an original supplied through the download endpoint can be written to a local file created by the system picker. See [request boundaries](ONLINE.md).
+An Audius download has separate gates for stream access, public download availability, membership conditions, file format and size. Only an original supplied through the download endpoint can be written to a local file created by the system picker. See [request boundaries](ONLINE.md).
 
 ## Listening
 
