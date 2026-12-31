@@ -23,6 +23,21 @@ class LibraryTest {
     }
     @After fun close() = db.close()
 
+    @Test fun providerReferencesFollowQueueAndPersonalChoicesWithoutCachingTracks() = runBlocking {
+        dao.save(Mark("audius:favorite", favorite = true))
+        dao.save(Mark("audius:unliked"))
+        dao.save(Mark("audius:history", lastPlayed = 124L))
+        dao.save(Mix("mix", "Local name"))
+        dao.add("mix", listOf(file.uri, "audius:playlist"))
+        dao.insertQueue(listOf(QueueRow(0, "audius:temporary"), QueueRow(1, "audius:favorite")))
+        assertEquals(setOf("audius:favorite", "audius:playlist", "audius:history", "audius:temporary"),
+            dao.streamIds().first().toSet())
+        assertTrue(dao.library().first().isEmpty())
+        dao.clearPlays()
+        dao.clearQueue()
+        assertEquals(setOf("audius:favorite", "audius:playlist"), dao.streamIds().first().toSet())
+    }
+
     @Test fun missingStorageDoesNotEraseUserState() = runBlocking {
         dao.applyScan(listOf(file), emptyList(), ScanPoint("sd", "a", 23))
         dao.save(Mark(file.uri, favorite = true))

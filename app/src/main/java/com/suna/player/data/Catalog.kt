@@ -175,9 +175,10 @@ class Catalog(
         }
     }
     private val filters = settings.values.filterNotNull().map(::Filters).distinctUntilChanged()
+    private val references = dao.streamIds().distinctUntilChanged().map { ids -> ids.mapNotNull(::streamBookmark) }
     private val readable = combine(dao.library(), indexer.grants.filterNotNull()) { rows, grants ->
-        rows.filter { it.online || grants.allows(it) }
-    }
+        rows.filter(grants::allows)
+    }.combine(references) { files, streams -> if (streams.isEmpty()) files else files + streams }
     val library = combine(readable, dao.marks(), filters, ::Triple)
         .runningFold(Library()) { old, (files, marks, filter) -> buildLibrary(files, marks, filter, old.byId) }
         .drop(1)
@@ -186,7 +187,8 @@ class Catalog(
     internal suspend fun snapshot(settingsSnapshot: Options? = null): Library = withContext(Dispatchers.IO) {
         val options = settingsSnapshot ?: settings.read()
         val allowed = currentGrants(options)
-        val rows = dao.library().first().filter { it.online || allowed.allows(it) }
+        val local = dao.library().first().filter(allowed::allows)
+        val rows = if (options[Pref.online]) local + references.first() else local
         buildLibrary(rows, dao.marks().first(), Filters(options)).withDetails(details.value)
     }
 

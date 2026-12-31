@@ -9,7 +9,8 @@ class DiscoveryTest {
     private val song = checkNotNull(streamResult("xyz", "Green — Tide", "Sound records", "House", 91, "x".repeat(50)))
 
     @Test fun roomBookmarkHasNoProviderMetadataAndHydrationRetainsPersonalData() {
-        val bookmark = song.item.streamBookmark()
+        val bookmark = checkNotNull(streamBookmark(song.item.uri))
+        assertNull(streamBookmark("audius:abc?ext=1"))
         assertTrue(Item(bookmark).needsDetails)
         assertEquals("Audius track xyz", bookmark.title)
         assertEquals("", bookmark.genre)

@@ -25,9 +25,8 @@ internal data class StreamResult(
 internal val Item.needsDetails get() = online && duration == 0L
 
 /** Room keeps the listener's bookmark. Provider labels, artwork and access flags live in memory. */
-internal fun Item.streamBookmark(): Media {
-    require(online)
-    val id = checkNotNull(trackId(uri))
+internal fun streamBookmark(uri: String): Media? {
+    val id = trackId(uri) ?: return null
     return Media(uri, AUDIUS, id, "", false, title = "Audius track $id", artist = "Saved stream")
 }
 
@@ -59,10 +58,9 @@ internal fun streamEndpoint(uri: String, enabled: Boolean): String? {
 internal fun coverEndpoint(id: String): String? = if (imagePattern.matches(id))
     "https://creatornode.audius.co/content/$id/480x480.jpg" else null
 
-internal suspend fun Catalog.rememberStreams(items: List<Item>) {
+internal fun Catalog.rememberStreams(items: List<Item>) {
     val streams = items.filter(Item::online).distinctBy(Item::uri)
     if (streams.isEmpty()) return
     check(settings.values.value?.get(Pref.online) == true)
     rememberDetails(streams.filterNot(Item::needsDetails).map { StreamResult(it, null) }, replace = false)
-    dao.store(streams.map(Item::streamBookmark))
 }
