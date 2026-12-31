@@ -26,13 +26,15 @@ Turn a phone sideways while watching a video with timed lyrics to see the record
 
 ## Six home screen widgets
 
-The gallery on the left runs inside Suna. The right capture shows all six Android widgets bound to a small test host on Android 12. A launcher controls its own spacing, grid and resize limits. The host is separate from the APK.
+Both captures show the signed Suna 1.0.0 APK on Android 14. On the left, **Quick mix → Mix source** selects a playlist called **Sunrise**. On the right, tapping its widget started **Amber Light** while the phone was in airplane mode. All six widgets share the same player.
+
+The right capture uses a separate Android widget host. Your launcher determines the spacing, grid and resize limits.
 
 | [Choose a style](screenshots/widget-gallery.png) | [Six widgets, one player](screenshots/widgets.png) |
 | :---: | :---: |
-| <img src="screenshots/widget-gallery.png" alt="Suna’s widget gallery with Artwork selected" width="280"> | <img src="screenshots/widgets.png" alt="Minimal, Artwork, Vinyl, Quick mix, Lyrics and AMOLED controlling Amber Light" width="280"> |
+| <img src="screenshots/widget-gallery.png" alt="Quick mix set to play the Sunrise playlist" width="280"> | <img src="screenshots/widgets.png" alt="Minimal, Artwork, Vinyl, Quick mix, Lyrics and AMOLED controlling Amber Light" width="280"> |
 
-See the [widget actions and sizes](FEATURES.md#home-screen-widgets) and [launcher checks](TEST_REPORT.md#home-screen-widgets-on-android-12).
+See the [widget actions and sizes](FEATURES.md#home-screen-widgets), [update checks](TEST_REPORT.md#suna-100-on-github) and [launcher checks](TEST_REPORT.md#home-screen-widgets-on-android-12).
 
 ## Start with your files
 
