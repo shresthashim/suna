@@ -2,6 +2,34 @@
 
 The images show the running app on Android emulators. Captures use Android 15 unless a section names another version. [Generate the same local collection](../README.md#try-the-sample-library) on a test device. Tap any capture for its original dimensions.
 
+## Search, rediscover and replay
+
+These are Android 12 captures at 576 × 1216 from the 0.2.0 development builds. The titles, covers and listening history are synthetic. The online screen shows the catalog entry point before a request.
+
+| [Online music](screenshots/online-search.png) | [Song radio on this device](screenshots/local-radio.png) | [Play a day](screenshots/calendar.png) |
+| :---: | :---: | :---: |
+| ![Search Audius or explore a weekly chart](screenshots/online-search.png) | ![Four recommendations with artist and genre matches](screenshots/local-radio.png) | ![December heat map with December 16 selected and Play this day](screenshots/calendar.png) |
+
+**Other versions** explains whether the current position will carry over. **Suggested for this mix** shows what the suggestions have in common with a playlist. Neither screen starts playback as you browse.
+
+| [Other versions](screenshots/other-versions.png) | [Playlist suggestions](screenshots/playlist-suggestions.png) |
+| :---: | :---: |
+| <img src="screenshots/other-versions.png" alt="The acoustic version of Amber Light can keep the current position" width="260"> | <img src="screenshots/playlist-suggestions.png" alt="Listening suggestions grouped above the rest of the library" width="260"> |
+
+Turn a phone sideways while watching a video with timed lyrics to see the recording and text together. The highlight follows the same playback clock as the transport controls.
+
+[![Sajha playing next to three lines of local lyrics in landscape](screenshots/video-lyrics.png)](screenshots/video-lyrics.png)
+
+## Six home screen widgets
+
+The gallery on the left runs inside Suna. The right capture shows all six Android widgets bound to a small test host on Android 12. A launcher controls its own spacing, grid and resize limits. The host is separate from the APK.
+
+| [Choose a style](screenshots/widget-gallery.png) | [Six widgets, one player](screenshots/widgets.png) |
+| :---: | :---: |
+| <img src="screenshots/widget-gallery.png" alt="Suna’s widget gallery with Artwork selected" width="280"> | <img src="screenshots/widgets.png" alt="Minimal, Artwork, Vinyl, Quick mix, Lyrics and AMOLED controlling Amber Light" width="280"> |
+
+See the [widget actions and sizes](FEATURES.md#home-screen-widgets) and [launcher checks](TEST_REPORT.md#home-screen-widgets-on-android-12).
+
 ## Start with your files
 
 | [Choose access](screenshots/welcome.webp) | [Home](screenshots/home.webp) | [Library grid](screenshots/library.webp) |

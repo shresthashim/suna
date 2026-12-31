@@ -6,8 +6,15 @@
 
 - Enable online music from Search. Local listening works offline from first launch. The main APK now declares Internet permission.
 - Search the public Audius catalog, open shared links, browse weekly genre charts and try Song radio. Save favorites or combine local and online tracks in a playlist.
-- Save artist-enabled original files in Android’s picker and listen from the local library. Look up compatible lyrics on request. YouTube Music searches open outside Suna.
+- Share a public song page through Android. Save artist-enabled original files in Android’s picker and listen from the local library. Look up compatible lyrics on request. YouTube Music searches open outside Suna.
 - Follow two lines of timed lyrics in the player or display a video alongside lyrics on wide screens. Local lyrics take priority.
+
+### Music on your phone
+
+- Start **Song radio** from a local track. See why each suggestion fits, skip it, play it next or save the mix. When adding to a playlist, try suggestions from your library.
+- In Now playing, open **⋯ → Other versions**. Change only the current queue entry and keep the position when the recordings have similar lengths. Local versions stay local. Online versions come from Audius.
+- Revisit **Forgotten favorites** on Home or in Quick mix. Explore listening totals by week, month or year. Enable **Remember songs by day** to replay a day’s recordings for up to 90 days.
+- Review M3U, M3U8, CSV and TSV playlists before saving. Choose between same-name files and skip external links, duplicates or missing recordings.
 
 ### Home screen widgets
 
@@ -15,7 +22,7 @@
 - Keep several styles on the home screen. They share one queue, including video soundtracks playing in the background.
 - Tap the heart on Artwork to change a favorite. Tap the record on Vinyl to play or pause. AMOLED uses white controls on black.
 - Follow local timed lyrics, then tap the widget to open the full text. Plain lyrics show an excerpt. Battery Saver pauses line changes.
-- Start Daily mix, Favorites or a saved playlist with Quick mix. The source setting applies to all Quick mix widgets. Playing a mix replaces the current queue.
+- Start Daily mix, Favorites, Forgotten favorites or a saved playlist with Quick mix. The source setting applies to all Quick mix widgets. Playing a mix replaces the current queue.
 
 ### Updating
 

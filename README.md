@@ -69,6 +69,10 @@ A filename alone doesn’t tell you the codec. Open **File details** to inspect 
 
 ## Listen beyond your library
 
+| Search online | Build a local radio mix | Replay a day |
+| :---: | :---: | :---: |
+| [![Online song search and a weekly chart](docs/screenshots/online-search.png)](docs/ONLINE.md) | [![On-device radio suggestions with reasons](docs/screenshots/local-radio.png)](docs/FEATURES.md#rediscover-your-library) | [![Listening calendar with a day selected](docs/screenshots/calendar.png)](docs/GALLERY.md#search-rediscover-and-replay) |
+
 Choose **Search → Online** to enable music from Audius. You can skip media access on the welcome screen. Search by song or artist, paste a public Audius link, or choose a chart by genre. Tap a result to listen with the same player, queue and lock-screen controls you use for local files.
 
 - **Song radio** previews related music before changing your queue.
@@ -76,7 +80,34 @@ Choose **Search → Online** to enable music from Audius. You can skip media acc
 - **Downloads** finds original files artists have made available publicly. Save one in Music, give Suna access to it, and play the device copy in airplane mode.
 - **Lyrics** lets you ask LRCLIB for a matching recording. Your own LRC files take priority.
 
+Choose **Other versions** in the player to change the current recording without rebuilding your queue. **Share song link** sends the public Audius page to Android’s share sheet.
+
 Catalog availability varies. **Search YouTube Music** opens another app or browser. [Online listening guide](docs/ONLINE.md)
+
+## Rediscover music you own
+
+- **Build a mix around one song.** Tap **⋯ → Song radio** on a local track. See why each recording fits, skip a suggestion, then play the mix or save a playlist. Tap **+** in a playlist for suggestions from your own library.
+- **Bring your playlists.** Review M3U, M3U8, CSV or TSV files. Choose between recordings with the same name and see which songs are missing before saving.
+- **Revisit a day.** Open **Home → Listening stats → Month**. Enable day replay to remember which songs you play from then on. Details stay on this device for up to 90 calendar days. [How it works](docs/FEATURES.md#rediscover-your-library)
+
+## Six home screen widgets
+
+<a href="docs/GALLERY.md#six-home-screen-widgets"><img align="right" width="190" src="docs/screenshots/widgets.png" alt="The six running Suna widgets in an Android test host"></a>
+
+Open **Settings → Home screen widgets** to preview each style. Pin several at once. Every widget follows the same queue, even when you’re listening to a video.
+
+| Style | On your home screen |
+| --- | --- |
+| **Minimal** | A slim player with artwork and transport controls |
+| **Artwork** | A larger cover and a heart to save a favorite |
+| **Vinyl** | Tap the record to play or pause |
+| **Lyrics** | Follow a timed line and tap to open the full lyrics |
+| **Quick mix** | Start a daily mix, favorites or a saved playlist |
+| **AMOLED** | White controls on pure black |
+
+[See the gallery and pinned widgets](docs/GALLERY.md#six-home-screen-widgets) · [Sizes and controls](docs/FEATURES.md#home-screen-widgets)
+
+<br clear="right">
 
 ## Privacy by design
 
