@@ -24,6 +24,8 @@ The screenshots in the [gallery](GALLERY.md#search-rediscover-and-replay) use Su
 
 ## Development only
 
+The [website checks](WEBSITE.md#check-a-change) use [Playwright Core](https://github.com/microsoft/playwright/blob/main/LICENSE) under Apache 2.0. Its [lockfile](../tools/package-lock.json) stays outside both the Android project modules and the published site.
+
 The Gradle wrapper, Android Gradle plugin, Kotlin Compose plugin and KSP build the app. Room's compiler runs at build time. The Android test APK includes Room's migration helper and the exported schemas. JUnit 4, AndroidX Test, Compose tests, UI Automator and AndroidX Benchmark run in development. [JUnit 4](https://github.com/junit-team/junit4/blob/main/LICENSE-junit.txt) uses the Eclipse Public License 1.0. The test apps and their dependencies stay outside the consumer APK.
 
 [Fixture generation](../tools/make_fixtures.py) uses Python, NumPy and a local FFmpeg installation. No FFmpeg binary or test recording ships in the app. The [design notes](DESIGN_SYSTEM.md) describe the original SVG masters, launcher mark, artwork and generated illustration. Third-party dependency licenses apply to their respective components. The repository owner has not specified a separate reuse license for Suna's original source and brand.

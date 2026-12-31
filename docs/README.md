@@ -1,0 +1,29 @@
+# Suna documentation
+
+[Get the stable APK](https://github.com/shresthashim/suna/releases/latest/download/suna.apk) · [Install or update](../README.md#install-on-android) · [Contribute](../CONTRIBUTING.md) · [Report a security issue](../SECURITY.md)
+
+## Listening
+
+| Guide | What it covers |
+| --- | --- |
+| [Features](FEATURES.md) · [Screenshots](GALLERY.md) | Listen and Watch, playlists, discovery, sound controls and six widgets |
+| [Online music](ONLINE.md) | Choosing a provider, downloads, lyrics, privacy and offline behavior |
+| [Known issues](KNOWN_ISSUES.md) · [Android compatibility](COMPATIBILITY.md) | Storage, permissions, codecs, device coverage and workarounds |
+| [Changelog](../CHANGELOG.md) | Changes in each published version |
+
+## Engineering
+
+| Guide | What it covers |
+| --- | --- |
+| [Architecture](ARCHITECTURE.md) · [Toolchain](TECH_STACK.md) | Modules, the playback session, Room, MediaStore and build versions |
+| [Product brief](PRODUCT_SPEC.md) · [Design system](DESIGN_SYSTEM.md) | Listening journeys, visual identity, accessibility and layout decisions |
+| [Test record](TEST_REPORT.md) · [Performance](PERFORMANCE.md) | What ran, where it ran, raw measurements and how to reproduce them |
+| [Developer tools](../tools/README.md) · [Website](WEBSITE.md) | Local checks, fixtures, browser tests and Pages publishing |
+
+## Project maintenance
+
+| Guide | What it covers |
+| --- | --- |
+| [Release checklist](RELEASE.md) · [Dependencies](DEPENDENCIES.md) | Artifact verification, signing history, third-party notices and outstanding checks |
+| [Progress](PROGRESS.md) · [Implementation ledger](TASKS.md) | Completed milestones and remaining work |
+| [Research](RESEARCH.md) | Design and engineering references |
