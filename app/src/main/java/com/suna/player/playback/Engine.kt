@@ -577,13 +577,7 @@ class Engine(private val app: Suna) : Player.Listener {
         state.loopB?.let { if (player.currentPosition >= it) seek(state.loopA ?: 0L) }
         val fade = settings[Pref.fade] * 1000L
         val remaining = if (player.duration > 0) player.duration - player.currentPosition else Long.MAX_VALUE
-        var volume = 1f
-        if (fade > 0) volume = min((now - fadeStart).toFloat() / fade, remaining.toFloat() / fade)
-        if (state.fadeSleep) {
-            if (deadline != null) volume = min(volume, (deadline - now) / 10_000f)
-            if (state.endOfTrack) volume = min(volume, remaining / 10_000f)
-        }
-        val target = volume.coerceIn(0f, 1f)
+        val target = state.fadeVolume(now, fadeStart, fade, remaining)
         if (player.volume != target) player.volume = target
     }
 
