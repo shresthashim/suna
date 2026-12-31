@@ -21,6 +21,10 @@
   <symbol id="headphones" viewBox="0 0 24 24">
     <path d="M3 14V12A9 9 0 1 1 21 12V14M3 14H7V21H5Q3 21 3 19ZM21 14H17V21H19Q21 21 21 19Z"/>
   </symbol>
+  <symbol id="search" viewBox="0 0 24 24">
+    <circle cx="10.5" cy="10.5" r="7.5"/>
+    <path d="M16 16 21 21"/>
+  </symbol>
   <symbol id="lists" viewBox="0 0 24 24">
     <path d="M3 6H17M3 11H13M3 16H10M20 8V17A3 3 0 1 1 17 14H20"/>
   </symbol>
