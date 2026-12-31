@@ -2,6 +2,10 @@
 
 These checks used Android emulators and synthetic media. The update checks used the signed GitHub APK. The playback and benchmark tables use test builds.
 
+## Development builds after 1.0.0
+
+[Android 8.0 and 14](TEST_REPORT.md#read-only-playback-and-library-state) each passed 54 cases after the Kotlin core and state changes. These results use the development APK. The installation and signing evidence below covers the published 1.0.0 release.
+
 ## GitHub updates on Android 8.0, 9 and 14
 
 The [1.0.0 release checks](TEST_REPORT.md#suna-100-on-github) installed the GitHub APK over both preview versions. All three devices kept their playlists, favorites and paused queues. Android 8.0 used the original signing certificate. Android 9 and 14 accepted the successor.
