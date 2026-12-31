@@ -54,4 +54,4 @@ Maintainers can run [Verify Suna](https://github.com/shresthashim/suna/actions/w
 
 Start a topic branch from current `main`. Keep commits focused and explain the user-visible effect or the engineering problem. Add a regression test for a bug when feasible. Update the relevant guide if setup or behavior changes.
 
-Before opening the PR, review `git status --short` and `git diff --check origin/main...HEAD`. Include the commands you ran, results and anything still unverified. For a UI change, include a screenshot with sample media and the device or emulator API level. Keep feedback about the change specific and respectful.
+Before opening the PR, review `git status --short` and `git diff --check origin/main...HEAD`. Include the commands you ran, results and anything still unverified. For a UI change, include a screenshot with sample media and the device or emulator API level. Follow the [community guidelines](CODE_OF_CONDUCT.md) when giving and receiving feedback.
