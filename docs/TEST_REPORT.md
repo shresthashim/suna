@@ -46,7 +46,16 @@ On Android 8.0, local playback resumed and the online chart later loaded 100 son
 
 The online checks used live services. The same YouTube song requested sign-in during an earlier run. [Playback options](ONLINE.md#when-playback-is-unavailable) describe how to switch services. The [Realme 9 Pro+ report](#preview-1-user-feedback) applies to the first preview. Physical device checks for 1.0.0 are still open.
 
-The latest and version-specific download links both returned the exact APK and checksum without authentication. The public APK passed the same signature and source checks. In a signed-out mobile Chromium session at 393 CSS pixels, tapping the release page’s APK and checksum links delivered both matching files.
+### Mobile downloads for Suna 1.0.0
+
+Checked the public [README at publication](https://github.com/shresthashim/suna/tree/109e444e8a16ad43dad45cb5d087976cf8d5660a#readme) in signed-out Chromium with touch input. The layout was readable at widths of 320, 360, 393 and 412 CSS pixels. These tests cover the browser download. The installation checks above used Android emulators.
+
+| Path | Result |
+| --- | --- |
+| README | Tapped the orange button at 360 pixels and the text link at 393 pixels. Both returned the signed APK. The QR panel and installation step also downloaded that file. Both checksum links returned the same 75-byte file. |
+| QR | Decoded the visible QR code from the 360-pixel browser screenshot. Its link opened the latest stable release. The three QR images published in the repository also decoded at 630, 196, 154 and 128 pixels. |
+| Release pages | Tapped the APK and checksum on the 1.0.0 release. Both older releases’ update banners delivered 1.0.0 and their archived assets kept the original digests. |
+| Redirects | The latest links followed two HTTPS redirects and version-specific links followed one. All returned HTTP 200. The downloaded APK passed the same signature, checksum and source checks as the local build. |
 
 ## Two online catalogs on Android 14
 
