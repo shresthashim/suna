@@ -172,7 +172,7 @@ private fun OnlineWelcome() {
                 style = type.bodyLarge)
         }
         item {
-            Text("Your selected service receives online searches and media requests. Local files and device searches stay private. YouTube access is unofficial. Some songs may require sign-in outside Suna.",
+            Text("Your selected service receives online searches and media requests. Local files and device searches stay private. You can open songs in YouTube Music if sign-in is required.",
                 style = type.bodyMedium, color = colors.onSurfaceVariant)
         }
         item { ProviderLinks() }

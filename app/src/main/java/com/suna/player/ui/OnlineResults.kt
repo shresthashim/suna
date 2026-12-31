@@ -44,7 +44,7 @@ internal fun LazyListScope.onlineResults(model: Model, request: Discovery) {
         val hint = when {
             mix != null -> buildString {
                 if (mix.author.isNotBlank()) append(mix.author + " · ")
-                append(tracks.size.toString() + " of " + mix.size + " songs available")
+                append(tracks.size.toString() + " of " + mix.size + " songs loaded")
                 if (tracks.size < mix.size) {
                     append(". Unavailable songs and repeats are skipped.")
                     if (tracks.size == MIX_LIMIT || request.provider == Provider.YouTube)

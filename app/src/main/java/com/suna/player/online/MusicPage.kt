@@ -6,7 +6,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 private val countPattern = Regex("""([\d,]+) (?:song|track|video)s?\b""")
-private val clockPattern = Regex("""(?:\d+:)?\d{1,2}:\d{2}""")
+private val clockPattern = Regex("""\d{1,3}(?::\d{2}){1,2}""")
 internal fun musicSeconds(value: String): Long? {
     if (value.length > 9 || !clockPattern.matches(value)) return null
     val parts = value.split(':').map(String::toLong)
