@@ -1,10 +1,14 @@
 # Android playback checks
 
-These runs use Android emulators, a synthetic media library and Suna’s debug APK. Each Android version links to its individual measurements.
+These checks used Android emulators and synthetic media. The update checks used the signed GitHub APK. The playback and benchmark tables use test builds.
+
+## GitHub updates on Android 8.0, 9 and 14
+
+The [1.0.0 release checks](TEST_REPORT.md#suna-100-on-github) installed the GitHub APK over both preview versions. All three devices kept their playlists, favorites and paused queues. Android 8.0 used the original signing certificate. Android 9 and 14 accepted the successor.
 
 ## Suna 1.0.0 on Android 14
 
-The [feature build](measurements/connected/api34-1.0.json) passed 52 of 52 tests on API 34, x86_64, 4 KiB pages. Audio played for 13 of 16 local samples. Returning to Watch took 688 ms without a rebuffer or underrun. The 2,000-entry queue test took 1,250 ms. [Online checks](TEST_REPORT.md#two-online-catalogs-on-android-14) used live searches and a mixed queue in separate runs.
+The [final debug suite](measurements/connected/api34-1.0-final.json) passed 53 of 53 tests on API 34, x86_64, 4 KiB pages. Audio played for 13 of 16 local samples. Returning to Watch took 541 ms without a rebuffer or underrun. The 2,000-entry queue test took 930 ms. Compare the [earlier feature run](measurements/connected/api34-1.0.json) and [live catalog checks](TEST_REPORT.md#two-online-catalogs-on-android-14).
 
 ## Suna 0.2.0 on Android 12 and 14
 

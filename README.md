@@ -6,17 +6,17 @@
 
 Mix your files with [YouTube Music and Audius](#listen-beyond-your-library), follow synced lyrics, or pin one of [six widgets](#six-home-screen-widgets). No ads or Suna account.
 
-[![Download the Suna APK for Android](brand/download-apk.svg)](https://github.com/shresthashim/suna/releases/download/v0.2.0-preview.1/suna-0.2.0-preview.1.apk)
+[![Download the Suna APK for Android](brand/download-apk.svg)](https://github.com/shresthashim/suna/releases/latest/download/suna.apk)
 
-**[Download APK · 3.5 MB](https://github.com/shresthashim/suna/releases/download/v0.2.0-preview.1/suna-0.2.0-preview.1.apk)** · Android 8.0+<br>
-[0.2.0 Preview 1](https://github.com/shresthashim/suna/releases/tag/v0.2.0-preview.1) · [Install](#install-on-android) · [SHA‑256](https://github.com/shresthashim/suna/releases/download/v0.2.0-preview.1/SHA256SUMS)
+**[Download APK · 3.5 MB](https://github.com/shresthashim/suna/releases/latest/download/suna.apk)** · Android 8.0+<br>
+[1.0.0 · Stable](https://github.com/shresthashim/suna/releases/latest) · [Install](#install-on-android) · [SHA‑256](https://github.com/shresthashim/suna/releases/latest/download/SHA256SUMS)
 
 <details>
 <summary><strong>Scan the release QR code</strong></summary>
 
-<a href="https://github.com/shresthashim/suna/releases/tag/v0.2.0-preview.1"><img src="docs/releases/preview-0.2.0.png" width="196" height="196" alt="QR code for Suna 0.2.0 Preview 1 on GitHub"></a>
+<a href="https://github.com/shresthashim/suna/releases/latest"><img src="docs/releases/latest.png" width="196" height="196" alt="QR code for the latest stable Suna release on GitHub"></a>
 
-Choose [`suna-0.2.0-preview.1.apk`](https://github.com/shresthashim/suna/releases/download/v0.2.0-preview.1/suna-0.2.0-preview.1.apk) under **Assets**.
+Choose [`suna.apk`](https://github.com/shresthashim/suna/releases/latest/download/suna.apk) under **Assets**.
 
 </details>
 
@@ -76,13 +76,13 @@ A filename alone doesn’t tell you the codec. Open **File details** to inspect 
 | :---: | :---: | :---: |
 | [![YouTube Music, Audius and the global top 100](docs/screenshots/online-search.png)](docs/ONLINE.md) | [![On-device radio suggestions with reasons](docs/screenshots/local-radio.png)](docs/FEATURES.md#rediscover-your-library) | [![Listening calendar with a day selected](docs/screenshots/calendar.png)](docs/GALLERY.md#search-rediscover-and-replay) |
 
-In **Suna 1.0.0**, open **Search → Online → Enable online music**. YouTube Music appears first. Audius is one tap away. You can skip local media access on the welcome screen.
+Open **Search → Online → Enable online music**. YouTube Music appears first. Audius is one tap away. You can skip local media access on the welcome screen.
 
 Search for a title or artist, paste a public song or playlist link, or browse the global charts. Pick a song and use the same player you use for your files.
 
 - **Song radio** previews related music before changing your queue.
-- **Playlists** lets you review the loaded songs before saving a copy. Add local songs and videos to the same list.
-- **Audius → Downloads** finds original files artists have made available publicly. Save a file to Music and play the device copy in airplane mode.
+- **Playlists** let you review songs before saving a copy. Add local songs and videos to the same list.
+- **Downloads** are available for artist-enabled originals on Audius. Save a file to Music for airplane mode. YouTube Music tracks stream only.
 - **Lyrics** lets you ask LRCLIB for a matching recording. Your own LRC files take priority.
 
 Choose **Other versions** to change the current recording without rebuilding your queue. **Share song link** sends the public page to Android’s share sheet.
@@ -124,26 +124,28 @@ Turn off history or clear it in **Settings → Privacy & backup**. To stop savin
 
 ## Install on Android
 
-1. [Download the Suna APK](https://github.com/shresthashim/suna/releases/download/v0.2.0-preview.1/suna-0.2.0-preview.1.apk) on your phone. One file works on 32-bit and 64-bit ARM and x86 devices.
-2. Open the APK in **Downloads** and tap **Install**. If Android asks, review the [install permission for your browser or file manager](https://support.google.com/pixelphone/answer/7391672). You can switch it off again after installation. Keep Play Protect enabled.
+1. [Download the Suna APK](https://github.com/shresthashim/suna/releases/latest/download/suna.apk) on your phone. One file works on 32-bit and 64-bit ARM and x86 devices.
+2. Open `suna.apk` in **Downloads**. Tap **Install** or, if you already use Suna, **Update**. If Android asks, review the [install permission for your browser or file manager](https://support.google.com/pixelphone/answer/7391672). You can switch it off again after installation. Keep Play Protect enabled.
 3. Open **Suna**. Tap **Allow media access**, **Choose a folder** or **Skip for now**. You can stream from **Search → Online** without granting access to your files. If you already granted access, tap **Open library**.
 4. Pick a video in **Library → Videos**, tap **Listen** and lock the screen. Return to **Watch** to bring back the picture.
 
-**Updating from 0.1.0 Preview 1?** Save a local backup in **Settings → Privacy & backup**, open the APK and choose **Update**. Keep Suna installed. Your existing player widget becomes Minimal.
+**Updating from a GitHub preview?** Keep Suna installed. Save a local backup in **Settings → Privacy & backup**, open `suna.apk` and choose **Update**. Your library and home screen widgets stay in place.
 
-This preview adds Internet permission for optional online features. It starts offline, uses the same development certificate as the previous GitHub preview and has debugging disabled. Android can refuse updates signed with a different key. [Check what a backup includes](docs/ARCHITECTURE.md#portable-library-backup) before removing an existing install.
+**Already on 1.0.0?** Open [**Settings → About Suna → Latest release on GitHub**](docs/screenshots/about.png) to check for a newer APK. This opens the release page only when you ask.
+
+Suna 1.0.0 uses a dedicated GitHub signing key with [upgrade support for both previews](docs/RELEASE.md#updating-from-a-github-preview). If you are coming from 0.1.0, Android adds Internet permission for optional online music. You decide when to turn it on. [Check what a backup includes](docs/ARCHITECTURE.md#portable-library-backup).
 
 <details>
 <summary><strong>Check your download or troubleshoot installation</strong></summary>
 
-Download the [checksum file](https://github.com/shresthashim/suna/releases/download/v0.2.0-preview.1/SHA256SUMS) into the same folder as the APK. On Linux, run `sha256sum -c SHA256SUMS`. The expected SHA-256 for 0.2.0 Preview 1 is `cf32b0d31a5da4229feb887068a6f369cd3074a3004282fdc185d501484cffe8`.
+Download the [checksum file](https://github.com/shresthashim/suna/releases/latest/download/SHA256SUMS) beside `suna.apk`. On Linux, run `sha256sum -c SHA256SUMS`. The SHA-256 of [Suna 1.0.0](https://github.com/shresthashim/suna/releases/tag/v1.0.0) is `eb9bb9735f185fa6039e0cec36300b49d74943051ebfd97a7a407f2a0317cfb0`.
 
 - **App not installed** — Check for a different Suna installation, a newer version, limited storage or a device policy. Keep your library backup and existing installation until you know why Android refused the update.
 - **No songs or videos** — Open **Settings → Media library**, check access and filters, and refresh. On recent Android versions, video and music permissions are separate.
-- **A saved song shows an ID** — Turn on online music and tap **Refresh saved titles**. Suna keeps the title and artwork for the session. A saved stream needs an Internet connection.
+- **A saved song shows an ID** — Enable online music and tap **Refresh saved titles**. YouTube labels can stay on this device for up to 28 days. Audius titles last for the session. Playback still needs a connection.
 - **A file won’t play** — Open **File details** to check its tracks. [Compare the tested formats](docs/COMPATIBILITY.md#decode-results). Device decoders vary.
 
-[Release notes](https://github.com/shresthashim/suna/releases/tag/v0.2.0-preview.1) &nbsp; · &nbsp; [Known issues](docs/KNOWN_ISSUES.md) &nbsp; · &nbsp; [Report a problem](https://github.com/shresthashim/suna/issues/new?template=bug-report.yml)
+[Release notes](https://github.com/shresthashim/suna/releases/latest) &nbsp; · &nbsp; [Known issues](docs/KNOWN_ISSUES.md) &nbsp; · &nbsp; [Report a problem](https://github.com/shresthashim/suna/issues/new?template=bug-report.yml)
 
 </details>
 
@@ -151,7 +153,7 @@ Download the [checksum file](https://github.com/shresthashim/suna/releases/downl
 
 **Android 8.0+** &nbsp; · &nbsp; `com.suna.player` &nbsp; · &nbsp; Kotlin and Jetpack Compose
 
-For a ready-to-install APK, use the [GitHub preview](https://github.com/shresthashim/suna/releases/tag/v0.2.0-preview.1). The commands below build your own debug APK. See the [release checklist](docs/RELEASE.md) for app signing, update checks and physical device coverage.
+For a ready-to-install APK, use the [stable GitHub release](https://github.com/shresthashim/suna/releases/latest). The commands below build your own debug APK. See the [release checklist](docs/RELEASE.md) for app signing, update checks and physical device coverage.
 
 Install JDK 21 and the Android SDK. Set `ANDROID_HOME` and put `sdkmanager` and `adb` on your path. The first build downloads the pinned Gradle distribution and dependencies.
 
