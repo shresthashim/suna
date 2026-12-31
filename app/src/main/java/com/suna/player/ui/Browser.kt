@@ -222,7 +222,10 @@ fun Browser(route: Route, twoColumns: Boolean) {
                                 "Playlist" -> R.drawable.playlist_sleeve
                                 else -> R.drawable.album_sleeve
                             })
-                        val summary = if (rows.size < savedCount) "${rows.size} of $savedCount available"
+                        val pending = rows.count(Item::needsDetails)
+                        val summary = if (pending > 0) quantity(R.plurals.items, rows.size) + " · " +
+                            (if (pending == 1) "1 saved stream" else "$pending saved streams")
+                            else if (rows.size < savedCount) "${rows.size} of $savedCount available"
                             else quantity(R.plurals.items, rows.size) + " · " + rows.sumOf(Item::duration) / 60000 + " min"
                         if (mix == null) Small(summary, Modifier.padding(top = 12.dp))
                         else Row(Modifier.widthIn(max = 480.dp).fillMaxWidth().padding(horizontal = if (grid) 0.dp else 8.dp),
@@ -232,6 +235,14 @@ fun Browser(route: Route, twoColumns: Boolean) {
                             } else Spacer(Modifier.width(48.dp))
                             Small(summary, Modifier.weight(1f, fill = false), max = 2)
                             LayoutToggle(grid)
+                        }
+                        if (pending > 0) {
+                            if (model.online.refreshing) LinearProgressIndicator(Modifier.padding(horizontal = edge).fillMaxWidth())
+                            else TextButton({ model.online.refresh(rows) }) {
+                                Glyph(R.drawable.ic_refresh, size = 18.dp)
+                                Spacer(Modifier.width(8.dp))
+                                Text("Refresh titles from Audius")
+                            }
                         }
                     }
                     Row(Modifier.fillMaxWidth().padding(vertical = 12.dp, horizontal = if (grid) 0.dp else edge),

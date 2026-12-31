@@ -118,7 +118,18 @@ fun Panels() {
                         }
                         RowAction("Choose artwork", R.drawable.ic_folder) { close(); model.choose(FileAction.Cover) }
                         RowAction("Add to queue", R.drawable.ic_queue) { close(); engine?.enqueue(model.playlistItems(mix.id)) }
-                        RowAction("Export M3U8", R.drawable.ic_share) { close(); model.choose(FileAction.Export) }
+                        val total = model.entries[mix.id].orEmpty().size
+                        val local = model.playlistItems(mix.id).count { !it.online }
+                        if (local == 0) RowAction("Export M3U8", R.drawable.ic_share,
+                            "Add an accessible local recording to export this playlist.")
+                        else RowAction("Export M3U8", R.drawable.ic_share,
+                            if (local < total) "Only $local of $total entries are accessible local files." else null) {
+                            close()
+                            if (local == total) model.choose(FileAction.Export)
+                            else model.request = Request("Export local files?", "The M3U8 will include $local of $total entries. Streams and missing recordings will be skipped.", button = "Export") {
+                                model.choose(FileAction.Export)
+                            }
+                        }
                         RowAction("Delete playlist", R.drawable.ic_remove, destructive = true) {
                             close()
                             model.request = Request("Delete playlist?", "Remove “" + mix.name + "” from Suna. Your files will stay on the device.",

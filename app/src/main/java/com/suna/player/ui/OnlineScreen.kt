@@ -3,6 +3,7 @@ package com.suna.player.ui
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
+import androidx.core.net.toUri
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -147,7 +148,7 @@ internal fun ProviderLinks(modifier: Modifier = Modifier) {
     val model = ui
     fun open(path: String) {
         try {
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://audius.co/documents/$path.pdf")))
+            context.startActivity(Intent(Intent.ACTION_VIEW, "https://audius.co/documents/$path.pdf".toUri()))
         } catch (_: ActivityNotFoundException) {
             model.catalog.report("Install a browser to open this document.")
         } catch (_: SecurityException) {
@@ -213,7 +214,9 @@ private fun LazyListScope.onlineLibrary(model: Model, clearFocus: () -> Unit) {
 }
 
 @Composable
-private fun RadioGraphic(trending: (() -> Unit)? = null) {
+internal fun RadioGraphic(
+    title: String = "Trending this week", action: String = "Explore Audius", trending: (() -> Unit)? = null,
+) {
     val accent = colors.primary
     val base = colors.surfaceContainer
     Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))
@@ -230,8 +233,8 @@ private fun RadioGraphic(trending: (() -> Unit)? = null) {
             Glyph(R.drawable.ic_radio, size = 32.dp, tint = accent)
             if (trending == null) Text("suna.", style = type.displaySmall)
             else {
-                Text("Trending this week", style = type.titleLarge)
-                Button(trending) { Text("Explore Audius") }
+                Text(title, style = type.titleLarge)
+                Button(trending) { Text(action) }
             }
         }
     }

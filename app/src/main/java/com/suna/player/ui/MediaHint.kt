@@ -11,7 +11,7 @@ internal fun welcomeHint(access: Access): String = when {
     access.partial -> "Browse the videos you selected."
     access.audio -> "Browse your music. You can add videos later."
     access.video -> "Browse your videos. You can add music later."
-    else -> "Find local music and videos, or choose a folder."
+    else -> "Play files on your phone, or skip to explore online music."
 }
 
 internal enum class MediaHint(val title: String, val detail: String) {
