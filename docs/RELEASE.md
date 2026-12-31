@@ -25,13 +25,15 @@ These are published notices from a limited period. Image-only marks, alternate s
 
 ## GitHub preview
 
-[Preview 1](https://github.com/shresthashim/suna/releases/tag/v0.1.0-preview.1) is available as a [3.3 MB APK](https://github.com/shresthashim/suna/releases/download/v0.1.0-preview.1/suna-0.1.0-preview.1.apk). See [the download and verification record](TEST_REPORT.md#github-preview-1) and [install instructions](../README.md#install-on-android).
+[Suna 0.2.0 Preview 1](https://github.com/shresthashim/suna/releases/tag/v0.2.0-preview.1) is available as a [3.5 MB APK](https://github.com/shresthashim/suna/releases/download/v0.2.0-preview.1/suna-0.2.0-preview.1.apk) with a [SHA-256 checksum](https://github.com/shresthashim/suna/releases/download/v0.2.0-preview.1/SHA256SUMS). See [the download and verification record](TEST_REPORT.md#installable-preview) and [install instructions](../README.md#install-on-android).
 
 The `preview` variant is a standalone APK for Android 8.0 and newer. It keeps `com.suna.player` and uses the Android development certificate. R8 optimization and resource shrinking are enabled. Debugging is disabled. The version suffix identifies the preview in **Settings → About Suna**. Check that the certificate matches the previous preview before offering an update.
 
 [Android checks the signing certificate on update](https://developer.android.com/studio/publish/app-signing). A different local debug key can block an in-place update. A future production key will also require a migration. Before changing installations, save a local backup from **Settings → Privacy & backup**. Back up media and artwork separately, keep a copy outside the app, and confirm the backup is readable. Removing the app clears its local data and folder grants. The [backup specification](ARCHITECTURE.md#portable-library-backup) details the exclusions.
 
 Publish only the verified preview APK and its checksum as GitHub pre-release assets. Keep the R8 mapping private with the exact APK digest. Use a versioned download URL for a pre-release and check that an anonymous download matches the local file. Never attach a keystore, signing credentials, diagnostic logs or an unsigned production APK.
+
+The current preview includes [opt-in streaming](ONLINE.md). The original 0.1.0 preview has no Internet permission. Keep that distinction visible on the old release page when linking to the update. The [package record](TEST_REPORT.md#installable-preview) lists the certificate and current checksum.
 
 ## Production gates
 
@@ -50,7 +52,9 @@ Use a test phone and non-personal media. Record the Android version, phone model
 2. Play a video with audio. Tap **Listen**, lock the screen, wait for the position to advance and try pause and resume from the lock screen. Unlock and return to **Watch**. Check that one notification controls the same session.
 3. Test an Android 11 device with a Bluetooth headset. Skip several tracks, clear and refill the queue, and try pause, resume and next from the headset. Verify the current title changes and that disconnecting the headset pauses playback.
 4. Create a mixed playlist and a bookmark. Save a local backup outside app storage. For an update check, use a previous installation signed with the same certificate and a lower version code. Confirm that the playlist, bookmark and folder access survive the update.
-5. Check playback in airplane mode with the speaker. Reopen the app while paused and confirm that the session stays paused.
+5. Pin all six designs from **Settings → Home screen widgets** or the launcher. Check an existing Minimal pin after updating. Resize Artwork, toggle a favorite and play a saved playlist from Quick mix. Compare local LRC timing with the screen unlocked, then enable Battery Saver.
+6. With online music off, check playback in airplane mode with the speaker. Reopen the app while paused and confirm that the session stays paused. Reconnect, enable online music and play a public stream. Pause from the lock screen and resume. Disable online music during playback and confirm saved playlist entries remain.
+7. Import an M3U8 or CSV file and resolve a same-name recording. Verify day replay starts off. Enable it, play two tracks and inspect today’s calendar. Clear history and verify that daily details disappear.
 
 If a step fails, use the [public report form](https://github.com/shresthashim/suna/issues/new?template=bug-report.yml) with a short description. Leave personal files, raw logs, identifiers and private paths out of reports.
 

@@ -2,10 +2,31 @@
 
 Start with the [Android playback checks](COMPATIBILITY.md) for comparable results across versions. The dated checkpoints below record what changed and which checks ran at each stage. Test totals grew as new cases were added.
 
+- [Installable preview](#installable-preview) · [Discovery and day replay](#discovery-and-day-replay) · [Online playback](#optional-online-music-on-android-12) · [Six widgets](#home-screen-widgets-on-android-12)
 - [Picture, captions and screen changes](#surface-transitions-and-captions) · [Minimizing a video](#minimizing-a-video) · [Formats](#format-checks)
 - [Permissions and recovery](#permissions-document-selection-and-storage-recovery) · [Limited access](#guidance-for-limited-libraries) · [SD cards](#removable-storage) · [Changing media IDs](#reconnecting-a-card-on-android-81)
 - [Mixed playlists](#mixed-playlist-editing) · [Shuffle and Play next](#play-next-during-shuffle) · [Power and interruptions](#power-interruptions-and-output)
 - [Large collections](PERFORMANCE.md#runtime-pass) · [Startup measurements](PERFORMANCE.md) · [Release checks](RELEASE.md)
+
+## Installable preview
+
+[Suna 0.2.0 Preview 1](https://github.com/shresthashim/suna/releases/tag/v0.2.0-preview.1) combines optional online listening and the six widget styles. The two public assets are the [APK](https://github.com/shresthashim/suna/releases/download/v0.2.0-preview.1/suna-0.2.0-preview.1.apk) and its [SHA-256 file](https://github.com/shresthashim/suna/releases/download/v0.2.0-preview.1/SHA256SUMS). Both anonymous GitHub downloads followed HTTPS redirects. The downloaded APK matched the local file byte for byte and passed signature verification.
+
+| Package check | Result |
+| --- | --- |
+| Source | [`6f4fcd9`](https://github.com/shresthashim/suna/commit/6f4fcd9e313a11c962438664c2e1231e50440171) · `v0.2.0-preview.1` · version code 3 |
+| Android | `com.suna.player` · minimum API 26 · target API 37 · ARM and x86, 32-bit and 64-bit |
+| Size | 3,468,481 bytes · one installable APK |
+| Build | R8 optimized, resources shrunk and debugging disabled. Same development certificate as the 0.1.0 preview. |
+| APK SHA-256 | `cf32b0d31a5da4229feb887068a6f369cd3074a3004282fdc185d501484cffe8` |
+| Certificate SHA-256 | `efe479887e6d78720352d4563184fed9a4676dab50f5d9f2428c12908c6b99d2` |
+| Access | Internet permission for optional features. Media permissions and selected folders remain separate. No microphone or broad file management permission. |
+
+**Update on Android 12.** Installed the previous GitHub APK on a fresh x86_64 AOSP emulator and updated in place with the new preview in airplane mode. The existing media permission, favorite, three timed lyric lines and paused 11-item queue survived. The player reported 1,897 ms before the update and 1,904 ms after it. Android kept the two existing widget IDs and their hosts. The old launcher pin showed the song and artwork as Minimal.
+
+Pinned the remaining five designs from Suna. Android reported six bindings in Launcher3 and six in a separate test host. Minimal started the local track and AMOLED paused the same session at 3,667 ms. The Lyrics widget showed the imported line and Artwork showed the favorite.
+
+**Live playback after updating.** With connectivity restored, Android reported no traffic for the app UID before online music was enabled. After enabling it, a search returned a 3:34 Audius track that played in the optimized APK. With the display asleep, two pairs of play and pause events sent through Android’s `AudioManager` moved the position from 7,429 to 10,740 to 13,793 ms. The event log showed no app crash or ANR. The [earlier Android 12 focus timeout](#optional-online-music-on-android-12) remains a physical-device test case.
 
 ## Discovery and day replay
 
@@ -67,7 +88,7 @@ The gallery and controls were exercised on an isolated Android 12 (API 31, x86_6
 
 ## GitHub Preview 1
 
-On 29 December 2026 the [GitHub pre-release](https://github.com/shresthashim/suna/releases/tag/v0.1.0-preview.1) shipped one installable APK and its [checksum](https://github.com/shresthashim/suna/releases/download/v0.1.0-preview.1/SHA256SUMS). The embedded source revision matches the Git tag. A signed-out download returned HTTP 200 and matched the locally verified APK byte for byte.
+On 29 December 2026 the 0.1.0 GitHub preview shipped one installable APK and its checksum. The embedded source revision matches the Git tag. A signed-out download returned HTTP 200 and matched the locally verified APK byte for byte.
 
 | Property | Verified value |
 | --- | --- |
