@@ -61,6 +61,7 @@ To try Lyrics, play a song and load a matching LRC file in **Lyrics**. Timed lin
 | Statistics | Week, month, year and all-time totals, streaks, play counts, history and optional day replay | [Calendar and playlist views](GALLERY.md#search-rediscover-and-replay). Day replay has a 90-day window. History and position saving have independent switches. |
 | Appearance | Dark, AMOLED, light and adaptive themes, accent choice, cover colors, haptics and motion settings | [Design system](DESIGN_SYSTEM.md). The interface is in English. Local titles can use Devanagari and other scripts supported by the device. |
 | Controls | Full player, mini player, swipe gestures, six home screen widgets, launcher shortcuts, screen reader actions and adjustable text | [Widgets](#home-screen-widgets) and [large text](GALLERY.md#small-screens-and-larger-text). Adaptive layouts respond to window size. Check actual foldable hinges, switches and TalkBack on hardware. |
+| Updates | Check the installed version and open the latest GitHub release from **Settings → About Suna** | Suna hands the link to Android only when you tap. Choose **Update** to keep your data. [Signing and installation](RELEASE.md#github-apk) |
 | Data | User-selected local backup, transactional restore and history clearing | [Backup contents](ARCHITECTURE.md#portable-library-backup). JSON exports can contain private details. Keep them in a trusted location. Audio, video and cover files stay separate. |
 
 ## Online music
