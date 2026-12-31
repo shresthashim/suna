@@ -4,7 +4,7 @@
 
 **Your music and videos, offline first.** Open a concert video and tap **Listen**. The sound keeps playing with the screen off. Tap **Watch** to bring the picture back at the same moment.
 
-[Search Audius](#listen-beyond-your-library) when you want to stream, mix online songs with your own or pin one of [six widgets](#six-home-screen-widgets). No ads or sign-in.
+[Explore online music](#listen-beyond-your-library), mix streams with your files or pin one of [six widgets](#six-home-screen-widgets). No Suna ads, account or analytics.
 
 [![Download the Suna APK for Android](brand/download-apk.svg)](https://github.com/shresthashim/suna/releases/download/v0.2.0-preview.1/suna-0.2.0-preview.1.apk)
 
@@ -74,18 +74,20 @@ A filename alone doesn’t tell you the codec. Open **File details** to inspect 
 
 | Search online | Build a local radio mix | Replay a day |
 | :---: | :---: | :---: |
-| [![Online song search and a weekly chart](docs/screenshots/online-search.png)](docs/ONLINE.md) | [![On-device radio suggestions with reasons](docs/screenshots/local-radio.png)](docs/FEATURES.md#rediscover-your-library) | [![Listening calendar with a day selected](docs/screenshots/calendar.png)](docs/GALLERY.md#search-rediscover-and-replay) |
+| [![YouTube Music, Audius and the global top 100](docs/screenshots/online-search.png)](docs/ONLINE.md) | [![On-device radio suggestions with reasons](docs/screenshots/local-radio.png)](docs/FEATURES.md#rediscover-your-library) | [![Listening calendar with a day selected](docs/screenshots/calendar.png)](docs/GALLERY.md#search-rediscover-and-replay) |
 
-Choose **Search → Online → Enable online music** to listen to public songs from Audius. You can skip media access on the welcome screen. Search by song or artist, paste a public Audius link, or choose a chart by genre. Tap a result to listen with the same player, queue and lock-screen controls you use for local files.
+In **Suna 1.0.0**, open **Search → Online → Enable online music**. YouTube Music appears first. Audius is one tap away. You can skip local media access on the welcome screen.
+
+Search for a title or artist, paste a public song or playlist link, or browse the global charts. Pick a song and use the same player you use for your files.
 
 - **Song radio** previews related music before changing your queue.
-- **Playlists** shows the playable track count before you save a list. Mix streams with your own songs and videos.
-- **Downloads** finds original files artists have made available publicly. Save one in Music, give Suna access to it, and play the device copy in airplane mode.
+- **Playlists** shows which songs loaded before you save a copy. Add local songs and videos to the same list.
+- **Audius → Downloads** finds original files artists have made available publicly. Save a file to Music and play the device copy in airplane mode.
 - **Lyrics** lets you ask LRCLIB for a matching recording. Your own LRC files take priority.
 
-Choose **Other versions** in the player to change the current recording without rebuilding your queue. **Share song link** sends the public Audius page to Android’s share sheet.
+Choose **Other versions** to change the current recording without rebuilding your queue. **Share song link** sends the public page to Android’s share sheet.
 
-Catalog availability varies. **Search YouTube Music** opens another app or browser. [Online listening guide](docs/ONLINE.md)
+If YouTube asks for sign-in, open the song in YouTube Music or tap **Try Audius** to search for the same title and artist. [Online listening guide](docs/ONLINE.md)
 
 ## Rediscover music you own
 
@@ -170,7 +172,6 @@ Run connected tests on a dedicated emulator or test device with no prior Suna in
 
 ```sh
 ./gradlew :app:testDebugUnitTest :app:lintDebug
-./gradlew :app:assemblePreview :app:lintPreview
 ./gradlew :app:connectedDebugAndroidTest
 ./gradlew :app:assembleRelease :app:bundleRelease :app:lintRelease
 ```
@@ -178,11 +179,10 @@ Run connected tests on a dedicated emulator or test device with no prior Suna in
 | Output | Path |
 | --- | --- |
 | Installable debug APK | `app/build/outputs/apk/debug/app-debug.apk` |
-| Installable local preview | `app/build/outputs/apk/preview/app-preview.apk` |
 | Unsigned release APK | `app/build/outputs/apk/release/app-release-unsigned.apk` |
 | Unsigned Android App Bundle | `app/build/outputs/bundle/release/app-release.aab` |
 
-A local preview uses your development key. A production release needs the maintainer's signing key. Keep credentials outside the repository. See [release preparation](docs/RELEASE.md).
+Gradle leaves release artifacts unsigned. The [GitHub APK uses a dedicated signing key](docs/RELEASE.md#github-apk). Keep all credentials outside the repository and use a separate device or profile for your development build.
 
 The [performance guide](docs/PERFORMANCE.md) covers profile generation and Android Macrobenchmark. The benchmark app uses a separate package. Its test audio and benchmark tools stay out of the installable player.
 

@@ -2,6 +2,8 @@
 
 ## Current checks and scope
 
+The [1.0.0 feature run on Android 14](measurements/connected/api34-1.0.json) measured 688 ms for Watch to return and 1,250 ms in the 2,000-entry queue test. The transition recorded zero rebuffers and zero underruns. The emulator ran under a separate 4,224 MiB memory cap. These single-run timings describe that setup. They do not predict streaming startup or physical device performance.
+
 The [Android 12 run for 0.2.0](measurements/connected/api31-0.2.json) measured a 605 ms return to Watch and 858 ms to start within a 2,000-entry queue. The [Android 14 run](measurements/connected/api34-0.2.json) used the same APK pair and recorded 510 ms and 1,203 ms respectively. Both displays were 576 × 1216 at 240 dpi. These numbers describe synthetic local media in an emulator. Online startup and seeking also depend on the service, network and encoding. [Functional online checks](TEST_REPORT.md#optional-online-music-on-android-12) cover playback and offline recovery. Physical battery, mobile data and Bluetooth tests are still open.
 
 Keep Gradle and the emulator separate on memory-constrained hosts. The [direct APK workflow](COMPATIBILITY.md#run-the-apks-directly) builds first and runs the device afterward. The following profiles and larger library measurements retain their original dates and workloads.
