@@ -5,22 +5,30 @@ import android.content.ComponentCallbacks2
 import android.os.StrictMode
 import androidx.room.Room
 import com.suna.player.data.Catalog
-import com.suna.player.data.Settings
 import com.suna.player.data.Pref
+import com.suna.player.data.Settings
+import com.suna.player.data.SunaDatabase
+import com.suna.player.design.Artwork
+import com.suna.player.launcher.WidgetPublisher
 import com.suna.player.online.MusicServices
+import com.suna.player.playback.Engine
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
-import com.suna.player.data.SunaDatabase
-import com.suna.player.design.Artwork
-import com.suna.player.playback.Engine
-import com.suna.player.launcher.WidgetPublisher
-import kotlinx.coroutines.*
-import kotlinx.coroutines.flow.MutableStateFlow
 
 class Suna : Application() {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    val engine = MutableStateFlow<Engine?>(null)
+    private val _engine = MutableStateFlow<Engine?>(null)
+    val engine = _engine.asStateFlow()
+
+    // PlaybackService owns the engine lifetime. Screens and widgets only observe it.
+    internal fun publishEngine(value: Engine?) {
+        _engine.value = value
+    }
+
     val widgets by lazy { WidgetPublisher(this) }
     val settings by lazy { Settings(this, scope) }
     internal val onlineEnabled get() = settings.values.value?.get(Pref.online) == true

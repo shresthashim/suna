@@ -57,7 +57,7 @@ class PlaybackService : MediaSessionService() {
         }.build()
         // Apply the notification controller's policy even on service-only restarts.
         if (Build.VERSION.SDK_INT == Build.VERSION_CODES.R) addSession(session)
-        app.engine.value = engine
+        app.publishEngine(engine)
         widget = app.widgets.watch()
     }
 
@@ -65,7 +65,7 @@ class PlaybackService : MediaSessionService() {
 
     override fun onDestroy() {
         widget.cancel()
-        app.engine.value = null
+        app.publishEngine(null)
         session.release()
         engine.close()
         app.scope.launch { app.widgets.update() }
