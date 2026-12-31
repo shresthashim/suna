@@ -54,7 +54,7 @@ fun Panels() {
                         TrackRow(item, tail = {
                             Action(if (item.mark.favorite) R.drawable.ic_liked else R.drawable.ic_heart, "Favorite",
                                 active = item.mark.favorite) { model.favorite(item) }
-                        }) { model.go(Page.Info, key = item.uri) }
+                        }) { if (item.online) model.play(listOf(item)) else model.go(Page.Info, key = item.uri) }
                         RowAction("Play next", R.drawable.ic_next) { engine?.enqueue(listOf(item), true); close() }
                         RowAction("Add to queue", R.drawable.ic_queue) { engine?.enqueue(listOf(item)); close() }
                         RowAction("Add to playlist", R.drawable.ic_plus) { model.addTo(listOf(item)) }
@@ -68,9 +68,16 @@ fun Panels() {
                             }
                             SwitchLine("Music video", item.musicVideo) { on -> model.mark(item) { it.copy(musicVideo = on) } }
                         }
-                        RowAction("Go to artist", R.drawable.ic_music, item.artist) { model.go(Page.Collection, "Artists", item.artist) }
-                        RowAction("Go to album", R.drawable.ic_library, item.album) { model.go(Page.Collection, "Albums", item.album) }
-                        RowAction("File details", R.drawable.ic_info) { model.go(Page.Info, key = item.uri) }
+                        if (item.online) {
+                            RowAction("Find more on Audius", R.drawable.ic_radio, item.artist) {
+                                model.go(Page.Online)
+                                model.online.search(item.artist)
+                            }
+                        } else {
+                            RowAction("Go to artist", R.drawable.ic_music, item.artist) { model.go(Page.Collection, "Artists", item.artist) }
+                            RowAction("Go to album", R.drawable.ic_library, item.album) { model.go(Page.Collection, "Albums", item.album) }
+                            RowAction("File details", R.drawable.ic_info) { model.go(Page.Info, key = item.uri) }
+                        }
                         if (model.route.title == "Playlist") {
                             val id = model.route.key
                             RowAction("Remove from playlist", R.drawable.ic_minus) {
@@ -106,9 +113,10 @@ fun Panels() {
                         RowAction("New playlist", R.drawable.ic_plus) { model.create(model.pendingItems) }
                         model.mixes.forEach { mix ->
                             RowAction(mix.name, R.drawable.ic_lists, quantity(R.plurals.items, model.playlistItems(mix.id).size)) {
-                                val items = model.pendingItems.map(Item::uri)
+                                val items = model.pendingItems
                                 model.catalog.task {
-                                    model.dao.add(mix.id, items)
+                                    model.dao.rememberStreams(items)
+                                    model.dao.add(mix.id, items.map(Item::uri))
                                     model.catalog.report("Saved to " + mix.name)
                                 }
                                 model.chosen = emptySet()

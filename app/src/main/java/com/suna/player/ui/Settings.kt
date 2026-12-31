@@ -114,9 +114,11 @@ fun SettingsScreen(page: Page) {
                         Modifier.padding(edge), style = type.bodyMedium, color = colors.onSurfaceVariant)
                 }
                 Page.Data -> {
-                    Text("Suna keeps its library on this device. The app has no internet permission. Exported files can contain filenames, folders and listening history. Choose a local destination to keep them on this device.",
+                    Text("Device searches, files and listening history stay on this device. Exported files can contain filenames, folders and listening history. Choose a local destination to keep them private.",
                         Modifier.padding(edge), style = type.bodyLarge)
-                    SettingSwitch("Remember history", Pref.history, "Record plays, listening time and recent searches")
+                    SettingSwitch("Online music", Pref.online,
+                        "Send online searches to Audius and load streams and covers from its media hosts. Turning this off stops streams and keeps your playlists.")
+                    SettingSwitch("Remember history", Pref.history, "Record plays, listening time and recent device searches")
                     RowAction("Clear history", R.drawable.ic_remove, destructive = true) {
                         model.request = Request("Clear listening history?", "This removes play counts, listening time and recent searches. Your queue and saved positions stay.",
                             button = "Clear") {
@@ -128,7 +130,7 @@ fun SettingsScreen(page: Page) {
                         }
                     }
                     Section("Local backup")
-                    Text("Back up playlists, favorites, library edits, imported lyrics, bookmarks, resume points, play counts and daily listening time. Includes accessible files only. Covers, settings, search terms and media files stay separate. Maximum 16 MB.",
+                    Text("Back up playlists, favorites, library edits, imported lyrics, bookmarks, resume points, play counts and daily listening time. Only accessible local recordings are included. Streams, covers, settings, search terms and media files stay separate. Maximum 16 MB.",
                         Modifier.padding(horizontal = edge, vertical = 8.dp), style = type.bodyMedium, color = colors.onSurfaceVariant)
                     RowAction("Save backup", R.drawable.ic_share) { model.choose(FileAction.Backup) }
                     RowAction("Restore backup", R.drawable.ic_download) { model.choose(FileAction.Restore) }
@@ -142,7 +144,7 @@ fun SettingsScreen(page: Page) {
                         Text("Suna Player " + BuildConfig.VERSION_NAME, style = type.titleMedium)
                         Small("com.suna.player")
                         Spacer(Modifier.height(16.dp))
-                        Text("Offline music and video. No ads, sign-in or tracking. Playback formats depend on the device and available decoders.",
+                        Text("Music and video, offline by default. Optional streaming from Audius. No Suna ads, sign-in or analytics. Playback formats depend on the device and available decoders.",
                             style = type.bodyLarge)
                     }
                     RowAction("Open-source licenses", R.drawable.ic_info) { model.go(Page.Licenses) }

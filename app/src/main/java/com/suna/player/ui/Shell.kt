@@ -163,7 +163,7 @@ private fun MainContent() {
         val nav = !full && route.page in primaryPages.keys + Page.Collection
         val typing = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
         val showMini = !full && route.page != Page.Lyrics && model.current != null && model.chosen.isEmpty() &&
-            !(typing && route.page in listOf(Page.AddMedia, Page.Search))
+            !(typing && route.page in listOf(Page.AddMedia, Page.Search, Page.Online))
         Row(Modifier.fillMaxSize().then(if (full) Modifier else Modifier.windowInsetsPadding(WindowInsets.safeDrawing))) {
             if (rail && nav) Navigation(true)
             Column(Modifier.weight(1f)) {
@@ -191,6 +191,7 @@ private fun MainContent() {
                                 Page.OrderPlaylist -> OrderPlaylist(target.key)
                                 Page.Lyrics -> LyricsScreen()
                                 Page.Widgets -> WidgetsScreen(target.title)
+                                Page.Online -> OnlineScreen()
                                 Page.Sound -> SoundScreen()
                                 Page.Stats -> Statistics()
                                 Page.Info -> InfoScreen(target.key)

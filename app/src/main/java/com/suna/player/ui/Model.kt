@@ -12,7 +12,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 
 enum class Page { Home, Library, Search, Playlists, Collection, Player, Video, Sound, Settings, Queue,
-    Lyrics, Stats, Storage, About, Licenses, Info, Appearance, Behavior, Data, AddMedia, OrderPlaylist, Widgets }
+    Lyrics, Stats, Storage, About, Licenses, Info, Appearance, Behavior, Data, AddMedia, OrderPlaylist, Widgets, Online }
 
 data class Route(val page: Page, val title: String = "", val key: String = "") {
     // Keep potentially large selections in the ViewModel, out of the saved state Bundle.
@@ -29,6 +29,7 @@ data class Request(
 class Model(application: Application, savedState: SavedStateHandle) : AndroidViewModel(application) {
     internal val picker = DocumentPicker(savedState)
     val app = application as Suna
+    internal val online = OnlineSearch(app.audius, viewModelScope)
     val catalog = app.catalog
     val dao = catalog.dao
     private val stack = mutableStateListOf(Route(Page.Home))
@@ -65,6 +66,7 @@ class Model(application: Application, savedState: SavedStateHandle) : AndroidVie
     init {
         viewModelScope.launch {
             app.settings.values.filterNotNull().collect {
+                if (!it[Pref.online]) online.edit("")
                 options = it
                 if (!loaded && it[Pref.welcomed] && isVisible) catalog.scan()
                 loaded = true
@@ -173,7 +175,10 @@ class Model(application: Application, savedState: SavedStateHandle) : AndroidVie
         chosen = if (item.uri in chosen) chosen - item.uri else chosen + item.uri
     }
     fun mark(item: Item, edit: (Mark) -> Mark) {
-        catalog.task { catalog.update(item.uri, edit) }
+        catalog.task {
+            if (item.online) dao.rememberStreams(listOf(item))
+            catalog.update(item.uri, edit)
+        }
     }
     fun favorite(item: Item) = mark(item) { it.copy(favorite = !it.favorite) }
     fun addTo(items: List<Item>) {
@@ -184,6 +189,7 @@ class Model(application: Application, savedState: SavedStateHandle) : AndroidVie
         panel = null
         request = Request("New playlist", "Playlist name", "", "Create") { name ->
             catalog.task {
+                dao.rememberStreams(items)
                 val mix = catalog.create(name, items.map(Item::uri))
                 withContext(Dispatchers.Main) {
                     chosen = emptySet()

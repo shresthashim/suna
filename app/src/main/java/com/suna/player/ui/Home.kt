@@ -234,7 +234,7 @@ private fun Featured(item: Item, position: Long, active: Boolean, items: List<It
 @Composable
 fun TrackRow(
     item: Item, selected: Boolean = false, selecting: Boolean = false, subtitle: String = item.credit,
-    long: (() -> Unit)? = null, tail: (@Composable () -> Unit)? = null, click: () -> Unit,
+    long: (() -> Unit)? = null, tail: (@Composable () -> Unit)? = null, art: Art? = null, click: () -> Unit,
 ) {
     val model = ui
     val playing = model.state.current?.uri == item.uri
@@ -245,7 +245,7 @@ fun TrackRow(
         .padding(start = edge, end = 6.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Box(contentAlignment = Alignment.Center) {
-            Cover(item, Modifier.size(52.dp), 8.dp)
+            Cover(item, Modifier.size(52.dp), 8.dp, art = art)
             if (selected || (playing && model.state.playing) || item.video) {
                 Box(Modifier.size(52.dp).clip(RoundedCornerShape(8.dp)).background(Color.Black.copy(alpha = .42f)),
                     contentAlignment = Alignment.Center) {
