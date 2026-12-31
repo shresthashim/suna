@@ -3,7 +3,10 @@ package com.suna.player.playback
 import androidx.annotation.OptIn
 import androidx.core.net.toUri
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.ByteArrayDataSource
+import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.TransferListener
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.ResolvingDataSource
@@ -29,7 +32,43 @@ internal fun playbackSources(app: Suna): DefaultMediaSourceFactory {
         .setConnectTimeoutMs(10_000)
         .setReadTimeoutMs(15_000)
     val data = DefaultDataSource.Factory(app, http)
-    return DefaultMediaSourceFactory(ResolvingDataSource.Factory(data) { spec ->
-        resolveSource(spec, app.onlineEnabled)
+    val ordinary = ResolvingDataSource.Factory(data) { spec -> resolveSource(spec, app.onlineEnabled) }
+    return DefaultMediaSourceFactory(DataSource.Factory {
+        SunaDataSource(ordinary.createDataSource(), ByteArrayDataSource { uri ->
+            app.music.playback.read(uri.toString())
+        })
     })
+}
+
+/** Route only internal public recording IDs and numbered HLS segments to the music resolver. */
+@OptIn(UnstableApi::class)
+private class SunaDataSource(private val ordinary: DataSource, private val music: DataSource) : DataSource {
+    private var current: DataSource? = null
+
+    override fun addTransferListener(listener: TransferListener) {
+        ordinary.addTransferListener(listener)
+        music.addTransferListener(listener)
+    }
+
+    override fun open(dataSpec: DataSpec): Long {
+        check(current == null)
+        val next = when (dataSpec.uri.scheme) {
+            "youtube", "sunapart" -> music
+            else -> ordinary
+        }
+        current = next
+        return next.open(dataSpec)
+    }
+
+    override fun getUri() = current?.uri
+    override fun getResponseHeaders() = current?.responseHeaders.orEmpty()
+
+    override fun read(buffer: ByteArray, offset: Int, length: Int) =
+        checkNotNull(current).read(buffer, offset, length)
+
+    override fun close() {
+        val previous = current
+        current = null
+        previous?.close()
+    }
 }

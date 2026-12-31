@@ -48,11 +48,20 @@ internal class Http(private val enabled: () -> Boolean) {
 
     suspend fun read(
         url: String, limit: Int, type: String = "application/json", io: CoroutineDispatcher = Dispatchers.IO,
+    ) = bytes(url, limit, listOf(type), io) { it.instanceFollowRedirects = type == "image/" }
+
+    suspend fun bytes(
+        url: String,
+        limit: Int,
+        types: List<String>,
+        io: CoroutineDispatcher = Dispatchers.IO,
+        configure: (HttpsURLConnection) -> Unit = {},
     ) = request(url, io) { request, active ->
-        request.instanceFollowRedirects = type == "image/"
+        configure(request)
+        if (!active()) throw IOException()
         val status = request.responseCode
         if (status != 200) throw CatalogError(status)
-        if (request.contentLengthLong > limit || request.contentType?.startsWith(type, true) != true)
+        if (request.contentLengthLong > limit || types.none { request.contentType?.startsWith(it, true) == true })
             throw IOException()
         val buffer = ByteArray(8192)
         val bytes = ByteArrayOutputStream()

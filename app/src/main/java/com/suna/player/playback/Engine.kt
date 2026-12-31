@@ -57,7 +57,9 @@ fun Item.playable(subtitles: List<MediaItem.SubtitleConfiguration> = emptyList()
     require(online || uri.startsWith("content://"))
     require(subtitles.all { it.uri.scheme == "content" })
     return MediaItem.Builder().setMediaId(uri).setUri(uri).setTag(this)
-        .apply { if (online) setMimeType(MimeTypes.AUDIO_MPEG) }
+        .apply {
+            if (online) setMimeType(if (media.source == YOUTUBE) MimeTypes.APPLICATION_M3U8 else MimeTypes.AUDIO_MPEG)
+        }
         .setSubtitleConfigurations(subtitles)
         .setMediaMetadata(MediaMetadata.Builder().setTitle(title).setArtist(artist).setAlbumTitle(album)
             .setMediaType(if (video) MediaMetadata.MEDIA_TYPE_VIDEO else MediaMetadata.MEDIA_TYPE_MUSIC)
@@ -142,7 +144,7 @@ class Engine(private val app: Suna) : Player.Listener {
                     if (uri == null || !app.onlineEnabled) return@collectLatest
                     try {
                         val result = catalog.detailsFor(uri)
-                            ?: withTimeoutOrNull(15_000) { app.audius.details(listOf(uri)).singleOrNull() }
+                            ?: withTimeoutOrNull(15_000) { app.music.details(listOf(uri)).singleOrNull() }
                             ?: return@collectLatest
                         val current = state.current ?: return@collectLatest
                         if (!app.onlineEnabled || uri != current.uri || !current.needsDetails) return@collectLatest
@@ -741,7 +743,10 @@ class Engine(private val app: Suna) : Player.Listener {
         if (state.current?.online == true) {
             // Don't retry other streams automatically during a network outage.
             player.pause()
-            reportFailure("Couldn't stream this track. Check your connection and tap play to retry.", error)
+            val unavailable = generateSequence<Throwable>(error) { it.cause }
+                .any { it is com.suna.player.online.UnavailableMusic }
+            reportFailure(if (unavailable) "This song isn’t available to stream. Try another version."
+                else "Couldn't stream this track. Check your connection and tap play to retry.", error)
             return
         }
         if (player.playerError === error && player.playbackState == Player.STATE_IDLE &&

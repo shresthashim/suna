@@ -68,6 +68,7 @@ dependencies {
     implementation(libs.compose.foundation)
     implementation(libs.compose.material)
     implementation(libs.media.player)
+    implementation(libs.media.hls)
     implementation(libs.media.session)
     implementation(libs.media.ui)
     implementation(libs.media.compose)
