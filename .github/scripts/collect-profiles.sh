@@ -25,8 +25,5 @@ mkdir -p "$RUNNER_TEMP/journeys"
 find "$captures" -type f \( -name '*launch-startup-prof.txt' -o -name '*listen-baseline-prof.txt' \) \
   -exec cp '{}' "$RUNNER_TEMP/journeys/" \;
 find "$captures" -type f -name '*-prof.txt' -printf '%f\n'
-python3 tools/import_profiles.py "$RUNNER_TEMP/journeys" | tee -a "$GITHUB_STEP_SUMMARY"
-
-for profile in app/src/main/baselineProfiles/*-prof.txt; do
-  profgen validate "$profile"
-done
+python3 tools/import_profiles.py "$RUNNER_TEMP/journeys" \
+  --apk app/build/outputs/apk/profile/app-profile.apk | tee -a "$GITHUB_STEP_SUMMARY"
