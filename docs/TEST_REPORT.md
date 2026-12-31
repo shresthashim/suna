@@ -32,9 +32,17 @@ Pinned the remaining five designs from Suna. Android reported six bindings in La
 
 **Live playback after updating.** With connectivity restored, Android reported no traffic for the app UID before online music was enabled. After enabling it, a search returned a 3:34 Audius track that played in the optimized APK. With the display asleep, two pairs of play and pause events sent through Android’s `AudioManager` moved the position from 7,429 to 10,740 to 13,793 ms. The event log showed no app crash or ANR. The [earlier Android 12 focus timeout](#optional-online-music-on-android-12) remains a physical-device test case.
 
+### Android 14 verification
+
+On 31 December 2026, a fresh Android 14 x86_64 AOSP emulator (API 34, 576 × 1216 at 240 dpi, 4 KB pages) ran the same debug and instrumentation APKs as Android 12 in airplane mode. All [45 tests](measurements/connected/api34-0.2.json) passed in 97.985 s. A second extraction from the logs produced an identical report. No crash or ANR appeared in the run.
+
+After removing the two test packages, installed the signed-out GitHub download and chose **Skip for now**. Both music and video read permissions stayed denied. A public Audius track played after opt-in. With the display asleep, two play and pause cycles sent through Android’s audio service advanced the position from 9,330 to 12,321 to 15,385 ms. A test host bound all six widgets. Vinyl resumed the stream and Artwork paused the same session at 17,959 ms. The event log showed no crash or ANR during the playback check.
+
+The [realme 9 Pro+ report](#preview-1-user-feedback) concerns 0.1.0. The Android 14 work above used an emulator.
+
 ## Discovery and day replay
 
-The [final debug run](measurements/connected/api31-0.2.json) used app sources through [59e4e34](https://github.com/shresthashim/suna/commit/59e4e34515dfade6e59933c6f1dc166508d6335d) on a fresh Android 12 AOSP emulator in airplane mode. AndroidJUnitRunner reported 45 passes in 94.983 s. The report tool checked all expected methods and Android logs twice before clearing device data. No crash or ANR appeared during this run. The earlier locked-screen observation in the [online checks](#optional-online-music-on-android-12) remains open.
+The [Android 12 debug run](measurements/connected/api31-0.2.json) used app sources through [59e4e34](https://github.com/shresthashim/suna/commit/59e4e34515dfade6e59933c6f1dc166508d6335d) on a fresh Android 12 AOSP emulator in airplane mode. AndroidJUnitRunner reported 45 passes in 94.983 s. The report tool checked all expected methods and Android logs twice before clearing device data. No crash or ANR appeared during this run. The earlier locked-screen observation in the [online checks](#optional-online-music-on-android-12) remains open.
 
 | Check | Result |
 | --- | --- |

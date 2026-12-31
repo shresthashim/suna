@@ -7,7 +7,7 @@
 - Day replay starts with new plays after enabling it. Earlier totals have no per-song breakdown. Missing media and disabled streams cannot play until access returns.
 - Widget size, placement and pinning depend on the launcher. The Lyrics widget pauses automatic line changes in Battery Saver. Quick mix shares its source across pins.
 - [Online music](ONLINE.md) uses public Audius recordings. Availability, delivery speed and artist download rights can vary. A saved online song may initially show its ID until playback or a title refresh. Public YouTube Music search opens externally.
-- An Android 12 emulator logged [window focus timeouts during a locked-screen test](TEST_REPORT.md#optional-online-music-on-android-12). The audio-control retest passed. Confirm headset and lock-screen controls on a phone.
+- An Android 12 emulator logged [window focus timeouts during a locked-screen test](TEST_REPORT.md#optional-online-music-on-android-12). The audio-control retests passed on the updated APK and a [fresh Android 14 installation](TEST_REPORT.md#android-14-verification). Confirm headset and lock-screen controls on a phone.
 
 ## Hardware and production
 
