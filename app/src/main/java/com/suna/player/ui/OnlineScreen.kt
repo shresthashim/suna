@@ -197,6 +197,10 @@ private fun Model.openExternal(context: Context, url: String) {
     }
 }
 
+internal fun Model.openLatestRelease(context: Context) {
+    openExternal(context, "https://github.com/shresthashim/suna/releases/latest")
+}
+
 internal fun Model.openSong(context: Context, item: Item) {
     if (options[Pref.online] && item.online) musicUrl(item.uri)?.let { openExternal(context, it) }
 }

@@ -11,6 +11,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.suna.player.BuildConfig
 import com.suna.player.R
@@ -139,6 +140,7 @@ fun SettingsScreen(page: Page) {
                     RowAction("Restore backup", R.drawable.ic_download) { model.choose(FileAction.Restore) }
                 }
                 Page.About -> {
+                    val context = LocalContext.current
                     Column(Modifier.padding(edge)) {
                         Wordmark(154.dp)
                         Spacer(Modifier.height(12.dp))
@@ -147,8 +149,14 @@ fun SettingsScreen(page: Page) {
                         Text("Suna Player " + BuildConfig.VERSION_NAME, style = type.titleMedium)
                         Small("com.suna.player")
                         Spacer(Modifier.height(16.dp))
-                        Text("Music and video, offline by default. Optional streaming from Audius. No Suna ads, sign-in or analytics. Playback formats depend on the device and available decoders.",
+                        Text("Play music and videos offline. For YouTube Music and Audius, open Search → Online.",
                             style = type.bodyLarge)
+                        Spacer(Modifier.height(12.dp))
+                        Text("Suna has no ads, accounts or analytics. Supported formats depend on your device.",
+                            style = type.bodyLarge)
+                    }
+                    RowAction("Latest release on GitHub", R.drawable.ic_external, "View release notes and download the APK") {
+                        model.openLatestRelease(context)
                     }
                     RowAction("Open-source licenses", R.drawable.ic_info) { model.go(Page.Licenses) }
                 }

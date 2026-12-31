@@ -1,7 +1,12 @@
 package com.suna.player
 
+import android.app.Activity
+import android.app.Instrumentation
+import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.os.PatternMatcher
 import android.os.SystemClock
 import androidx.media3.common.C
 import androidx.media3.common.Player
@@ -13,6 +18,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import com.suna.player.ui.Model
+import com.suna.player.ui.Page
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.suna.player.data.*
@@ -83,6 +89,41 @@ class NavigationTest {
         waitFor(hasContentDescription("Refresh"))
         screen.onNodeWithContentDescription("Refresh").assertIsDisplayed()
         assertTrue(runBlocking { app.settings.read()[Pref.welcomed] })
+    }
+
+    @Test fun aboutOffersBothCatalogsAndOpensTheReleaseOnlyOnTap() {
+        val app = screen.activity.application as Suna
+        val options = runBlocking { app.settings.read() }
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val filter = IntentFilter(Intent.ACTION_VIEW).apply {
+            addDataScheme("https")
+            addDataAuthority("github.com", null)
+            addDataPath("/shresthashim/suna/releases/latest", PatternMatcher.PATTERN_LITERAL)
+        }
+        val monitor = instrumentation.addMonitor(filter, Instrumentation.ActivityResult(Activity.RESULT_CANCELED, null), true)
+        try {
+            runBlocking {
+                app.settings.set(Pref.welcomed, true)
+                app.settings.set(Pref.online, false)
+            }
+            screen.activityRule.scenario.onActivity {
+                ViewModelProvider(it)[Model::class.java].go(Page.Settings)
+            }
+            waitFor(hasText("About Suna"))
+            screen.onNodeWithText("About Suna").performScrollTo().performClick()
+            screen.onNodeWithText("YouTube Music and Audius", substring = true).assertIsDisplayed()
+            val link = screen.onNodeWithText("Latest release on GitHub").performScrollTo().assertIsDisplayed()
+            assertEquals(0, monitor.hits)
+            link.performClick()
+            assertEquals(1, monitor.hits)
+            assertFalse(runBlocking { app.settings.read()[Pref.online] })
+        } finally {
+            instrumentation.removeMonitor(monitor)
+            runBlocking {
+                app.settings.set(Pref.welcomed, options[Pref.welcomed])
+                app.settings.set(Pref.online, options[Pref.online])
+            }
+        }
     }
 
     @Test fun onboardingSearchPlaybackAndPlaylist() {
