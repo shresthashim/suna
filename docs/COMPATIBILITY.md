@@ -97,3 +97,15 @@ python3 tools/device_report.py --instrumentation "$report"
 ```
 
 The terminal status alone can be the same for a passing and failing run. The report tool requires a successful start and finish pair for every expected method, a matching test count and the complete device log. Inspect any failure in the temporary file. Keep the raw output private. After checking the results, remove the two test installations from the disposable emulator before another clean run.
+
+## Run on a hosted emulator
+
+The [Android device tests workflow](../.github/workflows/device.yml) runs on demand. Open [Actions → Android device tests](https://github.com/shresthashim/suna/actions/workflows/device.yml), select **Run workflow**, then choose a reviewed branch and API 34 or 26. From a terminal with GitHub CLI, use the following command.
+
+```sh
+gh workflow run device.yml --ref main -f api=34
+```
+
+The hosted Linux runner builds the debug and test APKs, starts a fresh AOSP x86_64 emulator, and checks the requested API before installation. It uses the same direct test runner and [result checks](../tools/device_report.py) as the local procedure above. The job summary shows the validated test count, system version, memory page size and playback measurements. Raw logs and APKs stay on the disposable runner.
+
+A passing run covers the selected virtual device. Check Bluetooth, removable storage, interruptions and battery use on physical hardware separately.
