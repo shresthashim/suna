@@ -41,7 +41,7 @@ The 0.1.0 and 0.2.0 previews used the same development certificate. Version 1.0.
 ### Verify a GitHub download
 
 1. Download `suna.apk` and `SHA256SUMS` from the same release. Run `sha256sum -c SHA256SUMS` in that folder. The APK hash and the certificate fingerprints above serve different purposes.
-2. Check out the source for that tag. With Android command-line tools available, use the following check for 1.0.0. It checks the non-debuggable manifest, native alignment, source revision, certificate rotation and installed data capability at the same time.
+2. Check out the source for that tag. With Android command-line tools available, use the following check for 1.0.0. It checks the non-debuggable manifest, native alignment, source revision, certificate rotation and upgrade capabilities at the same time.
 
 ```sh
 python3 tools/verify_github.py /path/to/suna.apk \
@@ -110,6 +110,6 @@ Check available memory and disk space first. Keep system images on disk. Close t
 
 The release build type intentionally has no signing configuration. Archive the mapping from `app/build/outputs/mapping/release` privately with the matching version and checksums. Never check in signing keys, passwords or local signing files.
 
-For GitHub, retain the original signing key for APK v2 and use the dedicated successor for v3. Use [apksigner](https://developer.android.com/tools/apksigner) with the established proof of rotation, legacy signer first, `--rotation-min-sdk-version 28`, and the original signer’s installed-data capability. Keep an encrypted backup of both keystores, their access credentials and the lineage outside the source tree. Never substitute a developer’s newly generated debug keystore. Check the resulting APK with the [GitHub verifier](#verify-a-github-download).
+For GitHub, retain the original signing key for APK v2 and use the dedicated successor for v3. Use [apksigner](https://developer.android.com/tools/apksigner) with the established proof of rotation, legacy signer first, `--rotation-min-sdk-version 28`, and the original signer’s installed-data and permission capabilities. Android checks ownership of the signature-protected receiver permission that AndroidX adds to the manifest during an update. Keep the legacy signer’s shared UID, rollback and authentication capabilities disabled. Keep an encrypted backup of both keystores, their access credentials and the lineage outside the source tree. Never substitute a developer’s newly generated debug keystore. Check the resulting APK with the [GitHub verifier](#verify-a-github-download).
 
 Any future store upload requires separate authorization and the checks above. Follow [Android app signing](https://developer.android.com/studio/publish/app-signing) and [bundletool](https://developer.android.com/tools/bundletool) for the target distribution channel.

@@ -27,14 +27,15 @@ class GitHubReleaseTest(unittest.TestCase):
             with self.subTest(api=api), self.assertRaises(SystemExit):
                 audit.check_signer(info, api)
 
-    def test_lineage_allows_installed_data_and_no_other_legacy_capabilities(self):
+    def test_lineage_keeps_installed_data_and_the_apps_receiver_permission(self):
         info = (f"Signer #1 in lineage certificate SHA-256 digest: {audit.LEGACY}\n"
                 "Has installed data capability: true\nHas shared UID capability    : false\n"
-                "Has permission capability    : false\nHas rollback capability      : false\n"
+                "Has permission capability    : true\nHas rollback capability      : false\n"
                 "Has auth capability          : false\n"
                 f"Signer #2 in lineage certificate SHA-256 digest: {audit.RELEASE}\n")
         audit.check_lineage(info)
-        for bad in [info.replace("true", "false"), info.replace("false", "true"),
+        for bad in [info.replace("permission capability    : true", "permission capability    : false"),
+                    info.replace("data capability: true", "data capability: false"), info.replace("false", "true"),
                     info.replace(audit.LEGACY, audit.RELEASE), info.replace("auth", "unknown")]:
             with self.assertRaises(SystemExit):
                 audit.check_lineage(bad)

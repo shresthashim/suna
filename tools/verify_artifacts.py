@@ -43,6 +43,11 @@ def check_manifest(xml, debug):
           and sdk.get(ANDROID + "targetSdkVersion") == "37", "Review supported Android versions")
     permissions = {tag.get(ANDROID + "name") for tag in root if tag.tag.startswith("uses-permission")}
     check(permissions == ALLOWED, f"Review changed permissions {permissions ^ ALLOWED}")
+    declared = root.findall("permission")
+    check(len(declared) == 1 and
+          declared[0].get(ANDROID + "name") == PACKAGE + ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" and
+          declared[0].get(ANDROID + "protectionLevel") in {"signature", "0x00000002", "0x2", "2"},
+          "Review the signature-only AndroidX receiver permission")
     for permission in root:
         if not permission.tag.startswith("uses-permission"):
             continue
