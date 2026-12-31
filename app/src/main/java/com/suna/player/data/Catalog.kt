@@ -101,7 +101,7 @@ internal fun buildLibrary(
             existing else Item(file, mark)
         // Online references can resolve in a chosen playlist or saved queue. Never add them
         // to local search, folders, device-wide shuffle or automatic home recommendations.
-        if (file.source == AUDIUS) {
+        if (file.source == AUDIUS || file.source == YOUTUBE) {
             if (filter.online && file.online && !mark.hidden) streams.add(item)
             continue
         }

@@ -194,7 +194,7 @@ fun Browser(route: Route, twoColumns: Boolean) {
                     search && text.isNotBlank() -> Empty("No matches", "Try a shorter name or another filter.")
                     lists || cat == "Playlists" -> Empty("Make your first mix", "Pick songs and videos, then put them in your own order.",
                         "New playlist") { model.create() }
-                    mix != null && !model.options[Pref.online] && entries[mix.id].orEmpty().any { trackId(it.uri) != null } ->
+                    mix != null && !model.options[Pref.online] && entries[mix.id].orEmpty().any { isStreamUri(it.uri) } ->
                         Empty("Online music is off", "Your playlist is saved. Enable online music to play its streams.",
                             "Online music") { model.go(Page.Online) }
                     mix != null && savedCount > 0 -> Empty("Recordings unavailable",
@@ -241,7 +241,7 @@ fun Browser(route: Route, twoColumns: Boolean) {
                             else TextButton({ model.online.refresh(rows) }) {
                                 Glyph(R.drawable.ic_refresh, size = 18.dp)
                                 Spacer(Modifier.width(8.dp))
-                                Text("Refresh titles from Audius")
+                                Text("Refresh saved titles")
                             }
                         }
                     }

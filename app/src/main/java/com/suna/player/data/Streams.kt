@@ -5,13 +5,30 @@ package com.suna.player.data
  * short-lived CDN links. Search results are transient until the listener uses a track.
  */
 internal const val AUDIUS = "audius"
+internal const val YOUTUBE = "youtube"
+
+internal enum class Provider(val label: String) {
+    YouTube("YouTube Music"), Audius("Audius")
+}
+
+internal val videoIdPattern = Regex("[a-zA-Z0-9_-]{11}")
+internal fun youtubeId(uri: String): String? = if (uri.startsWith("youtube:"))
+    uri.substringAfter(':').takeIf(videoIdPattern::matches) else null
+
+internal val Item.provider get() = if (media.source == YOUTUBE) Provider.YouTube else Provider.Audius
+internal fun isStreamUri(uri: String) = youtubeId(uri) != null || trackId(uri) != null
+
 internal val idPattern = Regex("[A-Za-z0-9]{1,32}")
 private val imagePattern = Regex("[A-Za-z0-9]{20,95}")
 
 internal fun trackId(uri: String): String? = if (uri.startsWith("audius:"))
     uri.substringAfter(':').takeIf(idPattern::matches) else null
 
-internal val Media.online: Boolean get() = source == AUDIUS && !video && trackId(uri) != null
+internal val Media.online: Boolean get() = !video && when (source) {
+    AUDIUS -> trackId(uri) != null
+    YOUTUBE -> youtubeId(uri) != null
+    else -> false
+}
 internal val Item.online: Boolean get() = media.online
 
 internal data class StreamResult(
@@ -26,8 +43,22 @@ internal val Item.needsDetails get() = online && duration == 0L
 
 /** Room keeps the listener's bookmark. Provider labels, artwork and access flags live in memory. */
 internal fun streamBookmark(uri: String): Media? {
+    youtubeId(uri)?.let { id ->
+        return Media(uri, YOUTUBE, id, "", false, title = "YouTube track $id", artist = "Saved stream")
+    }
     val id = trackId(uri) ?: return null
     return Media(uri, AUDIUS, id, "", false, title = "Audius track $id", artist = "Saved stream")
+}
+
+internal fun youtubeResult(
+    id: String, title: String, artist: String, album: String, seconds: Long, channel: String?,
+): StreamResult? {
+    if (!videoIdPattern.matches(id) || title.isBlank() || seconds !in 1..604_800L) return null
+    fun String.label() = trim().take(200).replace('\n', ' ').replace('\r', ' ')
+    val media = Media(uri = "youtube:$id", source = YOUTUBE, file = id, folder = "", video = false,
+        title = title.label(), artist = artist.label().ifBlank { "YouTube Music" },
+        album = album.label().ifBlank { "YouTube Music" }, duration = seconds * 1000L)
+    return StreamResult(Item(media), cover = media.uri, uploader = channel)
 }
 
 internal fun streamResult(
