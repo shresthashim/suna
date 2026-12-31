@@ -2,11 +2,51 @@
 
 Start with the [Android playback checks](COMPATIBILITY.md) for comparable results across versions. The dated checkpoints below record what changed and which checks ran at each stage. Test totals grew as new cases were added.
 
-- [Two online catalogs](#two-online-catalogs-on-android-14) · [Installable preview](#installable-preview) · [Discovery and day replay](#discovery-and-day-replay) · [Online playback](#optional-online-music-on-android-12) · [Six widgets](#home-screen-widgets-on-android-12)
+- [Suna 1.0.0 on GitHub](#suna-100-on-github) · [Two online catalogs](#two-online-catalogs-on-android-14) · [Installable preview](#installable-preview) · [Discovery and day replay](#discovery-and-day-replay) · [Online playback](#optional-online-music-on-android-12) · [Six widgets](#home-screen-widgets-on-android-12)
 - [Picture, captions and screen changes](#surface-transitions-and-captions) · [Minimizing a video](#minimizing-a-video) · [Formats](#format-checks)
 - [Permissions and recovery](#permissions-document-selection-and-storage-recovery) · [Limited access](#guidance-for-limited-libraries) · [SD cards](#removable-storage) · [Changing media IDs](#reconnecting-a-card-on-android-81)
 - [Mixed playlists](#mixed-playlist-editing) · [Shuffle and Play next](#play-next-during-shuffle) · [Power and interruptions](#power-interruptions-and-output)
 - [Large collections](PERFORMANCE.md#runtime-pass) · [Startup measurements](PERFORMANCE.md) · [Release checks](RELEASE.md)
+
+## Suna 1.0.0 on GitHub
+
+[Release v1.0.0](https://github.com/shresthashim/suna/releases/tag/v1.0.0) was built from [`a5819df`](https://github.com/shresthashim/suna/commit/a5819df7977e15b37717bc7aa3ea8c05b79bb0ae). Code 4, package `com.suna.player`, minimum API 26, target API 37. The optimized APK is 3,549,661 bytes. [Latest APK](https://github.com/shresthashim/suna/releases/latest/download/suna.apk) · [Latest SHA-256](https://github.com/shresthashim/suna/releases/latest/download/SHA256SUMS)
+
+```text
+eb9bb9735f185fa6039e0cec36300b49d74943051ebfd97a7a407f2a0317cfb0  suna.apk
+```
+
+### Build and test results
+
+- All 101 JVM tests, 25 Python tooling tests and 53 Android tests passed. AndroidJUnitRunner completed in 101.932 seconds on an Android 14 x86_64 emulator with 4 KiB pages. The regression tests check that queue confirmations leave the mini-player tappable and that the GitHub link opens on demand without enabling streaming.
+- The [Android measurements](measurements/connected/api34-1.0-final.json) come from the debug test suite. Watch returned in 541 ms with zero rebuffers and zero underruns. The 2,000-item queue test took 930 ms.
+- Debug and release lint each reported zero errors and warnings, with one launcher shortcut ranking hint. The debug APK, optimized APK and unsigned bundle passed the [artifact checks](../tools/verify_artifacts.py). Regenerating the dependency inventory produced the same 146 entries.
+- The [GitHub verifier](../tools/verify_github.py) checked the signed package, version, source revision, 16 KiB alignment, certificate fingerprints and signing history. Android’s SDK tools accepted the expected signature separately for every API from 26 through 37. These are signature checks. The table below lists the devices that ran the signed app.
+
+### In-place updates
+
+These tests used AOSP x86_64 emulators and the existing GitHub preview APKs. Each device had **Amber Light** saved as a favorite, added to the **Sunrise** playlist and paused in an 11-item queue. Installing the signed APK over the existing app preserved the app UID, first install time, queue, favorite and playlist. The installed APK pulled from each emulator matched the signed file byte for byte.
+
+| Android | Previous version | Signer accepted | Paused before → restored | Widget bindings |
+| --- | --- | --- | --- | --- |
+| 8.0 · API 26 | 0.1.0 Preview 1 | Original, v2 | 3,836 → 3,836 ms | Untested |
+| 9 · API 28 | 0.2.0 Preview 1 | Successor, v3 | 21,221 → 21,325 ms | All six retained |
+| 14 · API 34 | 0.2.0 Preview 1 | Successor, v3 | 4,696 → 4,839 ms | All six retained |
+
+On Android 8.0, local playback resumed and the online chart later loaded 100 songs. Its first recording played for 13 seconds. On Android 9 and 14 a separate test host retained each widget ID and provider pair. Play from Minimal and pause from Vinyl both worked after key rotation. Android recorded no Suna crash or ANR during the update checks.
+
+### Listening checks on Android 14
+
+- **Local playback and widgets.** Two play and pause cycles using Android media keys worked with the display asleep. All six [widget bindings](GALLERY.md#six-home-screen-widgets) kept their original IDs. The Lyrics widget followed the imported LRC. In airplane mode, Quick mix played the restored Sunrise playlist. Minimal resumed it and Vinyl paused it.
+- **Video.** Switched *Sajha (Live Session)* to Listen. Android’s media volume changed from 5 to 6 and back to 5 with the volume keys. Audio advanced with the screen off. Pausing left the session at 10,549 ms and returning to Watch showed the picture at 10,718 ms.
+- **Streaming.** The app’s network statistics had no byte entries while entering a query. After submission, “Dhairya” by Sajjan Raj Vaidya played through YouTube Music. Screen-off playback advanced from 18,657 to 81,801 ms. After a seek to 318,652 ms, **Try Audius** found another recording. **Play next** left the mini-player usable during the confirmation. The queue moved to Audius automatically.
+- **Privacy and resume.** After a force-stop, the same two tracks returned paused at 5,038 ms on the Audius recording. The app’s byte counters stayed unchanged through launch. In airplane mode the YouTube favorite showed its title and artist. Turning off online music emptied the stream queue.
+- **Fresh install.** Chose **Skip for now** without granting music or video access. No app traffic appeared in Android’s counters through the online welcome screen. Enabled online music, opened the YouTube Music global chart, loaded all 100 entries and played the first recording. Android still showed all media permissions denied.
+- **Download.** Saved an artist-enabled Audius WAV through Android’s file picker. MediaStore reported 5,795,844 bytes and 32,856 ms. Turned off online music and enabled airplane mode. Granted only audio access, opened the local copy in Library and paused it at 6,288 ms.
+
+The online checks used live services. The same YouTube song requested sign-in during an earlier run. [Playback options](ONLINE.md#when-playback-is-unavailable) describe how to switch services. The [Realme 9 Pro+ report](#preview-1-user-feedback) applies to the first preview. Physical device checks for 1.0.0 are still open.
+
+The latest and version-specific download links both returned the exact APK and checksum without authentication. The public APK passed the same signature and source checks. In a signed-out mobile Chromium session at 393 CSS pixels, tapping the release page’s APK and checksum links delivered both matching files.
 
 ## Two online catalogs on Android 14
 
@@ -21,7 +61,7 @@ These checks used development APKs. For the published binary see the separate re
 
 ## Installable preview
 
-[Suna 0.2.0 Preview 1](https://github.com/shresthashim/suna/releases/tag/v0.2.0-preview.1) combines optional online listening and the six widget styles. The two public assets are the [APK](https://github.com/shresthashim/suna/releases/download/v0.2.0-preview.1/suna-0.2.0-preview.1.apk) and its [SHA-256 file](https://github.com/shresthashim/suna/releases/download/v0.2.0-preview.1/SHA256SUMS). Both anonymous GitHub downloads followed HTTPS redirects. The downloaded APK matched the local file byte for byte and passed signature verification.
+Suna 0.2.0 Preview 1 combines optional online listening and the six widget styles. The published files were the preview APK and its checksum. Both anonymous GitHub downloads followed HTTPS redirects. The downloaded APK matched the local file byte for byte and passed signature verification.
 
 | Package check | Result |
 | --- | --- |
