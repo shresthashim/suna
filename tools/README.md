@@ -39,8 +39,10 @@ The following tools write assets or project records. Review their diffs separate
 
 ```sh
 gh workflow run verify.yml --ref main
-gh workflow run device.yml --ref main -f api=34
-gh workflow run device.yml --ref main -f api=26
+gh workflow run device.yml --ref main -f suite=tests -f api=34
+gh workflow run device.yml --ref main -f suite=tests -f api=26
 ```
+
+For a fresh startup and playback profile, [select profile collection on API 34](../docs/PERFORMANCE.md#collect-profiles-on-github).
 
 To test a reviewed topic branch, replace `main` with its pushed branch name. Inspect each job in [Actions](https://github.com/shresthashim/suna/actions) and include links to the relevant runs in the pull request.
