@@ -37,6 +37,7 @@ object Pref {
     val audioOnly = flag("listen")
     val remember = flag("resume", true)
     val history = flag("record", true)
+    val online = flag("online")
     val skip = number("seekStep", 10)
     val pauseOnLoss = flag("pauseOnLoss")
     val smart = flag("smartShuffle")

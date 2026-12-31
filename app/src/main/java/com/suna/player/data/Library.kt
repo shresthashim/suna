@@ -49,7 +49,11 @@ data class Item(val media: Media, val mark: Mark = Mark(media.uri)) {
     val video get() = media.video
     val musicVideo = video && (mark.musicVideo ?: likelyMusicVideo(media.file, media.folder, media.duration, media.artist))
     val duration get() = media.duration
-    val credit get() = if (media.artist.isBlank() && mark.artist == null && video) media.folder.trimEnd('/').substringAfterLast('/') else artist
+    val credit get() = when {
+        media.online -> "Audius · $artist"
+        media.artist.isBlank() && mark.artist == null && video -> media.folder.trimEnd('/').substringAfterLast('/')
+        else -> artist
+    }
     val terms by lazy(LazyThreadSafetyMode.PUBLICATION) {
         searchable("$title $artist $album " + media.genre + " " + media.folder + " " + media.file)
     }

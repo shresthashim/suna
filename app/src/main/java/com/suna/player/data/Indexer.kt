@@ -114,7 +114,7 @@ class Indexer(private val context: Context, private val dao: LibraryDao) {
                             }
                         }
                     }
-                    (dao.sources() - sources).forEach {
+                    (dao.sources() - sources - AUDIUS).forEach {
                         dao.disconnect(it)
                         scannedTrees.remove(it)
                     }

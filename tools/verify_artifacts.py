@@ -17,7 +17,7 @@ PACKAGE = "com.suna.player"
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 ALLOWED = {
     "android.permission." + name for name in (
-        "READ_EXTERNAL_STORAGE", "READ_MEDIA_AUDIO", "READ_MEDIA_VIDEO",
+        "INTERNET", "READ_EXTERNAL_STORAGE", "READ_MEDIA_AUDIO", "READ_MEDIA_VIDEO",
         "READ_MEDIA_VISUAL_USER_SELECTED", "FOREGROUND_SERVICE",
         "FOREGROUND_SERVICE_MEDIA_PLAYBACK", "WAKE_LOCK", "MODIFY_AUDIO_SETTINGS",
     )

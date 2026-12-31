@@ -14,9 +14,10 @@ import kotlinx.coroutines.flow.*
 import java.time.LocalDate
 import java.util.UUID
 
-data class Filters(val hidden: Boolean, val duration: Int, val excluded: Set<String>, val merge: Boolean) {
+data class Filters(val hidden: Boolean, val duration: Int, val excluded: Set<String>, val merge: Boolean,
+    val online: Boolean = false) {
     constructor(options: Options) : this(options[Pref.hidden], options[Pref.minDuration],
-        options[Pref.excluded], options[Pref.duplicates])
+        options[Pref.excluded], options[Pref.duplicates], options[Pref.online])
 }
 
 data class Library(
@@ -25,6 +26,7 @@ data class Library(
     val hidden: List<Item> = emptyList(),
     val byId: Map<String, Item> = items.associateBy(Item::uri),
     val ready: Boolean = false,
+    val streams: List<Item> = emptyList(),
 ) {
     // Compute these once when building the filtered snapshot off the UI thread.
     val hasSongs = items.any { !it.video }
@@ -77,6 +79,7 @@ internal fun buildLibrary(
     val personal = marks.associateBy(Mark::uri)
     val visible = ArrayList<Item>(files.size)
     val hidden = mutableListOf<Item>()
+    val streams = mutableListOf<Item>()
     val candidates = linkedSetOf<Item>()
     val seen = hashMapOf<Pair<String, Long>, Item>()
     for (file in files) {
@@ -85,6 +88,12 @@ internal fun buildLibrary(
         val mark = personal[file.uri] ?: Mark(file.uri)
         val item = if (existing != null && existing.media == file && existing.mark == mark)
             existing else Item(file, mark)
+        // Online references can resolve in a chosen playlist or saved queue. Never add them
+        // to local search, folders, device-wide shuffle or automatic home recommendations.
+        if (file.source == AUDIUS) {
+            if (filter.online && file.online && !mark.hidden) streams.add(item)
+            continue
+        }
         if (item.mark.hidden) hidden.add(item)
         if (!filter.hidden && isHidden(file.folder, file.file)) continue
         if (file.duration in 1L until filter.duration * 1000L) continue
@@ -108,7 +117,9 @@ internal fun buildLibrary(
             .groupBy { it.media.file.lowercase() to it.media.size }
             .values.filter { it.size > 1 }.flatten()
     }
-    return Library(shown, matches, hidden, accessible.associateBy(Item::uri), ready = true)
+    val byId = accessible.associateByTo(linkedMapOf(), Item::uri)
+    streams.associateByTo(byId, Item::uri)
+    return Library(shown, matches, hidden, byId, ready = true, streams = streams)
 }
 
 class Catalog(
@@ -122,7 +133,7 @@ class Catalog(
     val messages = MutableSharedFlow<String>(extraBufferCapacity = 16)
     private val filters = settings.values.filterNotNull().map(::Filters).distinctUntilChanged()
     private val readable = combine(dao.library(), indexer.grants.filterNotNull()) { rows, grants ->
-        rows.filter { grants.allows(it) }
+        rows.filter { it.online || grants.allows(it) }
     }
     val library = combine(readable, dao.marks(), filters, ::Triple)
         .runningFold(Library()) { old, (files, marks, filter) -> buildLibrary(files, marks, filter, old.byId) }
@@ -131,7 +142,7 @@ class Catalog(
     internal suspend fun snapshot(settingsSnapshot: Options? = null): Library = withContext(Dispatchers.IO) {
         val options = settingsSnapshot ?: settings.read()
         val allowed = currentGrants(options)
-        val rows = dao.library().first().filter(allowed::allows)
+        val rows = dao.library().first().filter { it.online || allowed.allows(it) }
         buildLibrary(rows, dao.marks().first(), Filters(options))
     }
 
