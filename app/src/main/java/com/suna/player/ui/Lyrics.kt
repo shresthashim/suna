@@ -97,7 +97,7 @@ private fun OnlineLyrics(item: Item) {
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(edge),
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text("Lyrics for this song", style = type.titleLarge)
-        Text("Look up this song on LRCLIB using its Audius title and artist. Lyrics stay in memory for this session. You can also open an LRC or text file.",
+        Text("Look up this song on LRCLIB using its online title and artist. Lyrics stay in memory for this session. You can also open an LRC or text file.",
             color = colors.onSurfaceVariant, style = type.bodyMedium)
         if (model.lookingUp == item.uri) {
             LinearProgressIndicator(Modifier.fillMaxWidth())

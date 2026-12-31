@@ -2,11 +2,22 @@
 
 Start with the [Android playback checks](COMPATIBILITY.md) for comparable results across versions. The dated checkpoints below record what changed and which checks ran at each stage. Test totals grew as new cases were added.
 
-- [Installable preview](#installable-preview) · [Discovery and day replay](#discovery-and-day-replay) · [Online playback](#optional-online-music-on-android-12) · [Six widgets](#home-screen-widgets-on-android-12)
+- [Two online catalogs](#two-online-catalogs-on-android-14) · [Installable preview](#installable-preview) · [Discovery and day replay](#discovery-and-day-replay) · [Online playback](#optional-online-music-on-android-12) · [Six widgets](#home-screen-widgets-on-android-12)
 - [Picture, captions and screen changes](#surface-transitions-and-captions) · [Minimizing a video](#minimizing-a-video) · [Formats](#format-checks)
 - [Permissions and recovery](#permissions-document-selection-and-storage-recovery) · [Limited access](#guidance-for-limited-libraries) · [SD cards](#removable-storage) · [Changing media IDs](#reconnecting-a-card-on-android-81)
 - [Mixed playlists](#mixed-playlist-editing) · [Shuffle and Play next](#play-next-during-shuffle) · [Power and interruptions](#power-interruptions-and-output)
 - [Large collections](PERFORMANCE.md#runtime-pass) · [Startup measurements](PERFORMANCE.md) · [Release checks](RELEASE.md)
+
+## Two online catalogs on Android 14
+
+On 31 December 2026 the feature build passed all 101 JVM tests and [52 device tests](measurements/connected/api34-1.0.json) on Android 14, API 34, x86_64, 4 KiB pages, at 576 × 1216. This was a temporary AOSP emulator. Gradle and the emulator ran separately. The device run took 111.338 seconds. Parsing the runner output and log again produced identical measurements. No crash or ANR appeared in that run. The suite covers migrations from schemas 1, 2 and 3 to 4, provider boundaries, disabled-network behavior, title expiry, playlists, local codecs and queue controls. Real provider calls were separate manual checks.
+
+- **Search and playlists.** Skipped device access and enabled online music. Suna’s UID byte counters stayed unchanged while typing. Submitted a search, loaded another page, opened a short public link, an artist, a four-song album and a 100-entry chart. Saved the album without changing the playing queue. A radio request returned 24 related tracks.
+- **Playback.** The initial build played “Dhairya” by Sajjan Raj Vaidya in Media3. After seeking near the end, two play and pause cycles with the display asleep advanced the clock from 315,532 to 318,601 to 321,669 ms. Added an Audius song next and observed the session change sources automatically. A cold launch kept the restored queue paused. Refresh loaded six titles.
+- **Choosing a different recording.** When YouTube requested sign-in, the updated build stopped playback and offered an external link and **Try Audius**. The latter found an Audius recording for the same title and artist. It played in the original session. The test did not treat the two recordings as identical.
+- **Storage and privacy.** Search alone left both the local media table and saved title table empty. Playing and favoriting one YouTube song produced one saved label. After a force-stop and airplane-mode restart the favorite showed its title and artist. The Audius item stayed paused at 14,117 ms. Switching online music off cleared the title table and active stream queue while retaining the favorite ID.
+
+These checks used development APKs. For the published binary see the separate release evidence. The Realme report below concerns the first preview.
 
 ## Installable preview
 

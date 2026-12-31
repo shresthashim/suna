@@ -1,6 +1,6 @@
 # Suna 0.2.0 Preview 1 · Feature report
 
-Suna combines local music, video soundtracks and optional Audius streams in one queue. It runs on Android 8.0 and later. The [gallery](GALLERY.md) shows the app on a phone and a tablet. The [verification record](TEST_REPORT.md) gives device details, failures and repeat runs.
+Suna combines local music, video soundtracks, YouTube Music and Audius in one queue. It runs on Android 8.0 and later. The [gallery](GALLERY.md) shows the app on phone and tablet.
 
 ## Try the main journey
 
@@ -68,15 +68,16 @@ Enable **Search → Online** to listen without granting access to local media. S
 
 | Action | Result |
 | --- | --- |
-| Search songs or paste a public Audius link | Play full available tracks in Suna with volume buttons, lock-screen controls, seeking, queue tools and background audio. |
-| Browse a chart or choose Song radio | Preview a weekly genre chart or related songs. Play, shuffle, queue or save the selection. |
+| Search YouTube Music or Audius | Play a song in Suna, control it from the lock screen, seek, queue and use your phone’s volume buttons. Search stays on the service you choose. |
+| Paste a public link | Open supported song, artist, album and playlist links in the matching catalog. |
+| Browse a chart or choose Song radio | Explore global charts, weekly Audius genres or songs related to the one you chose. Play, shuffle, queue or save the selection. |
 | Find a public playlist | Check the available count, review the order and save a personal copy of the track references. Add local music or video later. |
-| Find downloads | Save an artist-enabled original to a local document. It can be played without a network after Suna has access to its folder. |
-| Share song link | Select an Android app to share a public Audius page. The stream address stays private. |
+| Find downloads on Audius | Save an artist-enabled original to a folder you choose. Play the saved copy offline from your library. |
+| Share song link | Choose an Android app and send the public YouTube Music or Audius page. The stream address stays private. |
 | Open Lyrics on a stream | Request a close LRCLIB match, or load local text. Imported words take priority. |
-| Search YouTube Music | Open a separate app or browser for results outside the Audius catalog. |
+| Try another player or service | Open a song in YouTube Music or use **Try Audius** to look up the title and artist there. |
 
-## Before production
+## Release and compatibility
 
 - [Build verification](TEST_REPORT.md), [performance measurements](PERFORMANCE.md), [dependency inventory](DEPENDENCIES.md) and the [release checklist](RELEASE.md) cover different parts of the handoff.
 - The Android manifest includes Internet access for optional online features. There is no microphone access, Suna account, advertising SDK or analytics SDK. Choose local storage when exporting.

@@ -9,6 +9,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -25,6 +26,7 @@ import com.suna.player.playback.Sound
 import com.suna.player.online.Discovery
 import com.suna.player.online.Scope
 import com.suna.player.online.shareSongUrl
+import com.suna.player.online.musicUrl
 import kotlinx.coroutines.delay
 
 @Composable
@@ -60,7 +62,7 @@ fun Panels() {
                         }) { if (item.online) model.play(listOf(item)) else model.go(Page.Info, key = item.uri) }
                         if (model.current?.uri == item.uri && !item.needsDetails) {
                             RowAction("Other versions", R.drawable.ic_refresh,
-                                if (item.online) "Search Audius for this recording" else "Find another copy on this device") {
+                                if (item.online) "Search ${item.provider.label} for this recording" else "Find another copy on this device") {
                                 model.go(Page.Versions, key = item.uri)
                             }
                         }
@@ -79,24 +81,38 @@ fun Panels() {
                         }
                         if (item.online) {
                             val details = model.catalog.detailsFor(item.uri)
-                            RowAction("Song radio", R.drawable.ic_radio, "Preview related tracks on Audius") {
+                            RowAction("Song radio", R.drawable.ic_radio, "Preview related tracks on ${item.provider.label}") {
                                 model.go(Page.Online)
                                 model.online.open(Discovery.Related(item.uri, item.title))
                             }
                             if (!item.needsDetails) RowAction("More from this artist", R.drawable.ic_music, item.artist) {
                                 model.go(Page.Online)
                                 val artist = details?.uploader
-                                model.online.open(if (artist != null && item.album == "Audius")
-                                    Discovery.Artist(artist, item.artist)
-                                else Discovery.Search(item.artist, Scope.Songs))
+                                model.online.open(if (artist != null && (item.provider == Provider.YouTube || item.album == "Audius"))
+                                    Discovery.Artist(artist, item.media.artist, item.provider)
+                                else Discovery.Search(item.media.artist.take(120), Scope.Songs, item.provider))
                             }
-                            if (details?.downloadable == true) {
+                            if (item.provider == Provider.Audius && details?.downloadable == true) {
                                 RowAction("Download original", R.drawable.ic_download, "Available from the artist on Audius") {
                                     close()
                                     model.download.inspect(item)
                                 }
                             }
-                            shareSongUrl(details?.permalink)?.let { url -> ShareSongLink(url, ::close) }
+                            if (item.provider == Provider.YouTube) {
+                                val context = LocalContext.current
+                                RowAction("Open in YouTube Music", R.drawable.ic_external) {
+                                    close()
+                                    model.openSong(context, item)
+                                }
+                                RowAction("Try Audius", R.drawable.ic_search,
+                                    if (item.needsDetails) "Open Audius search" else "Search Audius for this title and artist") {
+                                    close()
+                                    model.tryAudius(item)
+                                }
+                            }
+                            (musicUrl(item.uri) ?: shareSongUrl(details?.permalink))?.let { url ->
+                                ShareSongLink(url, item.provider, ::close)
+                            }
                             if (item.needsDetails) RowAction("Refresh song details", R.drawable.ic_refresh) {
                                 close()
                                 model.online.refresh(listOf(item))

@@ -1,50 +1,57 @@
 # Online music
 
-Suna starts offline. To stream without giving Suna access to your phone’s media, choose **Skip for now** on the welcome screen. Open **Search → Online → Enable online music**. If you grant media access later, the same player can queue both local and online recordings.
-
-[Public streaming is free on Audius](https://help.audius.co/product/costs-and-fees). Artists can choose to sell releases or restrict downloads. Suna plays public songs and skips gated results. Your provider may charge for mobile data.
+Suna starts offline. [See the welcome screen](screenshots/online-welcome.png). Tap **Skip for now** on the welcome screen if you only want to stream. Go to **Search → Online → Enable online music**. **YouTube Music** opens first. Switch to **Audius** to explore its catalog or find artist-enabled downloads. Both services use the same player, favorites, playlists, sleep timer, queue and home screen widgets. Your mobile carrier may charge for data.
 
 ## Find a recording
 
-- Enter a title or artist in **Songs** and submit. A song opens in Suna’s regular player. Tap the heart for **Online favorites**. Open the song menu for **Song radio**, queue actions, playlists and available downloads.
-- Paste a public `https://audius.co/` song, album or playlist link in the online search field. Tracking parameters are discarded. Private, paid, restricted and unavailable releases may be missing.
-- Open a weekly chart by genre or preview **Song radio**. Choose **Play all**, **Save playlist**, **Add to queue** or **Shuffle**. Nothing starts until you choose playback.
-- Search **Playlists**. Check the playable count and order, then save a named list in Suna. A saved list is independent of the original curator’s future edits. One preview accepts up to 120 unique, public songs. An oversized provider response may fail before the preview opens.
-- When a song has a public page, choose **⋯ → Share song link** to open Android’s share sheet. Only the public Audius URL goes to the app you choose.
-- On a playing stream with a loaded title, choose **⋯ → Other versions**. This sends the original Audius title to Audius and filters for the same artist. A local song only searches your local files.
-- Missing a song? **Search YouTube Music** opens the official service in another app or your browser. Its account, ads, availability, background playback and subscription rules apply there. Suna cannot play or download YouTube audio internally.
+1. Select a service, choose a category and submit a title or artist. Typing alone sends no search. **Load more** fetches another page when available.
+2. Tap a song to play it, or open **⋯** to play it next, add it to your queue, save it to a playlist or explore **Song radio**. The heart keeps a link under **Online favorites**. A shared link includes a public song address.
+3. Open an artist or playlist. YouTube Music also has albums, singles, video audio and global charts. Audius offers weekly charts by genre. Check the loaded tracks, then play, shuffle, queue or save a named copy. A copy contains up to 120 unique songs and stays independent of later edits by the curator. Large lists may be partial.
+4. To change a recording, open **⋯ → Other versions** on the playing song. Suna searches its original service for similar titles by the same artist. Check the playhead when changing versions. The search for a local song stays on your phone.
+
+You can paste a public YouTube, YouTube Music or Audius song or playlist URL into Online search. Suna recognizes short YouTube links, supported channel links and Audius album links. An accepted link selects its own service. Only the public identifier or path is used. Tracking parameters are discarded.
+
+## When playback is unavailable
+
+Suna plays public streams. If a song appears in search but won’t play, here are your options.
+
+- **YouTube needs sign-in** means playback stops. Tap **Open YouTube Music** to use a compatible app or browser, where YouTube’s account, ads and subscription rules apply. Returning to Suna does not transfer a login.
+- **Try Audius** searches Audius for the online title and artist when known. Check the recording before playing it. The queue stays in place while you browse. There is no automatic search on another service.
+- A queue may skip an unavailable recording. A connection error pauses playback so you can retry after reconnecting. Your device library works without either service.
 
 ## Save a file for offline listening
 
-Search under **Downloads** and choose a song’s **⋯ → Download original**. Suna checks for a public full-track download, displays the file type and size when known and opens Android’s local file picker. Choose **Music** or a folder you’ve shared. Suna rechecks access before transferring the original. The limit is 256 MiB per file. Keep Suna open while saving. You can cancel from the progress dialog.
+Downloads are available for artist-enabled originals on Audius. Choose **Audius → Downloads**, then a song’s **⋯ → Download original**. Suna checks for a public full-track download, displays the file type and size when known and opens Android’s local file picker. Choose **Music** or another folder you’ve shared. Suna rechecks access before transferring the original. The limit is 256 MiB per file. Keep Suna open while saving. Cancel from the progress dialog.
 
-The artist controls [download availability](https://help.audius.co/product/editing-your-release). Some artists allow streaming only, or require a purchase, sign-in or follow on Audius. Downloading a file does not grant redistribution rights.
+[Public streaming is free on Audius](https://help.audius.co/product/costs-and-fees). Artists control [download availability](https://help.audius.co/product/editing-your-release). Some releases require a purchase, sign-in or follow on Audius. Downloading a file does not grant redistribution rights.
 
 Android may need a moment to index a saved recording. Use **Library → Refresh** or grant access to its folder in Settings. Choose the device copy for offline playback. A heart or playlist entry saves a reference and still needs the service.
 
 ## Lyrics
 
-In the player, open **Lyrics**. Choose an LRC or text file at any time. For an online song you can also tap **Look up lyrics**. Suna asks [LRCLIB](https://lrclib.net/docs) for that song and checks the artist, title and timing against the recording. A close match is not guaranteed. Imported lyrics take precedence. Online results are held in memory for the session. Tap a timed line to seek.
+Open **Lyrics** in the player. Choose an LRC or text file at any time. For an online song you can also tap **Look up lyrics**. Suna asks [LRCLIB](https://lrclib.net/docs) for that song and checks the artist, title and timing. Matches can be imperfect. Imported lyrics take precedence. Online results stay in memory for the session. Tap a timed line to seek.
 
 ## What leaves the phone
 
-Android grants the app-wide `INTERNET` permission at install time. Suna checks its own switch before opening online connections. The switch defaults to off. The service you contact can see your IP address, the request and the app’s identifying HTTP headers.
+Android grants the app-wide `INTERNET` permission at installation. Suna checks its own switch before opening online connections. The service you contact can see your IP address, the request and the app’s identifying HTTP headers.
 
 | You choose | Destination and request |
 | --- | --- |
-| Search Audius, browse a chart, open a link, view a radio mix or playlist | Audius receives the submitted online query, chart filter, public link path or selected provider ID. Displaying online results can fetch artwork. |
-| Play, seek, advance a queue or use a playback control or widget on a stream | Audius and its media hosts receive the requested track ID and audio requests. A restored track can request a title when it starts playing. |
-| Find other versions of an online song | Audius receives its own title without version labels or personal edits. |
-| Refresh saved titles | Audius receives the requested Audius track IDs. Suna keeps local favorites and playlist memberships separate. |
-| Download original | Audius and its media hosts receive the track request. The destination and local folder name stay on the phone. |
+| Submit a search, view a chart, open a link, radio mix, artist or collection | The selected service receives the search, filter, public link path or provider ID. Its image hosts may receive requests for visible artwork. |
+| Play, seek, advance a queue or control a stream from a widget | The song’s service and media hosts receive the ID and audio requests. YouTube playback uses an anonymous session in memory. A missing title can be requested when playback starts. |
+| Find other versions | The original service receives its own song title without version labels or personal edits. |
+| Refresh saved titles | Each service receives only its own requested recording IDs. |
+| Try Audius | Audius receives the original YouTube title and artist when available. |
+| Download original | Audius and its media hosts receive the request. The destination and local folder name stay on the phone. |
 | Look up lyrics | LRCLIB receives the streaming title and primary artist. Local filenames, tags and edits are excluded. |
-| Share song link | Android receives a public Audius page link. You choose where to share it. |
-| Search YouTube Music | Android passes the online search term to a separate app or browser only after a tap. |
+| Share a song or open it in YouTube Music | Android passes the public song link to another app. |
 
-Read the [Audius privacy policy](https://audius.co/documents/PrivacyPolicy.pdf) and [API terms](https://audius.co/documents/ApiTerms.pdf). Suna has no account system or analytics SDK. Device searches, audio and video files, local tags, playback history and playlist names stay local. The local library, imported lyrics and local playback work in airplane mode.
+Read [Google’s privacy policy](https://policies.google.com/privacy), [YouTube’s terms](https://www.youtube.com/t/terms), the [Audius privacy policy](https://audius.co/documents/PrivacyPolicy.pdf) and [API terms](https://audius.co/documents/ApiTerms.pdf). Suna has no account system or analytics SDK. Device searches, audio and video files, local tags, listening history and playlist names stay local.
 
 ## Turn it off
 
-Use **Settings → Privacy & backup → Online music**. Suna stops online playback, removes streams from the active queue and clears online session data. Your saved playlist entries and favorites remain. Re-enable online music to use them again. After a restart you can use **Refresh saved titles** to replace track IDs with names for the current session. Previously downloaded files stay on your device.
+Use **Settings → Privacy & backup → Online music**. Suna stops online playback, removes streams from the active queue and clears online session data and stored online labels. Your saved playlist entries and favorites remain. Re-enable online music to use them again. Previously downloaded files stay on your device.
+
+While online music is enabled, saved YouTube references can show a locally stored title, artist, album and duration for up to 28 days. Audius titles stay in memory. Use **Refresh saved titles** if you see track IDs after a restart. Opening a paused queue alone sends no lookup.
 
 History and saved positions have their own settings. If you enable **Remember songs by day**, day replay can include online song IDs. Playback of those entries still needs online music. Local backup and M3U8 export exclude online recordings. Keep a copy of important artist-enabled files separately.

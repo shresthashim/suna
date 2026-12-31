@@ -7,8 +7,10 @@ import kotlinx.coroutines.*
 
 /** User-initiated requests only. A single owner prevents stale responses replacing newer results. */
 internal class OnlineSearch(
-    private val client: Audius, private val catalog: Catalog, private val scope: CoroutineScope,
+    private val client: MusicServices, private val catalog: Catalog, private val scope: CoroutineScope,
 ) {
+    var provider by mutableStateOf(Provider.YouTube)
+        private set
     var query by mutableStateOf("")
         private set
     var category by mutableStateOf(Scope.Songs)
@@ -38,7 +40,22 @@ internal class OnlineSearch(
         query = text.lineSequence().firstOrNull().orEmpty().take(320)
     }
 
+    fun select(value: Provider) {
+        if (value == provider) return
+        // Changing providers never sends the previous query to a different service.
+        val previousText = query.takeUnless { it.contains("://") }.orEmpty()
+        provider = value
+        category = Scope.Songs
+        edit(previousText)
+    }
+
+    fun disable() {
+        reset()
+        provider = Provider.YouTube
+    }
+
     fun change(value: Scope) {
+        if (value !in provider.categories) return
         if (category == value) return
         val submitted = request is Discovery.Search
         category = value
@@ -66,6 +83,7 @@ internal class OnlineSearch(
         if (request == null && prior == null && query.isBlank() && error == null) return false
         reset()
         if (prior != null) {
+            provider = prior.request.provider
             request = prior.request
             page = prior.page
             offset = prior.offset
@@ -80,12 +98,12 @@ internal class OnlineSearch(
     fun submit() {
         val term = query.trim()
         if (term.isEmpty()) return
-        val link = sharedPath(term)
-        if (link != null) open(Discovery.Shared(link))
+        val link = musicLink(term) ?: sharedPath(term)?.let { Discovery.Shared(it) }
+        if (link != null) open(link)
         else if (term.contains("://") || term.length > 120) {
             edit(term)
-            error = "Paste a public audius.co song, album or playlist link, or enter up to 120 characters."
-        } else open(Discovery.Search(term, category))
+            error = "Use a public YouTube or Audius link, or enter up to 120 characters."
+        } else open(Discovery.Search(term, category, provider))
     }
 
     fun open(target: Discovery) {
@@ -95,10 +113,13 @@ internal class OnlineSearch(
             previous = Snapshot(current, page, offset)
         } else if (target is Discovery.Search || target is Discovery.Trending) previous = null
         cancel()
+        provider = target.provider
+        category = (target as? Discovery.Search)?.scope ?: Scope.Songs
         request = target
         query = when (target) {
             is Discovery.Search -> target.text
-            is Discovery.Shared -> "https://audius.co" + target.path
+            is Discovery.Shared -> if (provider == Provider.YouTube) musicUrl("youtube:" + target.path).orEmpty()
+                else "https://audius.co" + target.path
             else -> ""
         }
         page = OnlinePage()
@@ -109,17 +130,21 @@ internal class OnlineSearch(
     fun load(more: Boolean = false) {
         val target = request ?: return
         if (loading || (more && !page.more)) return
+        val source = target.provider.label
+        val token = if (more) page.continuation else null
         val next = if (more) offset + RESULT_LIMIT else 0
         loading = true
         error = null
         job = scope.launch {
             try {
-                val found = withTimeoutOrNull(20_000) { client.discover(target, next) }
+                val found = withTimeoutOrNull(20_000) { client.discover(target, next, token) }
                 ensureActive()
-                if (found == null) error = "Audius took too long to respond."
+                if (found == null) error = "$source took too long to respond."
                 else {
                     catalog.rememberDetails(found.songs)
-                    page = (if (more) page.append(found) else found).copy(more = found.more && next < 480)
+                    val different = token == null || found.continuation != token
+                    page = (if (more) page.append(found) else found)
+                        .copy(more = different && found.more && next < 480)
                     offset = next
                 }
             } catch (e: CancellationException) {
@@ -127,9 +152,9 @@ internal class OnlineSearch(
             } catch (e: Exception) {
                 if (isActive) error = when ((e as? CatalogError)?.status) {
                     404, 403 -> "This selection is private or no longer available."
-                    429 -> "Audius is busy. Try again in a little while."
-                    in 500..599 -> "Audius is temporarily unavailable."
-                    else -> "Couldn’t reach Audius. Check your connection and try again."
+                    429 -> "$source is busy. Try again in a little while."
+                    in 500..599 -> "$source is temporarily unavailable."
+                    else -> "Couldn’t reach $source. Check your connection and try again."
                 }
             } finally {
                 if (isActive) loading = false
@@ -145,7 +170,7 @@ internal class OnlineSearch(
         details = scope.launch {
             var count = 0
             try {
-                for (batch in uris.chunked(RESULT_LIMIT)) {
+                for (batch in uris.groupBy { youtubeId(it) != null }.values.flatMap { it.chunked(RESULT_LIMIT) }) {
                     val tracks = client.details(batch)
                     ensureActive()
                     catalog.rememberDetails(tracks)

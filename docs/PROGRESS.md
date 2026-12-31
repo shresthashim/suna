@@ -243,3 +243,9 @@ See [Suna 0.2.0 Preview 1](https://github.com/shresthashim/suna/releases/tag/v0.
 
 - Passed the same 45 device tests on Android 14. [Verified the GitHub APK](TEST_REPORT.md#android-14-verification) with no media permissions, a live stream, screen-off controls and widgets.
 - Checked the public README on mobile Chromium. Tapping the text link and the button downloaded matching APKs. Verified all four build artifacts and 145 release dependencies.
+
+## 2026-12-31 · YouTube Music and Audius
+
+- Added YouTube Music as the initial online catalog. Kept Audius one tap away for listening, related tracks and artist-enabled originals. The same queue and home screen controls work with both.
+- Migrated Room to version 4 so saved YouTube songs can show titles in airplane mode. Added expiry and opt-out cleanup. The app never stores search results as device recordings.
+- Passed 101 JVM and 52 Android 14 tests. [Checked live playback and recovery](TEST_REPORT.md#two-online-catalogs-on-android-14), including a sign-in response and a listener-selected Audius search. Updated the [gallery](GALLERY.md#search-rediscover-and-replay).

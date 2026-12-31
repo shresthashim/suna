@@ -57,7 +57,9 @@ fun Item.playable(subtitles: List<MediaItem.SubtitleConfiguration> = emptyList()
     require(online || uri.startsWith("content://"))
     require(subtitles.all { it.uri.scheme == "content" })
     return MediaItem.Builder().setMediaId(uri).setUri(uri).setTag(this)
-        .apply { if (online) setMimeType(MimeTypes.AUDIO_MPEG) }
+        .apply {
+            if (online) setMimeType(if (media.source == YOUTUBE) MimeTypes.APPLICATION_M3U8 else MimeTypes.AUDIO_MPEG)
+        }
         .setSubtitleConfigurations(subtitles)
         .setMediaMetadata(MediaMetadata.Builder().setTitle(title).setArtist(artist).setAlbumTitle(album)
             .setMediaType(if (video) MediaMetadata.MEDIA_TYPE_VIDEO else MediaMetadata.MEDIA_TYPE_MUSIC)
@@ -135,14 +137,14 @@ class Engine(private val app: Suna) : Player.Listener {
         updateSystemSaver()
         audio.registerAudioDeviceCallback(devices, null)
         scope.launch {
-            // A restored queue carries IDs only. Never contact a provider just to render a
+            // A restored queue may lack titles. Never contact a provider just to render a
             // widget or a paused queue. Refresh the active label when playback really starts.
             transport.map { state -> state.current?.takeIf { state.playing && it.needsDetails }?.uri }
                 .distinctUntilChanged().collectLatest { uri ->
                     if (uri == null || !app.onlineEnabled) return@collectLatest
                     try {
                         val result = catalog.detailsFor(uri)
-                            ?: withTimeoutOrNull(15_000) { app.audius.details(listOf(uri)).singleOrNull() }
+                            ?: withTimeoutOrNull(15_000) { app.music.details(listOf(uri)).singleOrNull() }
                             ?: return@collectLatest
                         val current = state.current ?: return@collectLatest
                         if (!app.onlineEnabled || uri != current.uri || !current.needsDetails) return@collectLatest
@@ -739,9 +741,12 @@ class Engine(private val app: Suna) : Player.Listener {
 
     override fun onPlayerError(error: PlaybackException) {
         if (state.current?.online == true) {
-            // Don't retry other streams automatically during a network outage.
-            player.pause()
-            reportFailure("Couldn't stream this track. Check your connection and tap play to retry.", error)
+            val issue = generateSequence<Throwable>(error) { it.cause }
+                .filterIsInstance<com.suna.player.online.UnavailableMusic>().firstOrNull()?.issue
+            // Skip a single unavailable recording only. Stop on network, service or sign-in errors.
+            if (issue != com.suna.player.online.MusicIssue.Recording) player.pause()
+            reportFailure(issue?.explanation
+                ?: "Couldn't stream this track. Check your connection and tap play to retry.", error)
             return
         }
         if (player.playerError === error && player.playbackState == Player.STATE_IDLE &&

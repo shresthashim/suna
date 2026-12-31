@@ -7,7 +7,10 @@ import androidx.room.Room
 import com.suna.player.data.Catalog
 import com.suna.player.data.Settings
 import com.suna.player.data.Pref
-import com.suna.player.online.Audius
+import com.suna.player.online.MusicServices
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.map
 import com.suna.player.data.SunaDatabase
 import com.suna.player.design.Artwork
 import com.suna.player.playback.Engine
@@ -21,7 +24,16 @@ class Suna : Application() {
     val widgets by lazy { WidgetPublisher(this) }
     val settings by lazy { Settings(this, scope) }
     internal val onlineEnabled get() = settings.values.value?.get(Pref.online) == true
-    internal val audius by lazy { Audius { onlineEnabled } }
+    internal val music by lazy {
+        MusicServices { onlineEnabled }.also { services ->
+            scope.launch {
+                settings.values.filterNotNull().map { it[Pref.online] }.distinctUntilChanged().collect {
+                    if (!it) services.clear()
+                }
+            }
+        }
+    }
+    internal val audius get() = music.audius
     val catalog by lazy {
         Catalog(this, Room.databaseBuilder(this, SunaDatabase::class.java, "library.db").build(), settings, scope)
     }

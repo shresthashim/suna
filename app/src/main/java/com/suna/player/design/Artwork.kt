@@ -109,7 +109,7 @@ object Artwork {
         cache.get(key)?.let { return it }
         return withContext(io) {
             try {
-                val bytes = app.audius.cover(image) ?: return@withContext null
+                val bytes = app.music.cover(image) ?: return@withContext null
                 val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                 BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
                 if (bounds.outWidth !in 1..1024 || bounds.outHeight !in 1..1024) return@withContext null

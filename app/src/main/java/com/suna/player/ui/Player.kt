@@ -188,7 +188,15 @@ private fun ControlDeck(item: Item, engine: Engine, lines: List<Lyric>) {
                 if (item.mark.favorite) "Remove favorite" else "Favorite", active = item.mark.favorite,
                 size = 28.dp) { model.favorite(item) }
         }
-        state.error?.let { Text(it, color = colors.error, style = type.bodyMedium) }
+        state.error?.let { error ->
+            Text(error, color = colors.error, style = type.bodyMedium)
+            if (item.online && item.provider == Provider.YouTube) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton({ model.openSong(context, item) }) { Text("Open YouTube Music") }
+                    TextButton({ model.tryAudius(item) }) { Text("Try Audius") }
+                }
+            }
+        }
         if (model.showMeter) Meter()
         SeekBar(engine)
         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.SpaceBetween,

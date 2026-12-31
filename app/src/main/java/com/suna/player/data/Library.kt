@@ -50,7 +50,7 @@ data class Item(val media: Media, val mark: Mark = Mark(media.uri)) {
     val musicVideo = video && (mark.musicVideo ?: likelyMusicVideo(media.file, media.folder, media.duration, media.artist))
     val duration get() = media.duration
     val credit get() = when {
-        media.online -> "Audius · $artist"
+        media.online -> "${provider.label} · $artist"
         media.artist.isBlank() && mark.artist == null && video -> media.folder.trimEnd('/').substringAfterLast('/')
         else -> artist
     }
@@ -100,14 +100,21 @@ abstract class LibraryDao {
     // Build the stream library from actual references. Searching or playing a long mix must
     // never populate the local Media table with a second, permanent browsing history.
     @Query("""
-        SELECT uri FROM Entry WHERE uri GLOB 'audius:*'
-        UNION SELECT uri FROM QueueRow WHERE uri GLOB 'audius:*'
-        UNION SELECT uri FROM Mark WHERE uri GLOB 'audius:*' AND (favorite OR lastPlayed > 0)
-        UNION SELECT uri FROM Bookmark WHERE uri GLOB 'audius:*'
-        UNION SELECT uri FROM Sidecar WHERE uri GLOB 'audius:*'
-        UNION SELECT uri FROM DayTrack WHERE uri GLOB 'audius:*'
+        SELECT uri FROM Entry WHERE (uri GLOB 'audius:*' OR uri GLOB 'youtube:*')
+        UNION SELECT uri FROM QueueRow WHERE (uri GLOB 'audius:*' OR uri GLOB 'youtube:*')
+        UNION SELECT uri FROM Mark WHERE (uri GLOB 'audius:*' OR uri GLOB 'youtube:*') AND (favorite OR lastPlayed > 0)
+        UNION SELECT uri FROM Bookmark WHERE (uri GLOB 'audius:*' OR uri GLOB 'youtube:*')
+        UNION SELECT uri FROM Sidecar WHERE (uri GLOB 'audius:*' OR uri GLOB 'youtube:*')
+        UNION SELECT uri FROM DayTrack WHERE (uri GLOB 'audius:*' OR uri GLOB 'youtube:*')
     """)
     abstract fun streamIds(): Flow<List<String>>
+    @Query("SELECT * FROM StreamTitle")
+    abstract fun streamTitles(): Flow<List<StreamTitle>>
+    @Query("SELECT * FROM StreamTitle")
+    abstract suspend fun readStreamTitles(): List<StreamTitle>
+    @Upsert abstract suspend fun saveStreamTitles(labels: List<StreamTitle>)
+    @Query("DELETE FROM StreamTitle WHERE uri IN (:uris)")
+    abstract suspend fun deleteStreamTitles(uris: List<String>)
     @Query("SELECT * FROM Media WHERE available = 1 AND source = :source")
     abstract suspend fun files(source: String): List<Media>
     @Query("SELECT * FROM Media WHERE uri = :uri")
@@ -278,9 +285,10 @@ abstract class LibraryDao {
 
 @Database(
     entities = [Media::class, Mark::class, Mix::class, Entry::class, Bookmark::class,
-        QueueRow::class, Playback::class, Resume::class, Daily::class, DayTrack::class, ScanPoint::class, Sidecar::class],
-    version = 3, exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
+        QueueRow::class, Playback::class, Resume::class, Daily::class, DayTrack::class, ScanPoint::class, Sidecar::class,
+        StreamTitle::class],
+    version = 4, exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
 )
 abstract class SunaDatabase : RoomDatabase() {
     abstract fun library(): LibraryDao

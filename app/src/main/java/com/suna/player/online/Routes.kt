@@ -2,6 +2,8 @@ package com.suna.player.online
 
 import com.suna.player.data.idPattern
 import com.suna.player.data.trackId
+import com.suna.player.data.youtubeId
+import com.suna.player.data.Provider
 import java.net.URI
 import java.net.URLEncoder
 
@@ -11,16 +13,26 @@ internal const val BASE = "https://api.audius.co/v1/"
 internal const val APP = "app_name=Suna"
 
 internal enum class Scope(val label: String) {
-    Songs("Songs"), Playlists("Playlists"), Downloads("Downloads")
+    Songs("Songs"), Playlists("Playlists"), Downloads("Downloads"), Artists("Artists"),
+    Albums("Albums"), Videos("Video audio")
 }
 
 internal sealed interface Discovery {
-    data class Search(val text: String, val scope: Scope) : Discovery
-    data class Trending(val genre: String? = null) : Discovery
-    data class Set(val id: String) : Discovery
-    data class Shared(val path: String) : Discovery
-    data class Related(val uri: String, val name: String) : Discovery
-    data class Artist(val id: String, val name: String) : Discovery
+    val provider: Provider
+
+    data class Search(val text: String, val scope: Scope, override val provider: Provider = Provider.Audius) : Discovery
+    data class Trending(val genre: String? = null, override val provider: Provider = Provider.Audius) : Discovery
+    data class Set(val id: String, override val provider: Provider = Provider.Audius) : Discovery
+    data class Shared(val path: String, override val provider: Provider = Provider.Audius) : Discovery
+    data class Related(val uri: String, val name: String) : Discovery {
+        override val provider get() = if (youtubeId(uri) != null) Provider.YouTube else Provider.Audius
+    }
+    data class Artist(val id: String, val name: String, override val provider: Provider = Provider.Audius) : Discovery
+}
+
+internal val Provider.categories get() = when (this) {
+    Provider.YouTube -> listOf(Scope.Songs, Scope.Artists, Scope.Albums, Scope.Playlists, Scope.Videos)
+    Provider.Audius -> listOf(Scope.Songs, Scope.Playlists, Scope.Downloads)
 }
 
 internal val genres = listOf("Hip-Hop/Rap", "Electronic", "Pop", "House", "Rock", "Classical", "R&B/Soul", "World")
@@ -64,10 +76,11 @@ internal fun searchEndpoint(query: String?) =
     (if (query == null) Discovery.Trending() else Discovery.Search(query, Scope.Songs)).endpoint()
 
 internal fun Discovery.endpoint(offset: Int = 0): String {
-    require(offset in 0..480)
+    require(provider == Provider.Audius && offset in 0..480)
     val page = "&limit=$RESULT_LIMIT" + if (offset == 0) "" else "&offset=$offset"
     val route = when (this) {
         is Discovery.Search -> {
+            require(scope in Provider.Audius.categories)
             val term = text.trim().take(120)
             require(term.isNotEmpty())
             val group = if (scope == Scope.Playlists) "playlists" else "tracks"

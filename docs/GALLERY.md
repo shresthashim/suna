@@ -4,11 +4,11 @@ The images show the running app on Android emulators. Captures use Android 15 un
 
 ## Search, rediscover and replay
 
-These are Android 12 captures at 576 × 1216 from the 0.2.0 development builds. The titles, covers and listening history are synthetic. The online screen shows the catalog entry point before a request.
+The [online welcome](screenshots/online-welcome.png) and catalog entry point are Android 14 captures at 576 × 1216. Both were captured before a search. The radio, calendar and lyrics screens below use a synthetic collection on Android 12 at the same size.
 
 | [Online music](screenshots/online-search.png) | [Song radio on this device](screenshots/local-radio.png) | [Play a day](screenshots/calendar.png) |
 | :---: | :---: | :---: |
-| ![Search Audius or explore a weekly chart](screenshots/online-search.png) | ![Four recommendations with artist and genre matches](screenshots/local-radio.png) | ![December heat map with December 16 selected and Play this day](screenshots/calendar.png) |
+| ![YouTube Music and Audius tabs with a global chart](screenshots/online-search.png) | ![Four recommendations with artist and genre matches](screenshots/local-radio.png) | ![December heat map with December 16 selected and Play this day](screenshots/calendar.png) |
 
 **Other versions** explains whether the current position will carry over. **Suggested for this mix** shows what the suggestions have in common with a playlist. Neither screen starts playback as you browse.
 

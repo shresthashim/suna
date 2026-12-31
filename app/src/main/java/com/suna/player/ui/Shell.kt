@@ -56,6 +56,9 @@ fun SunaScreen(model: Model) {
             val snackbar = remember { SnackbarHostState() }
             LaunchedEffect(model) {
                 model.catalog.messages.collectLatest {
+                    // Now playing already shows the error above the seek bar, with recovery actions.
+                    if (model.route.page == Page.Player && model.panel == null &&
+                        it == model.engine?.transport?.value?.error) return@collectLatest
                     snackbar.showSnackbar(it, duration = SnackbarDuration.Short)
                 }
             }

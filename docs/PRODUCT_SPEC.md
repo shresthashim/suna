@@ -12,7 +12,7 @@ Suna (सुन) is a music and video library for people who own their files. Th
 
 ## Optional paths
 
-- Skip media access, choose **Search → Online**, review the services and explicitly enable online music. Only submit online terms on request. A public result should use the same queue, notification and background controls as a device track.
+- Skip media access, choose **Search → Online**, review the services and explicitly enable online music. Open YouTube Music first. Offer Audius in the next tab. Only submit a search on request. Never resend a query just because the listener switches tabs. A public result should use the same queue, notification and background controls as a device track.
 - Accept stream references in mixed playlists. Removing online access should stop online playback and retain the listener’s saved references. Offline playback of a download requires a separately available original from the artist.
 - Suggest local recordings by artist, album, genre and playlist. Never send local labels to the provider for recommendations or version matching.
 - Keep day replay off by default. Show pre-existing daily totals without inventing songs. Only store per-recording daily time with history and replay enabled. Provide a way to stop recording and clear that data.

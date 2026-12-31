@@ -38,6 +38,40 @@ class LibraryTest {
         assertEquals(setOf("audius:favorite", "audius:playlist"), dao.streamIds().first().toSet())
     }
 
+    @Test fun savedLabelsFollowOnlyYouTubeReferencesAndClearWhenDisabled() = runBlocking {
+        val now = 8_000_000_000L
+        val saved = checkNotNull(youtubeResult("hello123456", "सुन", "Artist", "Album", 170, null))
+        val other = checkNotNull(youtubeResult("world123456", "Search only", "Group", "EP", 180, null))
+        val second = checkNotNull(streamResult("Other", "Example", "Band", "", 220, "a".repeat(40)))
+        val details = listOf(saved, other, second).associateBy { it.item.uri }
+        dao.save(Mark(saved.item.uri, favorite = true))
+        dao.insertQueue(listOf(QueueRow(0, second.item.uri)))
+        val ids = dao.streamIds().first()
+        dao.syncStreamTitles(true, ids, details, now)
+        val labels = dao.streamTitles().first()
+        assertEquals(saved.item.uri, labels.single().uri)
+        assertEquals(saved.item.media, labels.single().mediaAt(now + 5000))
+        assertNull(labels.single().mediaAt(now - 1))
+        val hydrated = savedStreams(ids, labels, now).associateBy(Media::uri)
+        assertEquals("सुन", hydrated[saved.item.uri]?.title)
+        assertTrue(Item(hydrated.getValue(second.item.uri)).needsDetails)
+        assertTrue(dao.library().first().isEmpty())
+        dao.syncStreamTitles(true, ids, details, now + 1000L)
+        assertEquals(labels, dao.readStreamTitles())
+        val expired = now + 28L * 86_400_000L
+        assertNull(labels.single().mediaAt(expired))
+        dao.syncStreamTitles(true, ids, mapOf(saved.item.uri to StreamResult(saved.item, null)), expired)
+        assertTrue(dao.readStreamTitles().isEmpty())
+        dao.syncStreamTitles(true, ids, details, expired)
+        dao.syncStreamTitles(false, ids, details, expired)
+        assertTrue(dao.readStreamTitles().isEmpty())
+        assertEquals(ids, dao.streamIds().first())
+        dao.syncStreamTitles(true, ids, details, expired)
+        dao.save(Mark(saved.item.uri))
+        dao.syncStreamTitles(true, dao.streamIds().first(), details, expired)
+        assertTrue(dao.streamTitles().first().isEmpty())
+    }
+
     @Test fun dateDetailsExpireIndependentlyOfDailyTotals() = runBlocking {
         dao.save(Daily("2026-01-01", 442L))
         dao.save(DayTrack("2026-01-01", file.uri, 442L))

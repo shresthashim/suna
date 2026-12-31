@@ -12,6 +12,7 @@ internal data class OnlineMix(
     val author: String,
     val size: Int,
     val album: Boolean = false,
+    val artist: Boolean = false,
 )
 
 internal data class OnlinePage(
@@ -19,11 +20,13 @@ internal data class OnlinePage(
     val lists: List<OnlineMix> = emptyList(),
     val selected: OnlineMix? = null,
     val more: Boolean = false,
+    val continuation: String? = null,
 ) {
     fun append(page: OnlinePage) = copy(
         songs = (songs + page.songs).distinctBy { it.item.uri },
         lists = (lists + page.lists).distinctBy { it.id },
         more = page.more,
+        continuation = page.continuation,
     )
 }
 
