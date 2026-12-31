@@ -20,10 +20,10 @@ import com.suna.player.domain.*
 import com.suna.player.playback.Engine
 import kotlinx.coroutines.*
 
-private data class Words(val lines: List<Lyric>, val fromService: Boolean)
+internal data class Words(val lines: List<Lyric>, val fromService: Boolean)
 
 @Composable
-private fun songWords(item: Item, engine: Engine): Words = key(item.uri) {
+internal fun songWords(item: Item, engine: Engine): Words = key(item.uri) {
     val model = ui
     val tags by engine.tags.collectAsStateWithLifecycle()
     val local by remember { model.dao.observeLyrics(item.uri) }.collectAsStateWithLifecycle(null)
@@ -38,9 +38,8 @@ private fun songWords(item: Item, engine: Engine): Words = key(item.uri) {
 }
 
 @Composable
-internal fun LyricPreview(item: Item, engine: Engine) {
+internal fun LyricPreview(lines: List<Lyric>, engine: Engine) {
     val model = ui
-    val lines = songWords(item, engine).lines
     if (lines.firstOrNull()?.atMs == null) return
     val clock by engine.clock.collectAsStateWithLifecycle()
     val index = lines.activeLyric(clock.position).coerceAtLeast(0)

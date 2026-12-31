@@ -6,6 +6,7 @@ import android.media.MediaRouter2
 import android.os.Build
 import android.provider.Settings
 import androidx.compose.animation.*
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -26,6 +27,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.suna.player.R
 import com.suna.player.data.*
 import com.suna.player.design.*
+import com.suna.player.domain.Lyric
 import com.suna.player.domain.formatTime
 import com.suna.player.playback.Engine
 import kotlin.math.abs
@@ -84,6 +86,7 @@ fun NowPlaying() {
     val model = ui
     val item = model.current ?: return
     val engine = model.engine ?: return
+    val lines = songWords(item, engine).lines
     val art = rememberArt(item, 1024)
     val tint = if (model.options[Pref.tint] && model.options[Pref.theme] != "AMOLED") art.tint ?: colors.primary else colors.background
     val top by animateColorAsState(MediaColors.playerTop(colors.background, tint, LocalDark.current),
@@ -116,10 +119,13 @@ fun NowPlaying() {
                 Row(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 24.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(32.dp)) {
                     ArtStage(item, art, Modifier.weight(1f).heightIn(max = (height - 76.dp).coerceAtLeast(128.dp)))
-                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { ControlDeck(item, engine) }
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { ControlDeck(item, engine, lines) }
                 }
             } else {
-                val deck = if (largeText) 436.dp else 370.dp
+                val preview by animateDpAsState(
+                    if (lines.firstOrNull()?.atMs == null) 0.dp else 80.dp,
+                    tween(if (LocalMotion.current) 240 else 0), label = "lyric preview space")
+                val deck = (if (largeText) 436.dp else 370.dp) + preview
                 val maxCover = minOf(width - 48.dp, (height - deck).coerceAtLeast(176.dp), 520.dp)
                 val widerPreview = item.video && !model.state.listen && (largeText || width < 360.dp)
                 val stage = if (widerPreview) Modifier.width(minOf(width - 48.dp, 540.dp)).aspectRatio(16 / 9f)
@@ -129,7 +135,7 @@ fun NowPlaying() {
                     Spacer(Modifier.height(12.dp))
                     ArtStage(item, art, stage)
                     Spacer(Modifier.height(16.dp))
-                    ControlDeck(item, engine)
+                    ControlDeck(item, engine, lines)
                 }
             }
         }
@@ -158,7 +164,7 @@ private fun ArtStage(item: Item, art: Art, modifier: Modifier) {
 }
 
 @Composable
-private fun ControlDeck(item: Item, engine: Engine) {
+private fun ControlDeck(item: Item, engine: Engine, lines: List<Lyric>) {
     val model = ui
     val state = model.state
     val context = LocalContext.current
@@ -197,7 +203,7 @@ private fun ControlDeck(item: Item, engine: Engine) {
             }
             Action(R.drawable.ic_queue, "Queue") { model.go(Page.Queue) }
         }
-        LyricPreview(item, engine)
+        LyricPreview(lines, engine)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             TextButton({ output(context) }, Modifier.weight(1f)) {
                 Glyph(R.drawable.ic_headphones, size = 18.dp, tint = colors.onSurfaceVariant)
