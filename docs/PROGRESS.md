@@ -1,6 +1,6 @@
 # Progress
 
-See [Suna 0.2.0 Preview 1](https://github.com/shresthashim/suna/releases/tag/v0.2.0-preview.1) for the current installable build. The dated entries below preserve earlier test results and open questions at each step.
+[Download the stable APK](https://github.com/shresthashim/suna/releases/latest/download/suna.apk) or read the [latest release notes](https://github.com/shresthashim/suna/releases/latest). Dated entries below preserve earlier results.
 
 ## 2026-12-28 · Discovery
 
@@ -236,7 +236,7 @@ See [Suna 0.2.0 Preview 1](https://github.com/shresthashim/suna/releases/tag/v0.
 ## 2026-12-31 · GitHub preview update
 
 - Built version code 3 from [`6f4fcd9`](https://github.com/shresthashim/suna/commit/6f4fcd9e313a11c962438664c2e1231e50440171). Verified the in-place update from the first GitHub preview and recorded [package and device evidence](TEST_REPORT.md#installable-preview).
-- Published [0.2.0 Preview 1](https://github.com/shresthashim/suna/releases/tag/v0.2.0-preview.1) with an APK and checksum. Downloaded the public files without authentication and matched the local bytes.
+- Published 0.2.0 Preview 1 with an APK and checksum. Downloaded the public files without authentication and matched the local bytes.
 - Updated the README, QR, release links and old release page. Kept the original preview files at their historical addresses. No production release or store submission.
 
 ## 2026-12-31 · Android 14 and mobile downloads
@@ -249,3 +249,10 @@ See [Suna 0.2.0 Preview 1](https://github.com/shresthashim/suna/releases/tag/v0.
 - Added YouTube Music as the initial online catalog. Kept Audius one tap away for listening, related tracks and artist-enabled originals. The same queue and home screen controls work with both.
 - Migrated Room to version 4 so saved YouTube songs can show titles in airplane mode. Added expiry and opt-out cleanup. The app never stores search results as device recordings.
 - Passed 101 JVM and 52 Android 14 tests. [Checked live playback and recovery](TEST_REPORT.md#two-online-catalogs-on-android-14), including a sign-in response and a listener-selected Audius search. Updated the [gallery](GALLERY.md#search-rediscover-and-replay).
+
+## 2026-12-31 · Suna 1.0.0
+
+- Fixed queue and title confirmations covering the mini-player. Checked that controls respond with the message visible. Added a manual update link to About Suna.
+- Passed 101 JVM tests, 53 Android tests and 25 tooling tests. Verified YouTube Music playback with the display asleep, the transition to Audius, and offline playback of an artist-enabled download.
+- Published the [signed GitHub APK](https://github.com/shresthashim/suna/releases/tag/v1.0.0). Verified updates from both previews across the Android 8.0, 9 and 14 test devices. [See the results](TEST_REPORT.md#suna-100-on-github).
+- Checked the public download and checksum through both the versioned URL and the latest release redirect. Updated the README, archived release pages, QR codes and GitHub description.
