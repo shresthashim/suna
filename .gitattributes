@@ -5,3 +5,17 @@ gradlew.bat text eol=crlf
 *.ttf binary
 *.webp binary
 *.png binary
+*.woff2 binary
+*.jpg binary
+*.flac binary
+*.m4a binary
+*.mp3 binary
+*.ogg binary
+*.opus binary
+*.wav binary
+*.wma binary
+*.mkv binary
+*.mov binary
+*.mp4 binary
+*.mpg binary
+*.webm binary

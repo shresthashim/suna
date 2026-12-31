@@ -1,0 +1,23 @@
+name: Suggest an improvement
+description: Describe a listening, viewing or library task Suna could make easier.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check the [feature guide](https://github.com/shresthashim/suna/blob/main/docs/FEATURES.md) and [existing requests](https://github.com/shresthashim/suna/issues) first.
+        Requests are public. Leave personal file names, links to private media, listening history and contact details out of your example.
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to do?
+      description: Describe when you reach for Suna, what you do now and where you get stuck.
+      placeholder: I often switch between two long recordings. Finding my last bookmark takes several taps.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What would a good result look like?
+      description: A short example helps. Mention offline use, accessibility, a screen size or an Android version if it matters.
+    validations:
+      required: true

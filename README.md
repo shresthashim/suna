@@ -151,6 +151,8 @@ Download the [checksum file](https://github.com/shresthashim/suna/releases/lates
 
 ## Build and install
 
+[Contributing guide](CONTRIBUTING.md) · [Module map](docs/ARCHITECTURE.md#where-to-make-a-change) · [Build and device checks](tools/README.md#github-actions)
+
 **Android 8.0+** &nbsp; · &nbsp; `com.suna.player` &nbsp; · &nbsp; Kotlin and Jetpack Compose
 
 For a ready-to-install APK, use the [stable GitHub release](https://github.com/shresthashim/suna/releases/latest). The commands below build your own debug APK. See the [release checklist](docs/RELEASE.md) for app signing, update checks and physical device coverage.
@@ -205,9 +207,13 @@ Use **Choose a folder** and select **Music → SunaTest**. Import `Trail.m3u8` f
 
 ## Feedback
 
+[Suggest an improvement](https://github.com/shresthashim/suna/issues/new?template=feature-request.yml) · [Report a security or privacy issue privately](SECURITY.md)
+
 If something goes wrong, [check known issues](docs/KNOWN_ISSUES.md) or [report a problem on GitHub](https://github.com/shresthashim/suna/issues/new?template=bug-report.yml). Find your version in **Settings → About Suna**. Reports are public. Describe the steps and leave private filenames, recordings, logs and backups off the issue.
 
 ## Explore the project
+
+[All documentation](docs/README.md) · [Developer tools](tools/README.md) · [Website](docs/WEBSITE.md)
 
 | Start here | What you’ll find |
 | --- | --- |
