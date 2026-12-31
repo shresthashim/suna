@@ -6,14 +6,14 @@ Suna (सुन) is a music and video library for people who own their files. Th
 
 1. Choose Android media access or a specific folder. With existing access to audio, video or selected videos, open Library directly or go to Home. Skipping leaves all settings available.
 2. Find audio, music videos and videos in one library. Filter by collection or folder, and search by metadata or filename.
-3. Play a track or create a mixed playlist. The mini player remains available across destinations.
+3. Play a track or create a mixed playlist. Keep the mini-player accessible on browsing screens during confirmations, including after a queue change or title refresh.
 4. Switch between watching and listening in place. Leave the app or lock the device and control playback through Android.
 5. Return to the same queue, artwork, position and listening mode. User files stay untouched.
 
 ## Optional paths
 
 - Skip media access, choose **Search → Online**, review the services and explicitly enable online music. Open YouTube Music first. Offer Audius in the next tab. Only submit a search on request. Never resend a query just because the listener switches tabs. A public result should use the same queue, notification and background controls as a device track.
-- Accept stream references in mixed playlists. Removing online access should stop online playback and retain the listener’s saved references. Offline playback of a download requires a separately available original from the artist.
+- Keep stream references in mixed playlists. Turning off online music stops playback of streams and preserves the listener’s saved entries. A saved Audius original plays offline once Suna can read the local copy.
 - Suggest local recordings by artist, album, genre and playlist. Never send local labels to the provider for recommendations or version matching.
 - Keep day replay off by default. Show pre-existing daily totals without inventing songs. Only store per-recording daily time with history and replay enabled. Provide a way to stop recording and clear that data.
 - Offer all six [home screen widgets](FEATURES.md#home-screen-widgets). Placing or resizing a widget leaves the current playback state unchanged.

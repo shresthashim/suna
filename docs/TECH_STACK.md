@@ -1,5 +1,7 @@
 # Toolchain
 
+The Android app has one package and one Media3 playback session. The [version catalog](../gradle/libs.versions.toml) pins the libraries. The [release verifier](../tools/verify_github.py) checks the standalone GitHub APK against its manifest, tagged source and signing history using Android SDK command-line tools.
+
 Use JDK 21, Android SDK Platform 37.1, Build Tools 36.0.0 and the checksum-pinned Gradle wrapper. The package targets API 37 and runs from API 26. See [the version catalog](../gradle/libs.versions.toml) for exact plugins and libraries.
 
 AGP's Kotlin support uses a matched Kotlin compiler and Compose plugin. KSP generates Room code and exports JSON schemas into source control. AndroidX Compose Material 3, Activity, Lifecycle and Media3 supply Android UI, state and playback. Coroutines, DataStore and Room cover asynchronous work, preferences and transactions. Online features use Android’s `HttpsURLConnection` for explicit catalog, cover, lyric, download and HLS requests. Media3’s `DefaultHttpDataSource` plays Audius audio. The HLS module reads short-lived playlists and segments in memory for YouTube Music. [Source resolution](../app/src/main/java/com/suna/player/playback/SunaSources.kt) gates streams on the online preference. The default local path requires no connection. Use AndroidX Test and JUnit for connected and JVM suites.
