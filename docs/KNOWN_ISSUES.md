@@ -1,7 +1,16 @@
 # Known issues
 
+## Suna 0.2.0 Preview 1
+
+- Library backups and M3U8 exports omit online tracks. Keep the app installed during an update to preserve its references. Day replay details are also excluded from backups.
+- Finding **Other versions** requires artist and title tags. Closely timed editions can have different intros. Check the playhead when switching between recordings.
+- Day replay starts with new plays after enabling it. Earlier totals have no per-song breakdown. Missing media and disabled streams cannot play until access returns.
+- Widget size, placement and pinning depend on the launcher. The Lyrics widget pauses automatic line changes in Battery Saver. Quick mix shares its source across pins.
 - [Online music](ONLINE.md) uses public Audius recordings. Availability, delivery speed and artist download rights can vary. A saved online song may initially show its ID until playback or a title refresh. Public YouTube Music search opens externally.
 - An Android 12 emulator logged [window focus timeouts during a locked-screen test](TEST_REPORT.md#optional-online-music-on-android-12). The audio-control retest passed. Confirm headset and lock-screen controls on a phone.
+
+## Hardware and production
+
 - Two other music apps use the name Suna. The name, tagline and artwork still need market-specific clearance. See [release checks](RELEASE.md).
 - Bluetooth routing, calls, removable storage, battery drain and device codecs need physical hardware validation. [Virtual SD card checks](TEST_REPORT.md#removable-storage) cover Android's eject and remount events. A sudden physical disconnect may leave no time to close the file. If a card returns with new media IDs, [automatic reconnection](TEST_REPORT.md#reconnecting-a-card-on-android-81) needs an unambiguous match with complete file metadata.
 - Android, container and device decoders determine playable formats. On Android 8.0 FLAC may be unavailable. Suna uses integer output on Android 8 and 9 to prevent an MP3 decoder crash. See the [compatibility results](TEST_REPORT.md#android-8-playback-and-legacy-storage). The [single retry for a failed video decoder](TEST_REPORT.md#recovering-a-video-decoder-on-android-17) needs another decoder on the device. DRM and proprietary codec support cannot be guaranteed.

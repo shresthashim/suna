@@ -4,7 +4,7 @@
 
 ## Direction
 
-- Product — a library that lets a local video become a song with a tap.
+- Product — a local library with video listening and an optional, clearly labeled online catalog.
 - Character — intimate, tactile, unhurried.
 - World — a Himalayan sunset printed on an independent record sleeve.
 - Moments — the orange sun on first launch and the listener's own cover art during playback.
@@ -40,9 +40,16 @@ The onboarding illustration is a built-in ImageGen asset, converted to WebP for 
 > Use case: illustration-story. Create one original, polished, square, full-bleed editorial illustration for an offline music player's welcome screen, like a limited-edition hand-pulled print on a record sleeve. A single huge, perfectly circular flat persimmon-orange sun, just off center at 55% width and 43% height, rises behind a dramatic off-center craggy Himalayan peak. Layered, near-black mountains with crisp warm-ivory engraved snow highlights, receding silhouettes, then dark foreground ridges at the bottom that curve into beautifully spaced fine persimmon etched lines suggestive of the grooves on a record or a long sound wave. Muted charcoal sky with large quiet space on top. Restrained graphic composition, intimate, analog, detailed engraved texture, sophisticated modern print art. Rich persimmon, warm black and ivory inks only. The sun covers about half the width. Quiet and near-black at the bottom. No text or letters, no logos, no vinyl disc, no music symbols, no frames or borders, no people, no watermark. 1024x1024.
 ![Custom Suna glyphs](../brand/glyphs.svg)
 
+## Discovery and widgets
+
+- **Device and Online** have separate search contexts. The persimmon record illustration invites exploration before the listener requests a chart. Songs, Playlists and Downloads name the three kinds of online results.
+- **Song radio** explains each suggestion in the space usually used for artist details. The picker displays suggestions above the library, never twice in the same list. Action rows wrap when space runs out.
+- **Listening stats** uses a graduated accent fill for time and a stronger selection color for the chosen day. Each day exposes a full date and a spoken duration. The selected day also displays numeric totals.
+- **Widgets** use Android RemoteViews and a single playback session. Minimal and AMOLED prioritize transport, Artwork and Vinyl emphasize the cover, Lyrics shows text and Quick mix starts a collection. [Compare the six styles](GALLERY.md#six-home-screen-widgets).
+
 ## Adaptive behavior
 
-From 700 dp, navigation moves to a rail. Home and list view use two columns from 880 dp, or 1100 dp at larger font scales. The player puts artwork and transport side by side in wide windows. A narrow phone can present the mode names without icons, give the track title its own lines and scroll the full control deck. A tall title never shares space with the welcome illustration. Large text switches the listening chart to seven horizontal rows.
+From 700 dp, navigation moves to a rail. Home and list view use two columns from 880 dp, or 1100 dp at larger font scales. The player puts artwork and transport side by side in wide windows. Portrait layouts measure the title, controls and optional lyric preview before sizing artwork. Two preview lines keep the play button still when the last line becomes active. A narrow phone can present the mode names without icons, give the track title its own lines and scroll the full control deck. A tall title never shares space with the welcome illustration. Large text switches the listening chart to seven horizontal rows.
 
 In short, wide windows, empty screens place the explanation beside its action. The decorative record shrinks or disappears to leave room for large text. Lists scroll their own content. A standalone message can scroll when its text and button exceed the remaining height.
 

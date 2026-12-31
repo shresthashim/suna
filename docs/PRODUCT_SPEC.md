@@ -10,6 +10,14 @@ Suna (सुन) is a music and video library for people who own their files. Th
 4. Switch between watching and listening in place. Leave the app or lock the device and control playback through Android.
 5. Return to the same queue, artwork, position and listening mode. User files stay untouched.
 
+## Optional paths
+
+- Skip media access, choose **Search → Online**, review the services and explicitly enable online music. Only submit online terms on request. A public result should use the same queue, notification and background controls as a device track.
+- Accept stream references in mixed playlists. Removing online access should stop online playback and retain the listener’s saved references. Offline playback of a download requires a separately available original from the artist.
+- Suggest local recordings by artist, album, genre and playlist. Never send local labels to the provider for recommendations or version matching.
+- Keep day replay off by default. Show pre-existing daily totals without inventing songs. Only store per-recording daily time with history and replay enabled. Provide a way to stop recording and clear that data.
+- Offer all six [home screen widgets](FEATURES.md#home-screen-widgets). Placing or resizing a widget leaves the current playback state unchanged.
+
 ## Product priorities
 
 Continuity, safe volume and correct permissions come first. Artwork, browsing speed and one-handed controls come next. Processing features must be opt-in, bounded and honest about format and route limits. Use the device's indexed metadata, local history and explicit choices for discovery. Label online recommendations with their source. Never send a local search, file, playlist, tag or listening history to a provider.

@@ -4,6 +4,8 @@
 
 **Your music and videos, offline first.** Start a live session, tap **Listen**, and slip your phone into your pocket. The sound keeps playing when the screen locks. Tap **Watch** to pick up the picture at the same point.
 
+Want something new? [Search Audius](#listen-beyond-your-library) without a Suna account, mix a stream with songs on your phone or pin one of [six widgets](#six-home-screen-widgets). You choose when to enable online music.
+
 [![Download the Suna APK for Android](brand/download-apk.svg)](https://github.com/shresthashim/suna/releases/download/v0.1.0-preview.1/suna-0.1.0-preview.1.apk)
 
 **Android 8.0+** &nbsp; · &nbsp; **3.3 MB** &nbsp; · &nbsp; [0.1.0 Preview 1](https://github.com/shresthashim/suna/releases/tag/v0.1.0-preview.1) &nbsp; · &nbsp; [Install help](#install-on-android) &nbsp; · &nbsp; [SHA-256](https://github.com/shresthashim/suna/releases/download/v0.1.0-preview.1/SHA256SUMS)
@@ -121,7 +123,7 @@ Turn off history or clear it in **Settings → Privacy & backup**. To stop savin
 
 1. [Download the Suna APK](https://github.com/shresthashim/suna/releases/download/v0.1.0-preview.1/suna-0.1.0-preview.1.apk) on your phone. One file works on 32-bit and 64-bit ARM and x86 devices.
 2. Open the APK in **Downloads** and tap **Install**. If Android asks, review the [install permission for your browser or file manager](https://support.google.com/pixelphone/answer/7391672). You can switch it off again after installation. Keep Play Protect enabled.
-3. Open **Suna**. Choose **Allow media access** for your library, or **Choose a folder** to share just one collection. If you already granted access, tap **Open library**.
+3. Open **Suna**. Tap **Allow media access**, **Choose a folder** or **Skip for now**. You can stream from **Search → Online** without granting access to your files. If you already granted access, tap **Open library**.
 4. Pick a video in **Library → Videos**, tap **Listen** and lock the screen. Return to **Watch** to bring back the picture.
 
 This GitHub preview is signed with a development certificate and has debugging disabled. Before switching from another build, save a local backup in **Settings → Privacy & backup**. Android can refuse updates signed with a different key. [Check what a backup includes](docs/ARCHITECTURE.md#portable-library-backup) before removing an existing install.
@@ -133,6 +135,7 @@ Download the [checksum file](https://github.com/shresthashim/suna/releases/downl
 
 - **App not installed** — Check for a different Suna installation, a newer version, limited storage or a device policy. Keep your library backup and existing installation until you know why Android refused the update.
 - **No songs or videos** — Open **Settings → Media library**, check access and filters, and refresh. On recent Android versions, video and music permissions are separate.
+- **A saved song shows an ID** — Turn on online music and tap **Refresh saved titles**. Suna keeps the title and artwork for the session. A saved stream needs an Internet connection.
 - **A file won’t play** — Open **File details** to check its tracks. [Compare the tested formats](docs/COMPATIBILITY.md#decode-results). Device decoders vary.
 
 [Release notes](https://github.com/shresthashim/suna/releases/tag/v0.1.0-preview.1) &nbsp; · &nbsp; [Known issues](docs/KNOWN_ISSUES.md) &nbsp; · &nbsp; [Report a problem](https://github.com/shresthashim/suna/issues/new?template=bug-report.yml)

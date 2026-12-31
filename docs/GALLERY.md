@@ -16,6 +16,10 @@ These are Android 12 captures at 576 × 1216 from the 0.2.0 development builds. 
 | :---: | :---: |
 | <img src="screenshots/other-versions.png" alt="The acoustic version of Amber Light can keep the current position" width="260"> | <img src="screenshots/playlist-suggestions.png" alt="Listening suggestions grouped above the rest of the library" width="260"> |
 
+| [Portrait with lyrics](screenshots/lyrics-player.png) | [The same recording at 160% text](screenshots/lyrics-large.png) |
+| :---: | :---: |
+| <img src="screenshots/lyrics-player.png" width="260" alt="Amber Light Acoustic with two live lyric lines and output controls"> | <img src="screenshots/lyrics-large.png" width="260" alt="A smaller cover allows the full two-line title and larger lyric text to fit"> |
+
 Turn a phone sideways while watching a video with timed lyrics to see the recording and text together. The highlight follows the same playback clock as the transport controls.
 
 [![Sajha playing next to three lines of local lyrics in landscape](screenshots/video-lyrics.png)](screenshots/video-lyrics.png)
