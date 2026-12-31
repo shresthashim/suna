@@ -15,23 +15,27 @@ import com.suna.player.online.*
 internal fun LazyListScope.onlineResults(model: Model, request: Discovery) {
     val search = model.online
     val page = search.page
+    val source = request.provider.label
     val mix = page.selected
     val tracks = page.songs.map { result ->
         val saved = model.library.byId[result.item.uri]
         if (saved == null) result.item else Item(result.item.media, saved.mark)
     }
     val empty = page.lists.isEmpty() && tracks.isEmpty()
-    val lists = request is Discovery.Search && request.scope == Scope.Playlists
+    val lists = request is Discovery.Search && request.scope in listOf(Scope.Playlists, Scope.Artists, Scope.Albums)
     val downloads = request is Discovery.Search && request.scope == Scope.Downloads
     val selection = request !is Discovery.Search && !(request is Discovery.Shared && mix == null)
     val heading = when (request) {
         is Discovery.Artist -> request.name
         is Discovery.Related -> request.name + " radio"
-        is Discovery.Trending -> request.genre?.let { "Trending in $it" } ?: "Trending on Audius"
+        is Discovery.Trending -> mix?.name ?: request.genre?.let { "Trending in $it" } ?: "Trending on $source"
         is Discovery.Set, is Discovery.Shared -> mix?.name ?: "Shared song"
         is Discovery.Search -> when (request.scope) {
-            Scope.Songs -> "Songs on Audius"
-            Scope.Playlists -> "Playlists on Audius"
+            Scope.Songs -> "Songs on $source"
+            Scope.Artists -> "Artists on $source"
+            Scope.Albums -> "Albums and singles"
+            Scope.Videos -> "Video audio"
+            Scope.Playlists -> "Playlists on $source"
             Scope.Downloads -> "Free downloads"
         }
     }
@@ -42,11 +46,12 @@ internal fun LazyListScope.onlineResults(model: Model, request: Discovery) {
                 if (mix.author.isNotBlank()) append(mix.author + " · ")
                 append(tracks.size.toString() + " of " + mix.size + " songs available")
                 if (tracks.size < mix.size) {
-                    append(". Skips unavailable tracks and duplicates.")
-                    if (tracks.size == MIX_LIMIT) append(" Preview limited to $MIX_LIMIT songs.")
+                    append(". Unavailable songs and repeats are skipped.")
+                    if (tracks.size == MIX_LIMIT || request.provider == Provider.YouTube)
+                        append(" Only the loaded songs are included.")
                 }
             }
-            request is Discovery.Related -> "Similar songs on Audius. Your queue stays as it is until you press play."
+            request is Discovery.Related -> "Similar songs on $source. Your queue stays as it is until you press play."
             downloads -> "Use a song’s options to save the artist’s original file."
             else -> null
         }
@@ -55,10 +60,16 @@ internal fun LazyListScope.onlineResults(model: Model, request: Discovery) {
         if (selection && tracks.isNotEmpty()) OnlineActions(model, heading, tracks)
     }
     items(page.lists, key = { "list" + it.id }) { mix ->
-        RowAction(mix.name, if (mix.album) R.drawable.ic_library else R.drawable.ic_lists,
-            listOf(mix.author, mix.size.toString() + if (mix.size == 1) " song" else " songs")
+        val icon = when {
+            mix.artist -> R.drawable.ic_music
+            mix.album -> R.drawable.ic_library
+            else -> R.drawable.ic_lists
+        }
+        RowAction(mix.name, icon,
+            listOf(mix.author, if (mix.size > 0) mix.size.toString() + if (mix.size == 1) " song" else " songs" else "")
                 .filter(String::isNotBlank).joinToString(" · ")) {
-            search.open(Discovery.Set(mix.id))
+            search.open(if (mix.artist) Discovery.Artist(mix.id, mix.name, request.provider)
+            else Discovery.Set(mix.id, request.provider))
         }
     }
     itemsIndexed(page.songs, key = { _, hit -> hit.item.uri }) { index, hit ->
@@ -73,19 +84,19 @@ internal fun LazyListScope.onlineResults(model: Model, request: Discovery) {
     when {
         search.loading -> item {
             LinearProgressIndicator(Modifier.padding(horizontal = edge, vertical = 12.dp).fillMaxWidth())
-            Small("Loading from Audius…", Modifier.padding(horizontal = edge))
+            Small("Loading from $source…", Modifier.padding(horizontal = edge))
         }
         search.error != null -> item {
             RowAction("Try again", R.drawable.ic_refresh, search.error) { search.load(more = page.more) }
         }
         empty -> item {
             val message = when {
-                lists -> "No public playlists found"
+                lists -> "No matches on $source"
                 downloads -> "No public downloads in these results"
                 request is Discovery.Related -> "No related songs found"
                 else -> "No streamable songs found"
             }
-            RowAction(message, R.drawable.ic_music, "Try another title or artist on Audius.")
+            RowAction(message, R.drawable.ic_music, "Try another title or choose a different service.")
         }
     }
     if (page.more && !search.loading && search.error == null) item {

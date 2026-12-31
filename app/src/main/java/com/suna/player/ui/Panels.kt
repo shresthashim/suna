@@ -25,6 +25,7 @@ import com.suna.player.playback.Sound
 import com.suna.player.online.Discovery
 import com.suna.player.online.Scope
 import com.suna.player.online.shareSongUrl
+import com.suna.player.online.musicUrl
 import kotlinx.coroutines.delay
 
 @Composable
@@ -60,7 +61,7 @@ fun Panels() {
                         }) { if (item.online) model.play(listOf(item)) else model.go(Page.Info, key = item.uri) }
                         if (model.current?.uri == item.uri && !item.needsDetails) {
                             RowAction("Other versions", R.drawable.ic_refresh,
-                                if (item.online) "Search Audius for this recording" else "Find another copy on this device") {
+                                if (item.online) "Search ${item.provider.label} for this recording" else "Find another copy on this device") {
                                 model.go(Page.Versions, key = item.uri)
                             }
                         }
@@ -79,24 +80,26 @@ fun Panels() {
                         }
                         if (item.online) {
                             val details = model.catalog.detailsFor(item.uri)
-                            RowAction("Song radio", R.drawable.ic_radio, "Preview related tracks on Audius") {
+                            RowAction("Song radio", R.drawable.ic_radio, "Preview related tracks on ${item.provider.label}") {
                                 model.go(Page.Online)
                                 model.online.open(Discovery.Related(item.uri, item.title))
                             }
                             if (!item.needsDetails) RowAction("More from this artist", R.drawable.ic_music, item.artist) {
                                 model.go(Page.Online)
                                 val artist = details?.uploader
-                                model.online.open(if (artist != null && item.album == "Audius")
-                                    Discovery.Artist(artist, item.artist)
-                                else Discovery.Search(item.artist, Scope.Songs))
+                                model.online.open(if (artist != null && (item.provider == Provider.YouTube || item.album == "Audius"))
+                                    Discovery.Artist(artist, item.media.artist, item.provider)
+                                else Discovery.Search(item.media.artist.take(120), Scope.Songs, item.provider))
                             }
-                            if (details?.downloadable == true) {
+                            if (item.provider == Provider.Audius && details?.downloadable == true) {
                                 RowAction("Download original", R.drawable.ic_download, "Available from the artist on Audius") {
                                     close()
                                     model.download.inspect(item)
                                 }
                             }
-                            shareSongUrl(details?.permalink)?.let { url -> ShareSongLink(url, ::close) }
+                            (musicUrl(item.uri) ?: shareSongUrl(details?.permalink))?.let { url ->
+                                ShareSongLink(url, item.provider, ::close)
+                            }
                             if (item.needsDetails) RowAction("Refresh song details", R.drawable.ic_refresh) {
                                 close()
                                 model.online.refresh(listOf(item))

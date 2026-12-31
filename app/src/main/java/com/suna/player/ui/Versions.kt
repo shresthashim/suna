@@ -11,6 +11,8 @@ import com.suna.player.data.*
 import com.suna.player.design.*
 import com.suna.player.design.Dimensions.edge
 import com.suna.player.domain.formatTime
+import com.suna.player.online.Discovery
+import com.suna.player.online.Scope
 import kotlinx.coroutines.*
 
 @Composable
@@ -35,7 +37,9 @@ internal fun Versions(uri: String) {
                 val tracks = if (current.online) {
                     // Only enter this branch from a tap on a provider song. Exclude user edits.
                     val title = versionTitle(current.media.title)
-                    val hits = withTimeoutOrNull(20_000) { model.app.audius.find(title) }
+                    val hits = withTimeoutOrNull(20_000) {
+                        model.app.music.discover(Discovery.Search(title.take(120), Scope.Songs, current.provider)).songs
+                    }
                     ensureActive()
                     if (hits == null || !model.app.onlineEnabled) throw java.io.IOException()
                     model.catalog.rememberDetails(hits)
@@ -63,7 +67,7 @@ internal fun Versions(uri: String) {
                 candidates == null -> item { LinearProgressIndicator(Modifier.padding(edge).fillMaxWidth()) }
                 candidates.isEmpty() -> item {
                     RowAction("No other versions found", R.drawable.ic_music, if (current.online)
-                        "No title and artist match in the current Audius results." else
+                        "No title and artist match in the current ${current.provider.label} results." else
                         "Suna looks for matching titles and artists on this device, including live and acoustic versions.")
                 }
                 else -> items(candidates, key = Item::uri) { item ->

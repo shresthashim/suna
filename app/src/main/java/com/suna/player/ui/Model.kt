@@ -31,7 +31,7 @@ class Model(application: Application, savedState: SavedStateHandle) : AndroidVie
     internal var importing by mutableStateOf<PlaylistImport?>(null)
     internal val picker = DocumentPicker(savedState)
     val app = application as Suna
-    internal val online = OnlineSearch(app.audius, app.catalog, viewModelScope)
+    internal val online = OnlineSearch(app.music, app.catalog, viewModelScope)
     internal val download = OnlineDownload(this, viewModelScope)
     val catalog = app.catalog
     val dao = catalog.dao
@@ -100,7 +100,7 @@ class Model(application: Application, savedState: SavedStateHandle) : AndroidVie
         viewModelScope.launch {
             app.settings.values.filterNotNull().collect {
                 if (!it[Pref.online]) {
-                    online.reset()
+                    online.disable()
                     download.cancel()
                     cancelLyrics()
                     if (options[Pref.online]) {

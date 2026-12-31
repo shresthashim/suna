@@ -2,9 +2,13 @@ package com.suna.player.ui
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.net.Uri
 import androidx.core.net.toUri
 import androidx.compose.foundation.Canvas
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
@@ -45,6 +49,7 @@ fun OnlineScreen() {
             OnlineWelcome()
             return@Column
         }
+        val provider = search.provider
         val focus = LocalFocusManager.current
         val state = rememberLazyListState()
         val typed = search.query.isNotBlank()
@@ -53,13 +58,19 @@ fun OnlineScreen() {
             focus.clearFocus()
             if (typed) search.submit()
         }
-        LaunchedEffect(request, search.query) { state.scrollToItem(0) }
+        LaunchedEffect(provider, request, search.query) { state.scrollToItem(0) }
         LazyColumn(Modifier.widthIn(max = 800.dp).fillMaxSize(), state,
             contentPadding = PaddingValues(bottom = 40.dp)) {
             item {
+                ProviderPicker(provider) {
+                    focus.clearFocus()
+                    search.select(it)
+                }
+            }
+            item {
                 OutlinedTextField(search.query, search::edit,
                     Modifier.fillMaxWidth().padding(horizontal = edge, vertical = 6.dp),
-                    label = { Text("Search Audius") },
+                    label = { Text("Search ${provider.label}") },
                     placeholder = { Text("Artist, title or link") },
                     trailingIcon = {
                         Row {
@@ -73,7 +84,7 @@ fun OnlineScreen() {
             }
             if (request == null || request is Discovery.Search) item {
                 ScrollPills {
-                    Scope.entries.forEach { category ->
+                    provider.categories.forEach { category ->
                         Pill(category.label, category == search.category) {
                             focus.clearFocus()
                             search.change(category)
@@ -85,24 +96,57 @@ fun OnlineScreen() {
                 request != null -> onlineResults(model, request)
                 search.error != null -> item { RowAction("Check your search", R.drawable.ic_info, search.error) }
                 typed -> item {
-                    RowAction(if (sharedPath(search.query) == null) "Search Audius" else "Open Audius link",
+                    val prompt = when {
+                        musicLink(search.query) != null -> "Open YouTube Music link"
+                        sharedPath(search.query) != null -> "Open Audius link"
+                        else -> "Search " + provider.label
+                    }
+                    RowAction(prompt,
                         R.drawable.ic_radio, "Play available songs inside Suna") { submit() }
                 }
                 search.category == Scope.Songs -> onlineLibrary(model) { focus.clearFocus() }
                 search.category == Scope.Playlists -> item {
                     RowAction("Discover playlists", R.drawable.ic_lists,
-                        "Search by name or paste a public Audius playlist or album link. Review songs before saving.")
+                        "Search by name or paste a public playlist link. Review songs before saving.")
+                }
+                search.category == Scope.Artists -> item {
+                    RowAction("Find an artist", R.drawable.ic_music, "Search for a name and open their top songs.")
+                }
+                search.category == Scope.Albums -> item {
+                    RowAction("Find an album", R.drawable.ic_library, "Search for an album or single by name.")
+                }
+                search.category == Scope.Videos -> item {
+                    RowAction("Listen to a video", R.drawable.ic_radio,
+                        "Search music videos, live sessions and performances to play their audio.")
                 }
                 else -> item {
                     RowAction("Downloads", R.drawable.ic_download,
                         "Search for full tracks that artists have made available to download without signing in.")
                 }
             }
-            if (typed && !search.query.contains("://") && search.query.length <= 120) item {
-                OpenYouTubeMusic(search.query)
-            }
             if (request != null) item {
                 TextButton(search::reset, Modifier.padding(horizontal = edge)) { Text("Back to online library") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProviderPicker(current: Provider, select: (Provider) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = edge, vertical = 6.dp)
+        .clip(RoundedCornerShape(18.dp)).background(colors.surfaceContainerHigh)
+        .selectableGroup().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Provider.entries.forEach { source ->
+            val selected = source == current
+            val fill by animateColorAsState(if (selected) colors.primary else colors.surfaceContainerHigh,
+                label = "Music provider")
+            Box(Modifier.weight(if (source == Provider.YouTube) 1.3f else 1f)
+                .clip(RoundedCornerShape(15.dp)).background(fill)
+                .selectable(selected, role = Role.Tab) { select(source) }
+                .heightIn(min = 48.dp).padding(horizontal = 8.dp, vertical = 8.dp),
+                contentAlignment = Alignment.Center) {
+                Text(source.label, style = type.titleSmall, textAlign = TextAlign.Center,
+                    color = if (selected) colors.onPrimary else colors.onSurfaceVariant)
             }
         }
     }
@@ -123,11 +167,11 @@ private fun OnlineWelcome() {
         item { RadioGraphic() }
         item { Text("Beyond your library", style = type.headlineMedium) }
         item {
-            Text("Search Audius, stream full songs and explore public playlists. No account required.",
+            Text("Search YouTube Music and Audius, play public songs and mix them with your library. No sign-in required.",
                 style = type.bodyLarge)
         }
         item {
-            Text("Online searches go to Audius. Music, artwork and downloads use data from Audius and its media hosts. Device searches and local files stay private.",
+            Text("Your selected service receives online searches and media requests. Local files and device searches stay private. YouTube access is unofficial and availability can change.",
                 style = type.bodyMedium, color = colors.onSurfaceVariant)
         }
         item { ProviderLinks() }
@@ -146,9 +190,9 @@ private fun OnlineWelcome() {
 internal fun ProviderLinks(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val model = ui
-    fun open(path: String) {
+    fun open(url: String) {
         try {
-            context.startActivity(Intent(Intent.ACTION_VIEW, "https://audius.co/documents/$path.pdf".toUri()))
+            context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
         } catch (_: ActivityNotFoundException) {
             model.catalog.report("Install a browser to open this document.")
         } catch (_: SecurityException) {
@@ -156,8 +200,10 @@ internal fun ProviderLinks(modifier: Modifier = Modifier) {
         }
     }
     FlowRow(modifier) {
-        TextButton({ open("PrivacyPolicy") }) { Text("Audius privacy policy") }
-        TextButton({ open("ApiTerms") }) { Text("API terms") }
+        TextButton({ open("https://www.youtube.com/t/terms") }) { Text("YouTube terms") }
+        TextButton({ open("https://policies.google.com/privacy") }) { Text("Google privacy") }
+        TextButton({ open("https://audius.co/documents/PrivacyPolicy.pdf") }) { Text("Audius privacy") }
+        TextButton({ open("https://audius.co/documents/ApiTerms.pdf") }) { Text("Audius terms") }
     }
 }
 
@@ -165,18 +211,21 @@ private fun LazyListScope.onlineLibrary(model: Model, clearFocus: () -> Unit) {
     val search = model.online
     item {
         Box(Modifier.padding(horizontal = edge, vertical = 8.dp)) {
-            RadioGraphic {
+            val youtube = search.provider == Provider.YouTube
+            RadioGraphic(if (youtube) "Global top 100" else "Trending this week",
+                if (youtube) "See chart" else "Explore Audius") {
                 clearFocus()
-                search.open(Discovery.Trending())
+                search.open(Discovery.Trending(provider = search.provider))
             }
         }
     }
     item {
         ScrollPills {
-            genres.forEach { genre ->
+            val choices = if (search.provider == Provider.YouTube) listOf("Today", "This week") else genres
+            choices.forEach { genre ->
                 Pill(genre, false) {
                     clearFocus()
-                    search.open(Discovery.Trending(genre))
+                    search.open(Discovery.Trending(genre, search.provider))
                 }
             }
         }
@@ -191,7 +240,7 @@ private fun LazyListScope.onlineLibrary(model: Model, clearFocus: () -> Unit) {
     if (missing.isNotEmpty()) item {
         if (search.refreshing) LinearProgressIndicator(Modifier.padding(edge).fillMaxWidth())
         else RowAction("Refresh saved titles", R.drawable.ic_refresh,
-            "Look up " + minOf(missing.size, MIX_LIMIT) + " saved track IDs on Audius for this session.") {
+            "Look up " + minOf(missing.size, MIX_LIMIT) + " saved IDs with their original services for this session.") {
             search.refresh(missing)
         }
     }
@@ -241,10 +290,10 @@ internal fun RadioGraphic(
 }
 
 @Composable
-internal fun ShareSongLink(url: String, close: () -> Unit) {
+internal fun ShareSongLink(url: String, provider: Provider, close: () -> Unit) {
     val context = LocalContext.current
     val model = ui
-    RowAction("Share song link", R.drawable.ic_share, "Public Audius page") {
+    RowAction("Share song link", R.drawable.ic_share, "Public ${provider.label} page") {
         if (!model.app.onlineEnabled) return@RowAction
         val share = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
@@ -257,24 +306,6 @@ internal fun ShareSongLink(url: String, close: () -> Unit) {
             model.catalog.report("No app is available to share this link.")
         } catch (_: SecurityException) {
             model.catalog.report("This device can’t share the link.")
-        }
-    }
-}
-
-@Composable
-private fun OpenYouTubeMusic(query: String) {
-    val context = LocalContext.current
-    val model = ui
-    RowAction("Search YouTube Music", R.drawable.ic_external, "Opens the app or your browser") {
-        if (!model.app.onlineEnabled || query.isBlank()) return@RowAction
-        val target = Uri.Builder().scheme("https").authority("music.youtube.com").path("/search")
-            .appendQueryParameter("q", query.trim()).build()
-        try {
-            context.startActivity(Intent(Intent.ACTION_VIEW, target))
-        } catch (_: ActivityNotFoundException) {
-            model.catalog.report("Install a browser or YouTube Music to open this search.")
-        } catch (_: SecurityException) {
-            model.catalog.report("This device can’t open YouTube Music.")
         }
     }
 }
