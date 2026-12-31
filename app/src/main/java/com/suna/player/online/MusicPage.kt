@@ -64,7 +64,15 @@ private fun JSONObject.columns(): List<String> =
         it.optJSONObject("musicResponsiveListItemFixedColumnRenderer")?.text("text").orEmpty()
     }
 
-private fun JSONObject.musicRow(defaultArtist: String, defaultAlbum: String): StreamResult? {
+private fun JSONObject.squareCover(): String? {
+    val thumbnail = optJSONObject("thumbnail") ?: return null
+    val source = thumbnail.firstNode("musicThumbnailRenderer")?.optJSONObject("thumbnail") ?: thumbnail
+    return source.optJSONArray("thumbnails").objects().firstNotNullOfOrNull { image ->
+        if (image.optInt("width") == image.optInt("height")) squareCoverKey(image.str("url")) else null
+    }
+}
+
+private fun JSONObject.musicRow(defaultArtist: String, defaultAlbum: String, cover: String? = null): StreamResult? {
     if (str("musicItemRendererDisplayPolicy").endsWith("GREY_OUT") || has("unplayableText")) return null
     val id = optJSONObject("playlistItemData")?.str("videoId")?.ifEmpty { null }
         ?: optJSONObject("navigationEndpoint")?.optJSONObject("watchEndpoint")?.str("videoId") ?: return null
@@ -75,7 +83,7 @@ private fun JSONObject.musicRow(defaultArtist: String, defaultAlbum: String): St
     val album = words.getOrNull(1)?.takeUnless {
         musicSeconds(it) != null || it.endsWith(" views") || it.endsWith(" plays")
     }.orEmpty().ifBlank { defaultAlbum }
-    return youtubeResult(id, cols.firstOrNull().orEmpty(), artist, album, seconds, channel())
+    return youtubeResult(id, cols.firstOrNull().orEmpty(), artist, album, seconds, channel(), squareCover() ?: cover)
 }
 
 private fun JSONObject.collection(scope: Scope): OnlineMix? {
@@ -94,7 +102,7 @@ private fun JSONObject.panelSong(): StreamResult? {
     val artist = text("shortBylineText")
     val credits = text("longBylineText").split('•').map(String::trim)
     return youtubeResult(str("videoId"), text("title"), artist.ifBlank { credits.first() },
-        credits.getOrNull(1).orEmpty(), musicSeconds(text("lengthText")) ?: return null, channel())
+        credits.getOrNull(1).orEmpty(), musicSeconds(text("lengthText")) ?: return null, channel(), squareCover())
 }
 
 internal fun musicQueue(json: JSONObject): List<StreamResult> =
@@ -124,7 +132,8 @@ internal fun musicListPage(json: JSONObject, id: String): OnlinePage {
         ?.replace(",", "")?.toIntOrNull() ?: rows.size
     val album = id.startsWith("MPRE")
     val author = title.text("straplineTextOne").take(160)
-    val songs = rows.take(MIX_LIMIT).mapNotNull { it.musicRow(author, if (album) name else "") }
+    val cover = if (album) title.squareCover() else null
+    val songs = rows.take(MIX_LIMIT).mapNotNull { it.musicRow(author, if (album) name else "", cover) }
         .distinctBy { it.item.uri }
     return OnlinePage(songs, selected = OnlineMix(id, name, author, maxOf(total, rows.size), album))
 }

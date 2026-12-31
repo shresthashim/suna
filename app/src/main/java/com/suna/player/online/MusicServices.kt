@@ -20,8 +20,8 @@ internal class MusicServices(private val enabled: () -> Boolean) {
     }
 
     suspend fun cover(key: String): ByteArray? {
-        val id = youtubeId(key) ?: return audius.cover(key)
-        return audius.http.bytes("https://i.ytimg.com/vi/$id/hqdefault.jpg", 650_000, listOf("image/"), art)
+        val url = youtubeCoverUrl(key) ?: return audius.cover(key)
+        return audius.http.bytes(url, 650_000, listOf("image/"), art)
     }
 
     suspend fun details(uris: List<String>): List<StreamResult> = withContext(Dispatchers.Default) {

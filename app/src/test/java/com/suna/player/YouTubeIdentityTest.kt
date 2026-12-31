@@ -50,6 +50,22 @@ class YouTubeIdentityTest {
         }
     }
 
+    @Test fun artworkRetainsOnlyAnOpaqueIdAndNeverAnArbitraryOrigin() {
+        val token = "cdb_ib2-32A0PkZTS7Sm"
+        val origin = "https://yt3.googleusercontent.com/"
+        val key = checkNotNull(squareCoverKey(origin + token + "=w150-h150"))
+        assertEquals("ytart:$token", key)
+        assertEquals(origin + token + "=w544-h544-l90-rj", youtubeCoverUrl(key))
+        assertEquals("https://i.ytimg.com/vi/$id/mqdefault.jpg", youtubeCoverUrl(uri))
+        for (url in listOf("https://example.com/$token=w150", origin + token + "=w150?secret",
+            origin + "../$token=w150", origin + "short=w100", origin + token + "=w12/other")) {
+            assertNull(squareCoverKey(url))
+            assertNull(youtubeCoverUrl(url))
+        }
+        assertNull(youtubeCoverUrl("audius:A"))
+        assertNull(youtubeCoverUrl("ytart:$token/track"))
+    }
+
     @Test fun malformedReferencesCannotEnterAPlaylist() {
         for (bad in listOf("youtube:", "youtube:a", "youtube:$id?x=1", "youtube:$id/", "youtube:$id\n",
             "youtube://$id", "youtube:../$id", "youtube:$id!", "https://youtube.com/watch?v=$id")) {

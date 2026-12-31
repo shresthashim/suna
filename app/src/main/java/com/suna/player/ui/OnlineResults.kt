@@ -77,7 +77,7 @@ internal fun LazyListScope.onlineResults(model: Model, request: Discovery) {
         val cover by produceState<Art?>(null, hit.item.uri, hit.cover) {
             value = Artwork.onlineCover(model.app, hit)
         }
-        TrackRow(track, art = cover, subtitle = if (hit.downloadable) "↓  " + track.credit else track.credit) {
+        TrackRow(track, art = cover, subtitle = if (hit.downloadable) "↓  " + track.artist else track.artist) {
             if (selection) model.play(tracks, index) else model.play(listOf(track))
         }
     }

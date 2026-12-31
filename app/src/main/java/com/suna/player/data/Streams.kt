@@ -52,13 +52,14 @@ internal fun streamBookmark(uri: String): Media? {
 
 internal fun youtubeResult(
     id: String, title: String, artist: String, album: String, seconds: Long, channel: String?,
+    cover: String? = null,
 ): StreamResult? {
     if (!videoIdPattern.matches(id) || title.isBlank() || seconds !in 1..604_800L) return null
     fun String.label() = trim().take(200).replace('\n', ' ').replace('\r', ' ')
     val media = Media(uri = "youtube:$id", source = YOUTUBE, file = id, folder = "", video = false,
         title = title.label(), artist = artist.label().ifBlank { "YouTube Music" },
         album = album.label().ifBlank { "YouTube Music" }, duration = seconds * 1000L)
-    return StreamResult(Item(media), cover = media.uri, uploader = channel)
+    return StreamResult(Item(media), cover = cover ?: media.uri, uploader = channel)
 }
 
 internal fun streamResult(
