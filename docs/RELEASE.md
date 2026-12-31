@@ -53,7 +53,7 @@ python3 tools/verify_github.py /path/to/suna.apk \
   --checksums /path/to/SHA256SUMS
 ```
 
-3. Open the public README while signed out. Check the button, text links, QR code and redirects. Compare both the latest and version-specific downloads with the release digest. Check that historical release pages point to the current download and retain their original files.
+3. Open the public README while signed out. Check the button, text links, QR code and redirects. Compare both the latest and version-specific downloads with the release digest. Check that historical release pages point to the current download and retain their original files. See [mobile download results](TEST_REPORT.md#mobile-downloads-for-suna-100).
 4. Before announcing an update, install over the previous published APK and check player state, favorites, playlists and widget bindings on both sides of the certificate change.
 
 ## Production gates
