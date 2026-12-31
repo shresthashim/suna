@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#100d0b">
+  <meta name="color-scheme" content="dark">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'">
+  <title>Suna · Just listen. Stream music on Android</title>
+  <meta name="description" content="Search YouTube Music and Audius, listen with the screen off, and add streams to your own playlists. Download Suna, a free Android music and video player without ads.">
+  <link rel="canonical" href="https://shresthashim.github.io/suna/">
+  <meta property="og:title" content="Suna · Just listen.">
+  <meta property="og:description" content="Stream songs from YouTube Music and Audius. Keep listening with the screen off, ad-free on Android.">
+  <meta property="og:url" content="https://shresthashim.github.io/suna/">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://shresthashim.github.io/suna/assets/share.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Suna’s Android player against a Himalayan sunset">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" href="assets/launcher.png">
+  <link rel="apple-touch-icon" href="assets/launcher.png">
+  <link rel="preload" as="font" type="font/woff2" href="assets/plus-jakarta.woff2" crossorigin>
+  <link rel="stylesheet" href="suna.css">
+  <script src="suna.js" defer></script>
+</head>
+<body id="top">
+  <a href="#main" class="skip">Skip to content</a>
+  <header class="masthead">
+    <nav class="bar wrap" aria-label="Main">
+      <a class="brand" href="#top" aria-label="Suna home">
+        <svg aria-hidden="true"><use href="assets/controls.svg#mark"/></svg>
+        <img width="171" height="42" alt="Suna" src="assets/wordmark.svg">
+      </a>
+      <div class="sections">
+        <a href="#features">Features</a>
+        <a href="#widgets">Widgets</a>
+        <a href="#faq">FAQ</a>
+      </div>
+      <a class="github" href="https://github.com/shresthashim/suna" aria-label="GitHub repository">
+        <img width="21" height="21" src="assets/github.svg" alt="">
+        <span>GitHub</span>
+      </a>
+      <a class="button compact" href="#download">
+        <svg aria-hidden="true"><use href="assets/controls.svg#download"/></svg>
+        Download
+      </a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="tagline">
+      <div class="intro wrap">
+        <h1 id="tagline">Just <em>listen.</em></h1>
+        <p>Stream songs from YouTube Music and Audius. <span>Keep listening with the screen off, ad-free on Android.</span></p>
+        <div class="actions">
+          <a class="button" href="https://github.com/shresthashim/suna/releases/latest/download/suna.apk">
+            <svg aria-hidden="true"><use href="assets/controls.svg#download"/></svg>
+            Download APK
+          </a>
+          <a class="button outline" href="#features" id="stream-guide">
+            <svg aria-hidden="true"><use href="assets/controls.svg#headphones"/></svg>
+            How to stream
+          </a>
+        </div>
+        <div class="release">
+          <svg aria-hidden="true"><use href="assets/controls.svg#android"/></svg>
+          Android 8.0+ <span>·</span> 3.5 MB <span>·</span>
+          <a href="https://github.com/shresthashim/suna/releases/latest">v1.0.0</a>
+        </div>
+      </div>
+      <div class="stage">
+        <picture class="landscape">
+          <source media="(max-width: 720px)" srcset="assets/himalaya-mobile.webp">
+          <img alt="" width="1942" height="809" src="assets/himalaya.webp" fetchpriority="high">
+        </picture>
+        <div class="phones" role="img" aria-label="Suna on Android, showing online music search, Amber Light playing with its sunset cover, and the local library.">
+          <div class="phone left">
+            <img alt="" src="assets/online-search.png" width="576" height="1216">
+          </div>
+          <div class="phone center">
+            <img alt="" src="assets/now-playing.webp" width="900" height="1950" fetchpriority="high">
+          </div>
+          <div class="phone right">
+            <img alt="" src="assets/library.webp" width="900" height="1950">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="tour content band" id="features" aria-labelledby="features-heading">
+      <h2 id="features-heading">Inside Suna<em>.</em></h2>
+      <div class="choices" role="radiogroup" aria-label="Preview a feature">
+        <div>
+          <input type="radio" name="feature" id="online" checked aria-describedby="online-text">
+          <label for="online"><svg aria-hidden="true"><use href="assets/controls.svg#search"/></svg>Search and stream</label>
+          <div class="feature">
+            <p id="online-text">Open <strong>Search → Online</strong> and tap <strong>Enable online music</strong>. Find a song or artist on YouTube Music or switch to Audius. Tap a track to play it.</p>
+            <div class="preview"><div class="phone"><img loading="lazy" alt="Online music showing the YouTube Music search field, Audius and the global chart" src="assets/online-search.png" width="576" height="1216"></div></div>
+          </div>
+        </div>
+        <div>
+          <input type="radio" name="feature" id="playback" aria-describedby="playback-text">
+          <label for="playback"><svg aria-hidden="true"><use href="assets/controls.svg#headphones"/></svg>Screen-off playback</label>
+          <div class="feature">
+            <p id="playback-text">Lock your phone while you stream. For a video on your device, tap <strong>Listen</strong> to keep the sound going and <strong>Watch</strong> to bring the picture back.</p>
+            <a href="assets/watch-listen.mp4" id="watch-demo">
+              <svg aria-hidden="true"><use href="assets/controls.svg#play"/></svg>
+              Watch the video demo
+            </a>
+            <div class="preview"><div class="phone"><img loading="lazy" alt="Sajha playing in Listen mode" src="assets/listen.webp" width="900" height="1950"></div></div>
+          </div>
+        </div>
+        <div>
+          <input type="radio" name="feature" id="playlists" aria-describedby="playlists-text">
+          <label for="playlists"><svg aria-hidden="true"><use href="assets/controls.svg#lists"/></svg>Mixed playlists</label>
+          <div class="feature">
+            <p id="playlists-text">Queue a song from your phone after a video. Turn on online music to add tracks from YouTube Music and Audius to the same playlist.</p>
+            <div class="preview"><div class="phone"><img loading="lazy" alt="Playlist with local music and videos" src="assets/playlist.webp" width="900" height="1950"></div></div>
+          </div>
+        </div>
+        <div>
+          <input type="radio" name="feature" id="lyrics" aria-describedby="lyrics-text">
+          <label for="lyrics"><svg aria-hidden="true"><use href="assets/controls.svg#lyrics"/></svg>Synced lyrics</label>
+          <div class="feature">
+            <p id="lyrics-text">Follow each line as it plays. Load a timed LRC file for a local track or look up lyrics for a song you’re streaming.</p>
+            <div class="preview"><div class="phone"><img loading="lazy" alt="Lines of Amber Light under the player controls" src="assets/lyrics-player.png" width="576" height="1216"></div></div>
+          </div>
+        </div>
+        <div>
+          <input type="radio" name="feature" id="sound" aria-describedby="sound-text">
+          <label for="sound"><svg aria-hidden="true"><use href="assets/controls.svg#eq"/></svg>Nine-band equalizer</label>
+          <div class="feature">
+            <p id="sound-text">Start with a preset, adjust the bass and treble, then save your own settings for your headphones.</p>
+            <div class="preview"><div class="phone"><img loading="lazy" alt="Acoustic preset and nine frequency sliders" src="assets/equalizer.webp" width="900" height="1950"></div></div>
+          </div>
+        </div>
+        <div>
+          <input type="radio" name="feature" id="history" aria-describedby="history-text">
+          <label for="history"><svg aria-hidden="true"><use href="assets/controls.svg#calendar"/></svg>Listening calendar</label>
+          <div class="feature">
+            <p id="history-text">See how much you listened each day. Turn on <strong>Remember songs by day</strong> to replay a date or save its songs as a playlist.</p>
+            <div class="preview"><div class="phone"><img loading="lazy" alt="A listening calendar with Play this day and Save playlist" src="assets/calendar.png" width="576" height="1216"></div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="widgets content band" id="widgets" aria-labelledby="widgets-heading">
+      <h2 id="widgets-heading">Six home screen widgets<em>.</em></h2>
+      <p>In Suna, open <strong>Settings → Home screen widgets</strong>, pick a style and tap <strong>Add</strong>. Pin as many as you like.</p>
+      <div class="picker" role="radiogroup" aria-label="Preview a widget">
+        <input type="radio" name="widget" id="artwork" aria-describedby="artwork-info" checked>
+        <label for="artwork">Artwork</label>
+        <figure>
+          <div class="widget-sample"><div class="artwork"></div></div>
+          <figcaption id="artwork-info"><strong>4 × 2</strong> See the cover and tap the heart to save a favorite.</figcaption>
+        </figure>
+        <input type="radio" name="widget" id="vinyl" aria-describedby="vinyl-info">
+        <label for="vinyl">Vinyl</label>
+        <figure>
+          <div class="widget-sample"><div class="vinyl"></div></div>
+          <figcaption id="vinyl-info"><strong>2 × 2</strong> Tap the record to pause or play.</figcaption>
+        </figure>
+        <input type="radio" name="widget" id="minimal" aria-describedby="minimal-info">
+        <label for="minimal">Minimal</label>
+        <figure>
+          <div class="widget-sample"><div class="minimal"></div></div>
+          <figcaption id="minimal-info"><strong>4 × 1</strong> Skip, pause or go back in a single row.</figcaption>
+        </figure>
+        <input type="radio" name="widget" id="lyrics-widget" aria-describedby="lyrics-info">
+        <label for="lyrics-widget">Lyrics</label>
+        <figure>
+          <div class="widget-sample"><div class="lyrics"></div></div>
+          <figcaption id="lyrics-info"><strong>4 × 2</strong> Read the current line from a local lyrics file.</figcaption>
+        </figure>
+        <input type="radio" name="widget" id="quick-mix" aria-describedby="mix-info">
+        <label for="quick-mix">Quick mix</label>
+        <figure>
+          <div class="widget-sample"><div class="mix"></div></div>
+          <figcaption id="mix-info"><strong>2 × 2</strong> Start a daily mix, favorites or a saved playlist.</figcaption>
+        </figure>
+        <input type="radio" name="widget" id="amoled" aria-describedby="amoled-info">
+        <label for="amoled">AMOLED</label>
+        <figure>
+          <div class="widget-sample"><div class="amoled"></div></div>
+          <figcaption id="amoled-info"><strong>4 × 1</strong> Control playback in white on pure black.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="download" id="download" aria-labelledby="get-heading">
+      <div class="content band">
+        <div>
+          <h2 id="get-heading">Get Suna for Android<em>.</em></h2>
+          <p>Free for Android 8.0 and up. No ads or Suna account.</p>
+          <a class="button" href="https://github.com/shresthashim/suna/releases/latest/download/suna.apk">
+            <svg aria-hidden="true"><use href="assets/controls.svg#download"/></svg>
+            Download APK
+          </a>
+          <div class="release-links">
+            <a href="https://github.com/shresthashim/suna/releases/latest">Release notes</a>
+            <a href="#install">How to install</a>
+          </div>
+        </div>
+        <a class="qr" href="https://github.com/shresthashim/suna/releases/latest">
+          <img src="assets/release-qr.png" width="630" height="630" loading="lazy" alt="QR code for the latest GitHub release">
+          Scan with your phone
+        </a>
+      </div>
+    </section>
+
+    <section class="faq content band" id="faq" aria-labelledby="questions-heading">
+      <h2 id="questions-heading">Questions<em>?</em></h2>
+      <div>
+        <details id="install">
+          <summary>How do I install or update Suna?</summary>
+          <p>Download the APK on your Android phone. Open <strong>suna.apk</strong> in Downloads and tap <strong>Install</strong>. If Suna is already on your phone, leave it installed and tap <strong>Update</strong> to keep your library.</p>
+          <p>If Android asks to allow installs from this browser or file manager, you can turn that permission off again afterward. <a href="https://github.com/shresthashim/suna#install-on-android">Read the installation guide</a>.</p>
+        </details>
+        <details>
+          <summary>How do I play a song I don’t have?</summary>
+          <p>Go to <strong>Search → Online → Enable online music</strong>. Search YouTube Music or switch to Audius. You can skip local media access if you only want to stream. Some recordings may be unavailable.</p>
+        </details>
+        <details>
+          <summary>Can I download songs for offline listening?</summary>
+          <p>On Audius, open the song menu and choose <strong>Download original</strong> when the artist allows it. Pick a folder on your phone. YouTube Music tracks are streaming only.</p>
+        </details>
+        <details>
+          <summary>Can I use Suna offline?</summary>
+          <p>Yes. Suna starts offline. Choose a folder or allow media access to play music and videos on your device. Local playback, playlists and the equalizer work without an internet connection.</p>
+        </details>
+        <details>
+          <summary>What stays on my phone?</summary>
+          <p>Your files, local searches, playlists and listening history stay on your phone. Suna has no analytics. When you enable online music, your selected service receives your online searches and playback requests. <a href="https://github.com/shresthashim/suna/blob/main/docs/ONLINE.md#what-leaves-the-phone">See what each service receives</a>.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="wrap">
+    <a class="brand" href="#top" aria-label="Suna, back to top">
+      <img width="171" height="42" alt="Suna" src="assets/wordmark.svg">
+      <span lang="ne">सुन</span>
+    </a>
+    <nav aria-label="More about Suna">
+      <a href="https://github.com/shresthashim/suna/blob/main/docs/FEATURES.md">All features</a>
+      <a href="https://github.com/shresthashim/suna/blob/main/docs/ONLINE.md#what-leaves-the-phone">Privacy</a>
+      <a href="https://github.com/shresthashim/suna/issues">Report an issue</a>
+      <a href="https://github.com/shresthashim/suna">GitHub <svg aria-hidden="true"><use href="assets/controls.svg#external"/></svg></a>
+    </nav>
+  </footer>
+
+  <dialog aria-labelledby="demo-title" aria-describedby="demo-copy" id="demo">
+    <div class="demo-bar">
+      <h2 id="demo-title">Watch to Listen</h2>
+      <button type="button" aria-label="Close demo" autofocus>
+        <svg aria-hidden="true"><use href="assets/controls.svg#close"/></svg>
+      </button>
+    </div>
+    <video controls playsinline preload="none" width="540" height="1170" aria-label="Suna playing Sajha on Android">
+      <track label="English" kind="captions" src="assets/captions.vtt" srclang="en">
+    </video>
+    <p id="demo-copy">The video switches to artwork and back while the music continues. Audio from the sample track <i>Sajha</i>.</p>
+    <p id="fallback" hidden>Can’t play the clip here? <a href="https://github.com/shresthashim/suna#from-screen-to-pocket">See the screenshots on GitHub</a>.</p>
+  </dialog>
+</body>
+</html>
