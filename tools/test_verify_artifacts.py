@@ -23,6 +23,8 @@ def manifest():
     return f"""<manifest xmlns:android="http://schemas.android.com/apk/res/android"
         package="com.suna.player" android:versionCode="2" android:versionName="0.1.0-preview.1">
       <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="37"/>
+      <permission android:name="com.suna.player.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+          android:protectionLevel="signature"/>
       {''.join(permissions)}
       <application android:allowBackup="false" android:usesCleartextTraffic="false">
         <activity android:name="com.suna.player.MainActivity" android:exported="true"
@@ -45,6 +47,13 @@ class PackageChecks(unittest.TestCase):
             with self.subTest(flag=flag):
                 version = audit.check_manifest(manifest().replace("mediaPlayback", flag), debug=False)
                 self.assertEqual(version, ("0.1.0-preview.1", "2"))
+
+    def test_signature_permission_must_survive_updates(self):
+        for value in ("signature", "0x2", "0x00000002", "2"):
+            audit.check_manifest(manifest().replace('"signature"', f'"{value}"'), debug=False)
+        for value in ("normal", "dangerous", "0x1", ""):
+            with self.subTest(level=value), self.assertRaises(SystemExit):
+                audit.check_manifest(manifest().replace('"signature"', f'"{value}"'), debug=False)
 
     def test_rejects_accidental_access_and_qa_builds(self):
         for old, new in [

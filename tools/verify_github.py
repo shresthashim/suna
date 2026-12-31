@@ -32,7 +32,8 @@ def check_lineage(output):
     check([value.lower() for value in digests] == [LEGACY, RELEASE], "Unexpected signing lineage")
     first = output.partition("Signer #2 in lineage")[0]
     values = re.findall(r"^Has (.*?) capability\s*:\s*(true|false)$", first, re.M)
-    check(dict(values) == {"installed data": "true", "shared UID": "false", "permission": "false",
+    # Android must recognize the previous owner of AndroidX's signature-only receiver permission.
+    check(dict(values) == {"installed data": "true", "shared UID": "false", "permission": "true",
                            "rollback": "false", "auth": "false"}, "Review legacy signer capabilities")
 
 
