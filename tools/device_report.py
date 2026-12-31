@@ -6,6 +6,8 @@ import re
 import subprocess
 from xml.etree import ElementTree
 
+from junit_report import gradle_cases
+
 APP = Path(__file__).resolve().parents[1] / "app"
 TESTS = APP / "src/androidTest"
 REPORTS = APP / "build/outputs/androidTest-results/connected/debug"
@@ -28,16 +30,6 @@ def expected_cases():
         for source in (TESTS / "java/com/suna/player").glob("*Test.kt")
         for name in re.findall(r"@Test\s+fun\s+(\w+)\(", source.read_text())
     }
-
-
-def gradle_cases(xml):
-    cases = [f"{t.get('name')}({t.get('classname')})" for t in xml.iter("testcase")]
-    check(xml.get("tests") == str(len(cases)), "Incorrect XML test count")
-    for key in ("failures", "errors", "skipped"):
-        check(xml.get(key) == "0", f"Nonzero or missing {key} count")
-    check(all(xml.find(".//" + tag) is None for tag in ("failure", "error", "skipped")), "Unsuccessful case")
-
-    return cases
 
 
 def direct_cases(report):

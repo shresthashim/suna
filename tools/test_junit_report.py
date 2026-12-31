@@ -2,10 +2,10 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from jvm_report import count_tests
+from junit_report import count_tests
 
 
-class JvmReportTest(unittest.TestCase):
+class JUnitReportTest(unittest.TestCase):
     def setUp(self):
         scratch = TemporaryDirectory()
         self.addCleanup(scratch.cleanup)
@@ -29,6 +29,11 @@ class JvmReportTest(unittest.TestCase):
         self.write("a", "Sound")
         self.write("b", "Sound")
         with self.assertRaisesRegex(ValueError, "Duplicate"):
+            count_tests(self.folder)
+
+    def test_rejects_anonymous_cases(self):
+        self.write("a", "")
+        with self.assertRaisesRegex(ValueError, "Missing test name or class"):
             count_tests(self.folder)
 
     def test_rejects_unsuccessful_cases_even_if_the_totals_claim_success(self):

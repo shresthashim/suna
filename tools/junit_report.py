@@ -1,14 +1,29 @@
-"""Validate and summarize completed Gradle unit tests for each Suna module."""
+"""Read Gradle JUnit XML for host or device tests. As a command, summarize both JVM suites."""
 from pathlib import Path
 from xml.etree import ElementTree
-
-from device_report import gradle_cases
 
 ROOT = Path(__file__).resolve().parents[1]
 SUITES = {
     ":core:test": "core/build/test-results/test",
     ":app:testDebugUnitTest": "app/build/test-results/testDebugUnitTest",
 }
+
+
+def gradle_cases(xml):
+    cases = []
+    for case in xml.iter("testcase"):
+        name, owner = case.get("name"), case.get("classname")
+        if not name or not owner:
+            raise ValueError("Missing test name or class")
+        cases.append(f"{name}({owner})")
+    if xml.get("tests") != str(len(cases)):
+        raise ValueError("Incorrect XML test count")
+    for key in ("failures", "errors", "skipped"):
+        if xml.get(key) != "0":
+            raise ValueError(f"Nonzero or missing {key} count")
+    if any(xml.find(".//" + tag) is not None for tag in ("failure", "error", "skipped")):
+        raise ValueError("Unsuccessful case")
+    return cases
 
 
 def count_tests(folder):
