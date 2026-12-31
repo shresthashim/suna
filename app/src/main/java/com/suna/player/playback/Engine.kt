@@ -137,7 +137,7 @@ class Engine(private val app: Suna) : Player.Listener {
         updateSystemSaver()
         audio.registerAudioDeviceCallback(devices, null)
         scope.launch {
-            // A restored queue carries IDs only. Never contact a provider just to render a
+            // A restored queue may lack titles. Never contact a provider just to render a
             // widget or a paused queue. Refresh the active label when playback really starts.
             transport.map { state -> state.current?.takeIf { state.playing && it.needsDetails }?.uri }
                 .distinctUntilChanged().collectLatest { uri ->

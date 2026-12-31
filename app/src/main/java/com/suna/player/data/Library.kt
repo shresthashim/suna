@@ -108,6 +108,13 @@ abstract class LibraryDao {
         UNION SELECT uri FROM DayTrack WHERE (uri GLOB 'audius:*' OR uri GLOB 'youtube:*')
     """)
     abstract fun streamIds(): Flow<List<String>>
+    @Query("SELECT * FROM StreamTitle")
+    abstract fun streamTitles(): Flow<List<StreamTitle>>
+    @Query("SELECT * FROM StreamTitle")
+    abstract suspend fun readStreamTitles(): List<StreamTitle>
+    @Upsert abstract suspend fun saveStreamTitles(labels: List<StreamTitle>)
+    @Query("DELETE FROM StreamTitle WHERE uri IN (:uris)")
+    abstract suspend fun deleteStreamTitles(uris: List<String>)
     @Query("SELECT * FROM Media WHERE available = 1 AND source = :source")
     abstract suspend fun files(source: String): List<Media>
     @Query("SELECT * FROM Media WHERE uri = :uri")
@@ -278,9 +285,10 @@ abstract class LibraryDao {
 
 @Database(
     entities = [Media::class, Mark::class, Mix::class, Entry::class, Bookmark::class,
-        QueueRow::class, Playback::class, Resume::class, Daily::class, DayTrack::class, ScanPoint::class, Sidecar::class],
-    version = 3, exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
+        QueueRow::class, Playback::class, Resume::class, Daily::class, DayTrack::class, ScanPoint::class, Sidecar::class,
+        StreamTitle::class],
+    version = 4, exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
 )
 abstract class SunaDatabase : RoomDatabase() {
     abstract fun library(): LibraryDao

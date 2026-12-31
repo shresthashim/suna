@@ -41,7 +41,7 @@ internal data class StreamResult(
 
 internal val Item.needsDetails get() = online && duration == 0L
 
-/** Room keeps the listener's bookmark. Provider labels, artwork and access flags live in memory. */
+/** Placeholder when no fresh label is available. Artwork and access flags only live in memory. */
 internal fun streamBookmark(uri: String): Media? {
     youtubeId(uri)?.let { id ->
         return Media(uri, YOUTUBE, id, "", false, title = "YouTube track $id", artist = "Saved stream")

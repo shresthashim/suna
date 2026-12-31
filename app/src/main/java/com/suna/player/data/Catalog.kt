@@ -165,18 +165,32 @@ class Catalog(
         }
     }
 
+    private val onlineEnabled = settings.values.filterNotNull().map { it[Pref.online] }.distinctUntilChanged()
+    private val streamIds = dao.streamIds().distinctUntilChanged()
+
     init {
         scope.launch {
-            settings.values.filterNotNull().map { it[Pref.online] }.distinctUntilChanged().collect {
+            onlineEnabled.collect {
                 if (!it) {
                     details.value = emptyMap()
                     onlineLyrics.value = null
                 }
             }
         }
+        scope.launch(Dispatchers.IO) {
+            combine(onlineEnabled, streamIds, details, ::Triple).collect { (enabled, ids, labels) ->
+                try {
+                    db.withTransaction { dao.syncStreamTitles(enabled, ids, labels, System.currentTimeMillis()) }
+                } catch (_: android.database.sqlite.SQLiteException) {
+                    report("Couldn’t update saved song titles")
+                }
+            }
+        }
     }
     private val filters = settings.values.filterNotNull().map(::Filters).distinctUntilChanged()
-    private val references = dao.streamIds().distinctUntilChanged().map { ids -> ids.mapNotNull(::streamBookmark) }
+    private val references = combine(streamIds, dao.streamTitles()) { ids, titles ->
+        savedStreams(ids, titles, System.currentTimeMillis())
+    }
     private val readable = combine(dao.library(), indexer.grants.filterNotNull()) { rows, grants ->
         rows.filter(grants::allows)
     }.combine(references) { files, streams -> if (streams.isEmpty()) files else files + streams }
