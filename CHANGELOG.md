@@ -2,6 +2,13 @@
 
 ## 0.2.0-preview.1 · 29 December 2026
 
+### Online music
+
+- Enable online music from Search. Local listening works offline from first launch. The main APK now declares Internet permission.
+- Search the public Audius catalog, open shared links, browse weekly genre charts and try Song radio. Save favorites or combine local and online tracks in a playlist.
+- Save artist-enabled original files in Android’s picker and listen from the local library. Look up compatible lyrics on request. YouTube Music searches open outside Suna.
+- Follow two lines of timed lyrics in the player or display a video alongside lyrics on wide screens. Local lyrics take priority.
+
 ### Home screen widgets
 
 - Choose **Minimal**, **Artwork**, **Vinyl**, **Lyrics**, **Quick mix** or **AMOLED** in Android’s widget picker. Preview each design under **Settings → Home screen widgets**. On supported launchers, add it directly from the gallery.

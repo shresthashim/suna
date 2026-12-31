@@ -4,7 +4,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        **This report will be public.** Leave out names, contact details, device IDs, file paths, backups and logs. You can describe the file type without attaching a recording or showing your library.
+        **This report will be public.** Leave out names, contact details, device IDs, file paths, search terms, private links, backups and logs. You can describe the file type without attaching a recording or showing your library.
   - type: dropdown
     id: area
     attributes:
@@ -13,6 +13,7 @@ body:
         - Download, installation or update
         - Finding files or granting access
         - Library, playlists or search
+        - Online music, lyrics or artist downloads
         - Sound, headphones or Bluetooth
         - Video, Listen mode or screen lock
         - Home screen widgets or launcher shortcuts

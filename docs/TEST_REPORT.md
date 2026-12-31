@@ -7,6 +7,25 @@ Start with the [Android playback checks](COMPATIBILITY.md) for comparable result
 - [Mixed playlists](#mixed-playlist-editing) · [Shuffle and Play next](#play-next-during-shuffle) · [Power and interruptions](#power-interruptions-and-output)
 - [Large collections](PERFORMANCE.md#runtime-pass) · [Startup measurements](PERFORMANCE.md) · [Release checks](RELEASE.md)
 
+## Optional online music on Android 12
+
+These checks used a disposable Android 12 AOSP x86_64 emulator at 576 × 1216, 240 dpi. All content came from synthetic test media or explicit public requests. No personal library or account was used. Live results vary by date and region.
+
+| Check | Observed |
+| --- | --- |
+| No storage access | Skipped onboarding permissions. The user ID’s Android network counters were unchanged from before opt-in through typing an online query. A submitted query produced results and full playback. |
+| Player | Marked a favorite and sought near the middle of a 3:34 track. Playback progressed with the display asleep. Android audio controls paused, resumed and paused again. |
+| Airplane mode | An online chart request offered a retry. The privacy switch stopped streams and left the named playlist’s five members intact. |
+| Discovery | A live playlist offered 5 of 6 songs. Saving it produced 5 ordered references. Song radio preview kept the queue unchanged. Play all queued 24 items. |
+| Process restart | The paused 24-song queue returned at 2,997 ms with no change in Android’s traffic counters. Play resolved the title, and the system session advanced past 8 seconds. |
+| Lyrics | A live LRCLIB lookup matched the streaming recording. A line tap advanced Android’s reported playback position from 14,419 ms to 34,413 ms. |
+| Storage | A subsequent in-app favorite and online queue check showed zero provider rows in the local Media table. The references come directly from user-owned selections. |
+| Cancellation | The first implementation truncated partial data and left an empty document. After the fix, canceling a new transfer at 393,216 bytes left no download or MediaStore entry on this image. |
+| External search | Android launched an HTTPS YouTube Music search in its browser activity. Playback inside that other app was outside the test. |
+| Original file | An artist-enabled 32-second sample passed the download filter. Android’s picker saved a WAV of 5,795,844 bytes. MediaStore measured 32,856 ms. After granting music access it played locally with airplane mode enabled and online music off. |
+
+The test image rejected a package-less media shell command. During a subsequent locked-screen key injection, Android logged focus timeouts involving both Suna and Quickstep. A captured Suna main-thread stack was idle in the message loop. A second pass using a small test host and `AudioManager.dispatchMediaKeyEvent` succeeded. The first timeout remains unexplained. Verify lock-screen media buttons, Bluetooth, interruptions and long streams on a physical phone. Results here do not establish behavior on every launcher, network or device.
+
 ## Home screen widgets on Android 12
 
 The gallery and controls were exercised on an isolated Android 12 (API 31, x86_64) AOSP emulator with Quickstep. No personal media or Google account was used. The first display was 720 × 1512 at 300 dpi. The smaller repeat runs used 576 × 1216 at 240 dpi with airplane mode on.

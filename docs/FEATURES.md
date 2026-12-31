@@ -54,9 +54,22 @@ To try Lyrics, play a song and load a matching LRC file in **Lyrics**. Timed lin
 | Controls | Full player, mini player, swipe gestures, six home screen widgets, launcher shortcuts, screen reader actions and adjustable text | [Widgets](#home-screen-widgets) and [large text](GALLERY.md#small-screens-and-larger-text). Adaptive layouts respond to window size. Check actual foldable hinges, switches and TalkBack on hardware. |
 | Data | User-selected local backup, transactional restore and history clearing | [Backup contents](ARCHITECTURE.md#portable-library-backup). JSON exports can contain private details. Keep them in a trusted location. Audio, video and cover files stay separate. |
 
+## Online music
+
+Enable **Search → Online** to listen without granting access to local media. See [online music and privacy](ONLINE.md) for the request boundaries and service limits.
+
+| Action | Result |
+| --- | --- |
+| Search songs or paste a public Audius link | Play full available tracks in Suna with volume buttons, lock-screen controls, seeking, queue tools and background audio. |
+| Browse a chart or choose Song radio | Preview a weekly genre chart or related songs. Play, shuffle, queue or save the selection. |
+| Find a public playlist | Check the available count, review the order and save a personal copy of the track references. Add local music or video later. |
+| Find downloads | Save an artist-enabled original to a local document. It can be played without a network after Suna has access to its folder. |
+| Open Lyrics on a stream | Request a close LRCLIB match, or load local text. Imported words take priority. |
+| Search YouTube Music | Open a separate app or browser for results outside the Audius catalog. |
+
 ## Before production
 
 - [Build verification](TEST_REPORT.md), [performance measurements](PERFORMANCE.md), [dependency inventory](DEPENDENCIES.md) and the [release checklist](RELEASE.md) cover different parts of the handoff.
-- The player has no Internet or microphone permission. There are no accounts, ads, trackers, cloud recommendations or music downloads. Android’s file picker may list other providers. Select local storage when exporting.
+- The Android manifest includes Internet access for optional online features. There is no microphone access, Suna account, advertising SDK or analytics SDK. Choose local storage when exporting.
 - **Android Auto is outside this build.** The playback service is private. There is no browse service for a car host.
 - Name clearance, production signing and [physical device checks](KNOWN_ISSUES.md) are still open.
