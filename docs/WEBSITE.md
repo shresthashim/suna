@@ -1,0 +1,53 @@
+# Suna website
+
+[Visit the landing page](https://shresthashim.github.io/suna/) · [Browse the source](../site/) · [Download the Android APK](https://github.com/shresthashim/suna/releases/latest/download/suna.apk)
+
+The first screen introduces YouTube Music and Audius. **How to stream** shows where to enable online music in Suna. The website has no search backend. Its requests stay on the Pages site until a visitor follows an external link.
+
+## Preview locally
+
+Serve the directory over HTTP so the browser can load the SVG symbols and captions from the same origin. There is no build step.
+
+```sh
+python3 -m http.server 8000 --bind 127.0.0.1 --directory site
+```
+
+Open [the local page](http://127.0.0.1:8000/). The feature tour and six widget previews use radio buttons. Use the arrow keys to change a selection. The Android recording loads when a visitor chooses **Screen-off playback → Watch the video demo**.
+
+## Check a change
+
+The optional [browser checks](../tools/check_site.cjs) use Node.js and Playwright. Install the browser tools in a temporary directory, separate from the Android build. Run each engine separately on a memory-constrained computer.
+
+```sh
+scratch=$(mktemp -d)
+npm install --prefix "$scratch" --no-save --ignore-scripts playwright-core@1.66.1
+export NODE_PATH="$scratch/node_modules"
+"$NODE_PATH/.bin/playwright-core" install chromium
+node tools/check_site.cjs http://127.0.0.1:8000/ chromium
+```
+
+To check another engine, replace `chromium` in the last two commands with `firefox` or `webkit`. To check a deployment, replace the local URL with `https://shresthashim.github.io/suna/`. Keep the trailing slash.
+
+Also check the phone edges visually, scan the release QR code from the desktop layout and download the APK from the mobile layout in a signed-out browser. Check that both download buttons reach the current release asset. The automatic checks inspect the links without downloading the app.
+
+## Publish after merging
+
+[GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site) serves the root of `gh-pages`. Keep the website source in `site/` on `main`. Publishing only that subtree keeps Android code, internal notes and local builds out of the site.
+
+```sh
+git fetch origin main gh-pages
+pages=$(git subtree split --prefix=site origin/main)
+git diff --exit-code origin/main:site "$pages^{tree}" &&
+  git merge-base --is-ancestor origin/gh-pages "$pages" &&
+  git push origin "$pages:refs/heads/gh-pages"
+gh api repos/shresthashim/suna/pages/builds/latest --jq '{status, commit, error}'
+```
+
+If the ancestry check fails, review the changes on both branches before publishing. Wait for the reported build commit to match the subtree and run the public browser checks. For an app release, also refresh the version, Android minimum and size in [index.html](../site/index.html). The download URLs follow the latest stable release.
+
+## Artwork and media
+
+- The Himalayan desktop and phone backgrounds are original generated illustrations. The [sharing image](../site/assets/share.jpg) uses the same composition as the site.
+- The [logo](../brand/wordmark.svg), [control paths](../tools/icons.py) and [Android screenshots](GALLERY.md) come from Suna. The six widget previews use different parts of [one Android capture](screenshots/widgets.png).
+- The short Watch and Listen clip pairs a screen recording with the matching instrumental excerpt from [Suna’s sample collection](../tools/make_fixtures.py). The demo includes English captions.
+- The site hosts its own [Plus Jakarta Sans](../site/assets/plus-jakarta-license.txt) font subset and [GitHub Octicons](../site/assets/octicons-license.txt) mark.

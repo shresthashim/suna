@@ -1,0 +1,119 @@
+// Run manually against a local copy or the deployed project URL. See docs/WEBSITE.md.
+const assert = require('node:assert/strict');
+const playwright = require('playwright-core');
+
+const site = new URL(process.argv[2] || 'http://127.0.0.1:8000/');
+const engine = process.argv[3] || 'chromium';
+const apk = 'https://github.com/shresthashim/suna/releases/latest/download/suna.apk';
+
+async function checkLayout(page) {
+  for (const [width, height] of [
+    [320, 640], [360, 800], [393, 852], [412, 915], [520, 800], [521, 800],
+    [720, 900], [768, 1024], [820, 900], [844, 390], [1024, 768],
+    [1280, 720], [1440, 900], [1920, 1080],
+  ]) {
+    await page.setViewportSize({ width, height });
+    const issues = await page.evaluate(() => {
+      const failures = [];
+      if (document.documentElement.scrollWidth > innerWidth) failures.push('overflow');
+      for (const side of ['left', 'right']) {
+        const phone = document.querySelector('.phones .' + side);
+        const frame = phone.getBoundingClientRect();
+        if (frame.left < 8 || frame.right > innerWidth - 8) failures.push(side + ' phone at edge');
+        // A mask clips the rotated corners even if the viewport has plenty of space.
+        for (let node = phone.parentElement; node; node = node.parentElement) {
+          const rect = node.getBoundingClientRect();
+          const styles = getComputedStyle(node);
+          if ((styles.maskImage !== 'none' || styles.overflowX !== 'visible') &&
+              (frame.left < rect.left || frame.right > rect.right)) {
+            failures.push(side + ' phone clipped by ' + node.className);
+          }
+        }
+      }
+      if (document.querySelector('video').currentSrc) failures.push('demo loads before a click');
+      return failures;
+    });
+    assert.deepEqual(issues, [], width + 'px: ' + issues.join(', '));
+  }
+}
+
+async function checkControls(page) {
+  await page.locator('#stream-guide').click();
+  const features = page.locator('.choices label');
+  assert.ok(await page.locator('#online').isChecked());
+  for (const label of await features.all()) {
+    await label.click();
+    const current = page.locator('.feature:visible');
+    // Firefox can defer fetching a newly visible loading="lazy" image for a frame.
+    await page.waitForFunction(() => {
+      const image = document.querySelector('.choices input:checked + label + .feature img');
+      return image.complete && image.naturalWidth > 0;
+    });
+    assert.equal(await current.count(), 1);
+    assert.equal(await label.getAttribute('for'), await page.locator('.choices :checked').getAttribute('id'));
+    if (await current.locator('#watch-demo').count()) {
+      await page.locator('#watch-demo').click();
+      await page.waitForFunction(() => document.querySelector('video').currentTime > 0);
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => !document.querySelector('dialog').open && document.querySelector('video').paused);
+    }
+  }
+  await page.locator('#stream-guide').click();
+  assert.ok(await page.locator('#online').isChecked());
+  assert.equal(await page.locator('.picker label').count(), 6);
+  for (const label of await page.locator('.picker label').all()) {
+    await label.click();
+    assert.equal(await page.locator('.picker figure:visible').count(), 1);
+    assert.equal(await label.getAttribute('for'), await page.locator('.picker :checked').getAttribute('id'));
+  }
+  await page.locator('.compact').click();
+  await page.locator('a[href="#install"]').click();
+  assert.ok(await page.locator('#install p').first().isVisible());
+  for (const summary of await page.locator('summary').all()) {
+    const before = await summary.evaluate(el => el.parentElement.open);
+    await summary.click();
+    assert.equal(await summary.evaluate(el => el.parentElement.open), !before);
+  }
+}
+
+async function run() {
+  const settings = process.env.BROWSER_PATH ? { executablePath: process.env.BROWSER_PATH } : {};
+  const browser = await playwright[engine].launch(settings);
+  try {
+    const errors = [];
+    const page = await browser.newPage({ reducedMotion: 'reduce' });
+    page.setDefaultTimeout(12000);
+    page.on('pageerror', error => errors.push(error.message));
+    page.on('response', response => {
+      const url = new URL(response.url());
+      if (/^https?:$/.test(url.protocol) &&
+          (!url.href.startsWith(site.href) || response.status() >= 400)) {
+        errors.push(response.status() + ' ' + url.href);
+      }
+    });
+    await page.goto(site.href, { waitUntil: 'load' });
+    await page.evaluate(() => document.fonts.ready);
+    await checkLayout(page);
+    for (const width of [1440, 393]) {
+      await page.setViewportSize({ width, height: 852 });
+      await page.reload();
+      await checkControls(page);
+    }
+    assert.deepEqual(errors, []);
+    const basic = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 360, height: 800 } });
+    await basic.goto(site.href);
+    assert.deepEqual(await basic.locator('a[href$=".apk"]').evaluateAll(links => links.map(a => a.href)), [apk, apk]);
+    await basic.locator('label[for="vinyl"]').click();
+    assert.ok(await basic.locator('.vinyl').isVisible());
+    await basic.locator('summary').first().click();
+    assert.ok(await basic.locator('#install p').first().isVisible());
+    console.log(engine, browser.version(), 'passed layout, controls, playback, links and script-free checks');
+  } finally {
+    await browser.close();
+  }
+}
+
+run().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+});
