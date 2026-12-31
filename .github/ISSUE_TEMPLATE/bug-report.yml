@@ -12,7 +12,8 @@ body:
       options:
         - Download, installation or update
         - Finding files or granting access
-        - Library, playlists or search
+        - Library, playlist imports or search
+        - Local radio, versions or listening calendar
         - Online music, lyrics or artist downloads
         - Sound, headphones or Bluetooth
         - Video, Listen mode or screen lock

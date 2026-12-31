@@ -1,5 +1,11 @@
 # Measuring Suna
 
+## Current checks and scope
+
+The [Android 12 run for 0.2.0](measurements/connected/api31-0.2.json) measured a 605 ms return to Watch and 858 ms to start within a 2,000-entry queue. The display was 576 × 1216 at 240 dpi. These numbers describe synthetic local media in an emulator. Online startup and seeking also depend on the service, network and encoding. [Functional online checks](TEST_REPORT.md#optional-online-music-on-android-12) cover playback and offline recovery. Physical battery, mobile data and Bluetooth tests are still open.
+
+Keep Gradle and the emulator separate on memory-constrained hosts. The [direct APK workflow](COMPATIBILITY.md#run-the-apks-directly) builds first and runs the device afterward. The following profiles and larger library measurements retain their original dates and workloads.
+
 ## Reproduce a profile
 
 Use a dedicated Android 13 or later test device. The `:benchmark` module installs `com.suna.player.benchmark` and `com.suna.measure`. The target has a separate application ID, uses the SDK's local debug signing configuration and is non-debuggable. It is profileable from the shell. Neither setting changes the normal release manifest.

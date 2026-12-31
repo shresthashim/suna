@@ -225,3 +225,10 @@ See [GitHub Preview 1](https://github.com/shresthashim/suna/releases/tag/v0.1.0-
 - Added public Audius song and playlist searches, shared links, weekly genre charts, related songs, streaming controls, mixed playlists and artist-approved download selection. YouTube Music opens externally.
 - Kept provider metadata in memory. Saved lists, queue and favorites resolve from provider IDs. Only an explicit lyric lookup on a stream can send its provider title and artist to LRCLIB. Local lyric files take priority.
 - Recorded [Android 12 tests](TEST_REPORT.md#optional-online-music-on-android-12) including screen-off controls, process restart and actual offline playback of an artist-enabled original. The earlier realme check applies to 0.1.0 only.
+
+## 2026-12-31 · Playlists, listening history and versions
+
+- Added on-device Song radio, playlist suggestions, Forgotten favorites and a Quick mix source. Local selection uses accessible recordings only.
+- Migrated Room to schema 3 and kept aggregate totals separate from optional song details. Added a week view, calendar, yearly bars, all-time stats and replay for the current 90-day window.
+- Added import review, version switching in the current queue slot, public song link sharing and a player layout that measures controls before artwork.
+- Checked [45 Android 12 tests](measurements/connected/api31-0.2.json), 91 JVM cases, 20 Python tests and a separate set of [screen and playback checks](TEST_REPORT.md#discovery-and-day-replay). Updated the [gallery](GALLERY.md) and GitHub description. The local roadmap stays out of source control.
