@@ -4,7 +4,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        **This report will be public.** Leave out names, contact details, device IDs, file paths, search terms, private links, backups and logs. You can describe the file type without attaching a recording or showing your library.
+        **This report will be public.** [Report security and privacy issues privately](https://github.com/shresthashim/suna/security/advisories/new).
+
+        Leave out names, contact details, device IDs, file paths, search terms, private links, backups and logs. You can describe the file type without attaching a recording or showing your library.
   - type: dropdown
     id: area
     attributes:
