@@ -21,4 +21,5 @@
 | P1 | Explain missing access in empty library categories | [Verified Android 13 permission changes](TEST_REPORT.md#guidance-for-limited-libraries) and [Android 14 selected videos](TEST_REPORT.md#selected-videos-and-private-listening-on-android-14) |
 | P1 | Fullscreen rotation and controls lock | [Checked phone and tablet behavior on Android 16](TEST_REPORT.md#fullscreen-orientation-on-android-16) |
 | P0 | Build verification, screenshots and handoff | [Suna 1.0.0](https://github.com/shresthashim/suna/releases/tag/v1.0.0) published. [Download APK](https://github.com/shresthashim/suna/releases/latest/download/suna.apk) · [Verification](TEST_REPORT.md#suna-100-on-github) · [Screenshots](GALLERY.md) |
+| P1 | Android download page | [Website](https://shresthashim.github.io/suna/) published. [Browser and APK checks](TEST_REPORT.md#android-download-page) · [Maintenance](WEBSITE.md) |
 | Release | Signing, trademark and physical device matrix | [GitHub key rotation](RELEASE.md#github-apk) verified. [Original phone report](TEST_REPORT.md#preview-1-user-feedback). [Store and physical checks](RELEASE.md#production-gates) remain open. |

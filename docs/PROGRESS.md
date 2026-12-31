@@ -256,3 +256,8 @@
 - Passed 101 JVM tests, 53 Android tests and 25 tooling tests. Verified YouTube Music playback with the display asleep, the transition to Audius, and offline playback of an artist-enabled download.
 - Published the [signed GitHub APK](https://github.com/shresthashim/suna/releases/tag/v1.0.0). Verified updates from both previews across the Android 8.0, 9 and 14 test devices. [See the results](TEST_REPORT.md#suna-100-on-github).
 - Checked the public download and checksum through both the versioned URL and the latest release redirect. Updated the README, archived release pages, QR codes and GitHub description.
+
+## 2026-12-31 · Android download page
+
+- Published [Suna on GitHub Pages](https://shresthashim.github.io/suna/) with a streaming guide, six widget previews, a captioned demo and the stable Android download. Linked it from the repository and README.
+- [Checked the public deployment](TEST_REPORT.md#android-download-page) in three browser engines. Both mobile downloads matched the signed 1.0.0 APK. The [website guide](WEBSITE.md) covers previewing and publishing changes.

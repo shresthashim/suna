@@ -8,6 +8,14 @@ Start with the [Android playback checks](COMPATIBILITY.md) for comparable result
 - [Mixed playlists](#mixed-playlist-editing) · [Shuffle and Play next](#play-next-during-shuffle) · [Power and interruptions](#power-interruptions-and-output)
 - [Large collections](PERFORMANCE.md#runtime-pass) · [Startup measurements](PERFORMANCE.md) · [Release checks](RELEASE.md)
 
+## Android download page
+
+On 31 December 2026, [GitHub Pages deployed](https://github.com/shresthashim/suna/actions/runs/53005249381) the contents of `site/` from [PR #51](https://github.com/shresthashim/suna/pull/51). All 27 files served over HTTPS matched the merged files. The repository homepage points to [the live site](https://shresthashim.github.io/suna/).
+
+- The [browser checks](WEBSITE.md#check-a-change) passed on the live site in Chromium 161, Firefox 162 and WebKit 27.2. They checked both outer phone edges at 14 viewport sizes between 320 and 1920 pixels, feature selection, widget previews, video playback, FAQs and basic navigation without JavaScript.
+- In a signed-out Chromium session with a 360 × 800 Android viewport and touch input, both APK buttons downloaded `suna.apk`. Both files matched the 3,549,661-byte [signed release](#suna-100-on-github) byte for byte. The desktop QR decoded to the latest release URL, which opened `v1.0.0`.
+- A local axe-core pass on the main page, video dialog and expanded questions found no violations in the selected WCAG A and AA rules in those browsers. These checks used browser emulation. TalkBack and installation on physical phones need separate tests.
+
 ## Suna 1.0.0 on GitHub
 
 [Release v1.0.0](https://github.com/shresthashim/suna/releases/tag/v1.0.0) was built from [`a5819df`](https://github.com/shresthashim/suna/commit/a5819df7977e15b37717bc7aa3ea8c05b79bb0ae). Code 4, package `com.suna.player`, minimum API 26, target API 37. The optimized APK is 3,549,661 bytes. [Latest APK](https://github.com/shresthashim/suna/releases/latest/download/suna.apk) · [Latest SHA-256](https://github.com/shresthashim/suna/releases/latest/download/SHA256SUMS)

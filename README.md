@@ -1,10 +1,10 @@
-[![suna. · Just listen. A persimmon sun rises over the grooves of a record.](brand/feature.png)](docs/GALLERY.md)
+[![suna. · Just listen. Stream music on Android, even with the screen off.](site/assets/share.jpg)](https://shresthashim.github.io/suna/)
 
 # Suna Player &nbsp; सुन
 
-**Your music and videos, offline first.** Open a concert video and tap **Listen**. The sound keeps playing with the screen off. Tap **Watch** to bring the picture back at the same moment.
+**Stream music on Android, even with the screen off.** Open **Search → Online** to enable [YouTube Music and Audius](#listen-beyond-your-library). Mix streams with songs and videos from your phone, follow synced lyrics, or pin one of [six widgets](#six-home-screen-widgets).
 
-Mix your files with [YouTube Music and Audius](#listen-beyond-your-library), follow synced lyrics, or pin one of [six widgets](#six-home-screen-widgets). No ads or Suna account.
+Suna starts offline. Open a concert video and tap **Listen** to keep the audio playing in your pocket. Tap **Watch** to bring the picture back. No ads or Suna account.
 
 [![Download the Suna APK for Android](brand/download-apk.svg)](https://github.com/shresthashim/suna/releases/latest/download/suna.apk)
 
@@ -20,7 +20,7 @@ Choose [`suna.apk`](https://github.com/shresthashim/suna/releases/latest/downloa
 
 </details>
 
-[Widgets](#six-home-screen-widgets) · [Gallery](docs/GALLERY.md) · [Build](#build-and-install) · [Tests](docs/TEST_REPORT.md)
+[Website](https://shresthashim.github.io/suna/) · [Widgets](#six-home-screen-widgets) · [Gallery](docs/GALLERY.md) · [Build](#build-and-install) · [Tests](docs/TEST_REPORT.md)
 
 | Home | Now playing | Library |
 | :---: | :---: | :---: |
