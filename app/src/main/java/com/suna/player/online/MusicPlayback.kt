@@ -58,6 +58,9 @@ internal class MusicPlayback(
             throw InterruptedIOException()
         } catch (error: UnavailableMusic) {
             throw error
+        } catch (failure: CatalogError) {
+            if (failure.status in setOf(401, 403, 429)) throw UnavailableMusic(MusicIssue.Service)
+            throw IOException("Couldn't load online audio")
         } catch (_: CancellationException) {
             throw InterruptedIOException()
         } catch (_: Exception) {
@@ -72,9 +75,10 @@ internal class MusicPlayback(
             lists[id]?.takeIf { it.expires > System.nanoTime() }?.let { return it.playlist }
         }
         val info = api.player(id)
-        val details = info.optJSONObject("videoDetails") ?: throw UnavailableMusic()
-        if (details.optString("videoId") != id || details.optBoolean("isLive") || details.optBoolean("isPrivate") ||
-            info.optJSONObject("playabilityStatus")?.optString("status") != "OK") throw UnavailableMusic()
+        checkPlayability(info.optJSONObject("playabilityStatus")?.optString("status"))
+        val details = info.optJSONObject("videoDetails") ?: throw UnavailableMusic(MusicIssue.Service)
+        if (details.optString("videoId") != id || details.optBoolean("isLive") || details.optBoolean("isPrivate"))
+            throw UnavailableMusic()
         val streams = info.optJSONObject("streamingData") ?: throw UnavailableMusic()
         val master = mediaAddress(streams.optString("hlsManifestUrl"), true)
         val audio = audioVariant(http.bytes(master, 500_000, playlistTypes).toString(Charsets.UTF_8))

@@ -741,12 +741,12 @@ class Engine(private val app: Suna) : Player.Listener {
 
     override fun onPlayerError(error: PlaybackException) {
         if (state.current?.online == true) {
-            // Don't retry other streams automatically during a network outage.
-            player.pause()
-            val unavailable = generateSequence<Throwable>(error) { it.cause }
-                .any { it is com.suna.player.online.UnavailableMusic }
-            reportFailure(if (unavailable) "This song isn’t available to stream. Try another version."
-                else "Couldn't stream this track. Check your connection and tap play to retry.", error)
+            val issue = generateSequence<Throwable>(error) { it.cause }
+                .filterIsInstance<com.suna.player.online.UnavailableMusic>().firstOrNull()?.issue
+            // Skip a single unavailable recording only. Stop on network, service or sign-in errors.
+            if (issue != com.suna.player.online.MusicIssue.Recording) player.pause()
+            reportFailure(issue?.explanation
+                ?: "Couldn't stream this track. Check your connection and tap play to retry.", error)
             return
         }
         if (player.playerError === error && player.playbackState == Player.STATE_IDLE &&

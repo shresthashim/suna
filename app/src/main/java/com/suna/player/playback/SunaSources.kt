@@ -2,7 +2,11 @@ package com.suna.player.playback
 
 import androidx.annotation.OptIn
 import androidx.core.net.toUri
+import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
+import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
+import com.suna.player.online.UnavailableMusic
 import androidx.media3.datasource.ByteArrayDataSource
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
@@ -37,6 +41,13 @@ internal fun playbackSources(app: Suna): DefaultMediaSourceFactory {
         SunaDataSource(ordinary.createDataSource(), ByteArrayDataSource { uri ->
             app.music.playback.read(uri.toString())
         })
+    }).setLoadErrorHandlingPolicy(object : DefaultLoadErrorHandlingPolicy() {
+        override fun getRetryDelayMsFor(info: LoadErrorHandlingPolicy.LoadErrorInfo): Long {
+            // A rejected request needs a listener decision. Repeating it on the loader cannot help.
+            if (generateSequence<Throwable>(info.exception) { it.cause }.any { it is UnavailableMusic })
+                return C.TIME_UNSET
+            return super.getRetryDelayMsFor(info)
+        }
     })
 }
 

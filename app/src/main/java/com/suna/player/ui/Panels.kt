@@ -9,6 +9,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -95,6 +96,18 @@ fun Panels() {
                                 RowAction("Download original", R.drawable.ic_download, "Available from the artist on Audius") {
                                     close()
                                     model.download.inspect(item)
+                                }
+                            }
+                            if (item.provider == Provider.YouTube) {
+                                val context = LocalContext.current
+                                RowAction("Open in YouTube Music", R.drawable.ic_music) {
+                                    close()
+                                    model.openSong(context, item)
+                                }
+                                RowAction("Try Audius", R.drawable.ic_search,
+                                    if (item.needsDetails) "Open Audius search" else "Search Audius for this title and artist") {
+                                    close()
+                                    model.tryAudius(item)
                                 }
                             }
                             (musicUrl(item.uri) ?: shareSongUrl(details?.permalink))?.let { url ->

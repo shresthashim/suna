@@ -2,6 +2,7 @@ package com.suna.player.ui
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.Context
 import androidx.core.net.toUri
 import androidx.compose.foundation.Canvas
 import androidx.compose.animation.animateColorAsState
@@ -167,11 +168,11 @@ private fun OnlineWelcome() {
         item { RadioGraphic() }
         item { Text("Beyond your library", style = type.headlineMedium) }
         item {
-            Text("Search YouTube Music and Audius, play public songs and mix them with your library. No sign-in required.",
+            Text("Search YouTube Music and Audius, play public songs and mix them with your library. Suna needs no account.",
                 style = type.bodyLarge)
         }
         item {
-            Text("Your selected service receives online searches and media requests. Local files and device searches stay private. YouTube access is unofficial and availability can change.",
+            Text("Your selected service receives online searches and media requests. Local files and device searches stay private. YouTube access is unofficial. Some songs may require sign-in outside Suna.",
                 style = type.bodyMedium, color = colors.onSurfaceVariant)
         }
         item { ProviderLinks() }
@@ -186,19 +187,37 @@ private fun OnlineWelcome() {
     }
 }
 
+private fun Model.openExternal(context: Context, url: String) {
+    try {
+        context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+    } catch (_: ActivityNotFoundException) {
+        catalog.report("Install a browser to open this link.")
+    } catch (_: SecurityException) {
+        catalog.report("This device can’t open the link.")
+    }
+}
+
+internal fun Model.openSong(context: Context, item: Item) {
+    if (options[Pref.online] && item.online) musicUrl(item.uri)?.let { openExternal(context, it) }
+}
+
+internal fun Model.tryAudius(item: Item) {
+    if (!options[Pref.online] || !item.online || item.provider != Provider.YouTube) return
+    go(Page.Online)
+    if (item.needsDetails) {
+        online.reset()
+        online.select(Provider.Audius)
+    } else {
+        val term = (item.media.title + " " + item.media.artist).take(120).trim()
+        online.open(Discovery.Search(term, Scope.Songs, Provider.Audius))
+    }
+}
+
 @Composable
 internal fun ProviderLinks(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val model = ui
-    fun open(url: String) {
-        try {
-            context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
-        } catch (_: ActivityNotFoundException) {
-            model.catalog.report("Install a browser to open this document.")
-        } catch (_: SecurityException) {
-            model.catalog.report("This device can’t open the document.")
-        }
-    }
+    fun open(url: String) = model.openExternal(context, url)
     FlowRow(modifier) {
         TextButton({ open("https://www.youtube.com/t/terms") }) { Text("YouTube terms") }
         TextButton({ open("https://policies.google.com/privacy") }) { Text("Google privacy") }

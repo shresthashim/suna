@@ -4,7 +4,23 @@ import com.suna.player.data.videoIdPattern
 import java.io.IOException
 import java.net.URI
 
-internal class UnavailableMusic : IOException("Recording unavailable")
+internal enum class MusicIssue(val explanation: String) {
+    Recording("This song isn’t available to stream."),
+    SignIn("YouTube needs sign-in. Open the song in YouTube Music or try Audius."),
+    Service("YouTube playback is unavailable right now. Try again later or use Audius."),
+}
+
+internal class UnavailableMusic(val issue: MusicIssue = MusicIssue.Recording) : IOException(issue.explanation)
+
+internal fun checkPlayability(status: String?) {
+    when (status) {
+        "OK" -> Unit
+        "LOGIN_REQUIRED", "AGE_CHECK_REQUIRED", "CONTENT_CHECK_REQUIRED" -> throw UnavailableMusic(MusicIssue.SignIn)
+        "UNPLAYABLE", "LIVE_STREAM_OFFLINE" -> throw UnavailableMusic()
+        else -> throw UnavailableMusic(MusicIssue.Service)
+    }
+}
+
 internal data class Segment(val id: String, val index: Int)
 internal class AudioPlaylist(val text: ByteArray, val segments: List<String>)
 private val segmentKey = Regex("""sunapart://music/([a-zA-Z0-9_-]{11})/(\d{1,5})\.aac""")
