@@ -19,6 +19,8 @@ On 31 December 2026, [the state ownership change](https://github.com/shresthashi
 
 The emulator configuration matched the [core checks](#kotlin-core-and-android-regression-checks) below. The 16 decoder samples produced the same audio, picture and PCM results as the original run on each API. Neither Watch check logged a rebuffer or an audio underrun. Each timing is one observation. The [physical hardware checks](RELEASE.md#on-device-checks) remain separate.
 
+On the compiled debug app, `javap` showed nine read-only `StateFlow` getters and one `SharedFlow` for the ten changed streams. The playback clock still checks the private flow’s subscriber count. JDK 21’s `jdeps` resolved the core JAR against `java.base` and the Kotlin standard library alone.
+
 The [first hosted project verification](https://github.com/shresthashim/suna/actions/runs/53012021331) passed on `main` before this change. It covered 108 JVM tests, 31 tooling tests, Android lint, debug and unsigned release packages, the benchmark drivers, schema and inventory checks, and the download page in Chrome.
 
 ## Kotlin core and Android regression checks
