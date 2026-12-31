@@ -4,7 +4,7 @@
 
 **Your music and videos, offline first.** Open a concert video and tap **Listen**. The sound keeps playing with the screen off. Tap **Watch** to bring the picture back at the same moment.
 
-[Explore online music](#listen-beyond-your-library), mix streams with your files or pin one of [six widgets](#six-home-screen-widgets). No Suna ads, account or analytics.
+Mix your files with [YouTube Music and Audius](#listen-beyond-your-library), follow synced lyrics, or pin one of [six widgets](#six-home-screen-widgets). No ads or Suna account.
 
 [![Download the Suna APK for Android](brand/download-apk.svg)](https://github.com/shresthashim/suna/releases/download/v0.2.0-preview.1/suna-0.2.0-preview.1.apk)
 
@@ -81,7 +81,7 @@ In **Suna 1.0.0**, open **Search → Online → Enable online music**. YouTube M
 Search for a title or artist, paste a public song or playlist link, or browse the global charts. Pick a song and use the same player you use for your files.
 
 - **Song radio** previews related music before changing your queue.
-- **Playlists** shows which songs loaded before you save a copy. Add local songs and videos to the same list.
+- **Playlists** lets you review the loaded songs before saving a copy. Add local songs and videos to the same list.
 - **Audius → Downloads** finds original files artists have made available publicly. Save a file to Music and play the device copy in airplane mode.
 - **Lyrics** lets you ask LRCLIB for a matching recording. Your own LRC files take priority.
 
@@ -118,7 +118,7 @@ Open **Settings → Home screen widgets** to preview each style. Pin several at 
 
 Suna starts offline. **No Suna ads, account or analytics.** The [Android manifest](app/src/main/AndroidManifest.xml) declares Internet access for optional online features. Local media discovery, device search, listening history and library recommendations run on your phone. Files and personal edits stay there.
 
-Turning off **Settings → Privacy & backup → Online music** stops streams and clears online session data. It keeps playlist entries and favorites so you can find them when you reconnect. [See which actions contact Audius, LRCLIB and YouTube Music](docs/ONLINE.md#what-leaves-the-phone).
+Turning off **Settings → Privacy & backup → Online music** stops streams, removes online tracks from the active queue and clears saved online titles. Your playlist entries and favorites stay on your phone. [See which actions contact YouTube Music, Audius and LRCLIB](docs/ONLINE.md#what-leaves-the-phone).
 
 Turn off history or clear it in **Settings → Privacy & backup**. To stop saving positions, turn off **Settings → Playback → Resume playback**. The queue stays in order. Backups and playlists can contain filenames, folders and listening details. Pick a local destination in the system file chooser to keep exports on the device.
 
@@ -151,7 +151,7 @@ Download the [checksum file](https://github.com/shresthashim/suna/releases/downl
 
 **Android 8.0+** &nbsp; · &nbsp; `com.suna.player` &nbsp; · &nbsp; Kotlin and Jetpack Compose
 
-For a ready-to-install build, use the [GitHub preview](https://github.com/shresthashim/suna/releases/tag/v0.2.0-preview.1). The commands below build a local debug APK. The [release checklist](docs/RELEASE.md) tracks name clearance, physical device testing and production signing.
+For a ready-to-install APK, use the [GitHub preview](https://github.com/shresthashim/suna/releases/tag/v0.2.0-preview.1). The commands below build your own debug APK. See the [release checklist](docs/RELEASE.md) for app signing, update checks and physical device coverage.
 
 Install JDK 21 and the Android SDK. Set `ANDROID_HOME` and put `sdkmanager` and `adb` on your path. The first build downloads the pinned Gradle distribution and dependencies.
 

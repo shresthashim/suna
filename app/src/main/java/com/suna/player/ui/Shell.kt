@@ -69,13 +69,14 @@ fun SunaScreen(model: Model) {
                     when {
                         !model.loaded -> Box(Modifier.fillMaxSize().background(Ink))
                         !model.options[Pref.welcomed] -> Welcome()
-                        else -> MainContent()
+                        else -> MainContent(snackbar)
                     }
                     if (model.panel != null) Panels()
                     model.request?.let { Prompt(it) }
                     DownloadProgress(model.download)
-                    SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
-                        .padding(bottom = if (model.route.page in primaryPages) 148.dp else 12.dp))
+                    if (!model.loaded || !model.options[Pref.welcomed]) {
+                        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+                    }
                 }
             }
         }
@@ -155,7 +156,7 @@ private val primaryPages = linkedMapOf(
 )
 
 @Composable
-private fun MainContent() {
+private fun MainContent(snackbar: SnackbarHostState) {
     val model = ui
     val route = model.route
     val full = route.page in listOf(Page.Player, Page.Video)
@@ -206,6 +207,11 @@ private fun MainContent() {
                             }
                         }
                     }
+                    // Share the page's measured space. The mini player and tabs remain reachable
+                    // during a confirmation, including on narrow screens and with larger text.
+                    SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter)
+                        .then(if (full) Modifier.navigationBarsPadding() else Modifier)
+                        .padding(bottom = 8.dp))
                     if (model.scan.busy && nav && !player) {
                         LinearProgressIndicator(Modifier.align(Alignment.TopCenter).fillMaxWidth().height(2.dp))
                     }

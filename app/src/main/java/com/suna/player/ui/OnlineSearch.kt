@@ -176,7 +176,12 @@ internal class OnlineSearch(
                     catalog.rememberDetails(tracks)
                     count += tracks.size
                 }
-                catalog.report("Refreshed $count of " + uris.size + " saved songs")
+                catalog.report(when {
+                    count == 0 -> "No saved titles were available to refresh"
+                    count < uris.size -> "Refreshed $count of " + uris.size + " saved titles"
+                    count == 1 -> "Refreshed 1 saved title"
+                    else -> "Refreshed $count saved titles"
+                })
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {

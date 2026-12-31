@@ -127,7 +127,16 @@ class NavigationTest {
             checkReturnToWatch(app)
             screen.onNodeWithContentDescription("Equalizer").performClick()
             waitFor(hasText("Audio processing"))
-            screen.onNode(hasText(name) and hasClickAction()).performClick()
+            // Like Online, the sound screen has the mini player but no bottom navigation.
+            // Trigger a real snackbar, check separation, then open the player while it is visible.
+            val mini = screen.onNode(hasText(name) and hasClickAction())
+            mini.assertIsDisplayed()
+            screen.runOnUiThread { app.catalog.report("Playing next") }
+            waitFor(hasText("Playing next"))
+            val message = screen.onNodeWithText("Playing next").assertIsDisplayed()
+            assertTrue("A confirmation covered the mini player",
+                message.fetchSemanticsNode().boundsInRoot.bottom <= mini.fetchSemanticsNode().boundsInRoot.top)
+            mini.performClick()
             waitFor(hasContentDescription("Minimize player"))
             // The mini player should return to the original player, without another
             // equalizer page sitting between the player and search.

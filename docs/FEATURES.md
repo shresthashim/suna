@@ -4,10 +4,11 @@ Suna combines local music, video soundtracks, YouTube Music and Audius in one qu
 
 ## Try the main journey
 
-1. [Install the preview](../README.md#install-on-android), then choose media access or a folder. The [sample library](../README.md#try-the-sample-library) gives you two videos, nine songs and matching test documents.
+1. [Install the Suna APK](../README.md#install-on-android), then choose media access or a folder. The [sample library](../README.md#try-the-sample-library) gives you two videos, nine songs and matching test documents.
 2. Open **Library → Videos** and play **Sajha (Live Session)**. Tap **Listen**, lock the phone and use Android’s media controls. Unlock and tap **Watch** to return to the same position.
 3. Create a playlist, choose a mix of songs and videos, and edit their order. Start a shuffle. In Queue, tap the handle on a later recording and choose **Play next**.
 4. Pause and reopen Suna. Check the queue and the last position. You can turn off saved positions and history independently.
+5. For a song you don’t have, choose **Search → Online → Enable online music**. Search YouTube Music, then use **⋯ → Play next** to add it without losing the rest of your queue. Switch to Audius to explore another catalog.
 
 ## Home screen widgets
 
