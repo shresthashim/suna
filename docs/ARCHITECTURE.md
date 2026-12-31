@@ -76,6 +76,12 @@ For a new shuffled queue, the first displayed item is the first one played. Choo
 
 [Room schema 2](../app/schemas/com.suna.player.data.SunaDatabase/2.json) adds a nullable shuffle rank to each saved queue row. On restore, rank gaps left by missing files are harmless. A version 1 session kept the shuffle flag only, so its first launch after the upgrade generates an order beginning with the current track. The [migration test](../app/src/androidTest/java/com/suna/player/MigrationTest.kt) uses the original schema and checks positions and repeated entries.
 
+### Replacing one version
+
+[Versions](../app/src/main/java/com/suna/player/data/Versions.kt) matches the normalized title and artist after stripping recognized suffixes. It never crosses the device and online catalogs. For a streaming recording, an explicit action queries the original provider title. An unrecognized or unavailable version can yield no matches.
+
+The player validates the expected index and media ID and rejects replacement while another queue mutation is pending. It snapshots the shuffle traversal, replaces only that element, restores the order, seeks and checkpoints. Durations must both be known and within two seconds to carry the playhead over. Matching length is a convenience and cannot guarantee synchronized recordings.
+
 ## Scope changes and document results
 
 Access comes from current Android grants. On resume, Suna checks active volumes, persisted tree grants and Android's selected-video set. The last case needs an ID query even on otherwise unchanged volumes. An in-memory filter sits in front of cached UI rows. Service restore, playlist export and backup independently recheck access. Losing a source removes its entries from a running queue. Personal marks and playlist membership stay in Room.
@@ -93,6 +99,10 @@ A picker request captures its media or playlist identity before leaving Suna. A 
 The add screen keeps a draft on the navigation stack in the activity ViewModel. Selections survive filtering, visiting the player and activity recreation. An unsaved draft is discarded on back or process death. Large selections stay out of the system state bundle.
 
 Reordering identifies both endpoints by URI and passes the visible set to Room. One transaction maps the new order onto the same ranks, skipping hidden and unavailable members. This changes only the affected span of the playlist. The playing queue is a separate snapshot.
+
+[Song radio and suggestions](../app/src/main/java/com/suna/player/data/Recommendations.kt) rank accessible local media on a worker dispatcher. Radio scores shared albums, artists, genres and playlist membership. A shared folder is a fallback when there are no stronger matches. The picker groups the reasons and remaining rows in a single update to avoid moving the first visible row. Listening history controls recency as an input.
+
+[Import review](../app/src/main/java/com/suna/player/data/Transfers.kt) accepts up to 20,000 entries. M3U paths resolve against current device IDs, folders and file names. CSV and TSV headers select title and artist columns. A choice maps a row index to an accessible local URI. Saving re-evaluates eligibility and keeps the first occurrence of each recording. Paths from the file never authorize a read or network request.
 
 ## Portable library backup
 
@@ -121,5 +131,7 @@ Bluetooth A2DP covers headphones and speakers. Suna cannot reliably distinguish 
 Android can notify MediaStore without notifying a document tree for the same folder. A local media change marks external-storage trees for a debounced refresh. On Android 11 and newer the scanner also compares the volume generation when the app returns to the foreground. The generation is only a change signal. File reads still use the granted tree. If a provider returns a partial loading cursor, the previous listing survives until a complete read.
 
 Hiding a known overlap in merged mode also hides its other accessible paths. A copy with the same name and length on another drive remains independent. Restoring the original mark in Settings makes the item visible again.
+
+[Room schema 3](../app/schemas/com.suna.player.data.SunaDatabase/3.json) adds a DayTrack table keyed by local date and URI. Existing daily totals remain separate and cannot reconstruct prior track lists. Per-recording totals require both history and the explicit day replay preference. Retention trims dates before today minus 89 days. A recording can be replayed only while its source is accessible. Per-recording daily rows do not enter the portable backup.
 
 History, queue and resume points are separate choices. The service resets its in-memory listening interval when the history setting changes or history is cleared. Room checks the history revision inside the write transaction so an old queued update cannot repopulate a cleared day. The search term write checks the preference within the DataStore edit. With resume off, the queue still persists at position zero and no new per-file point is saved.
