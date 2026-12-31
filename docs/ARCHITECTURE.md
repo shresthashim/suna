@@ -21,6 +21,12 @@ flowchart LR
 
 [Suna](../app/src/main/java/com/suna/player/Suna.kt) wires application-scoped dependencies. Keep Android framework types, provider access, file permissions and lifecycle work in `:app`. The module boundary keeps `:core` free of Android, Room and Media3 dependencies even where the Kotlin packages share a name.
 
+## State ownership
+
+The service publishes the active engine through `Suna`. The engine keeps its mutable transport, clock and tag flows private. A player screen or a widget can subscribe to the same state and send a playback command. Only the engine publishes the resulting queue, progress and metadata. The clock still counts active subscribers so a lyrics widget can follow a song after the activity stops.
+
+The same rule applies to scan results, storage access, spatial output and download progress. `Catalog` owns transient messages and online lyrics. It checks the online setting when accepting lyrics and clears the cached result when access is disabled. This also rejects a late response after opt-out.
+
 ## Library
 
 `data/Indexer` checks permissions at scan time. It queries each external audio/video volume using scoped URIs. On Android 11+ a saved version and generation skip unchanged volumes. Changed volumes use generation selection plus an ID-only reconciliation for deletions. A reset, partial video grant or manual refresh forces reconciliation. Older systems use throttled metadata reads. Android 8 through 10 lack the [genre column](https://developer.android.com/reference/android/provider/MediaStore.Audio.AudioColumns#GENRE). Suna queries [genre memberships](https://developer.android.com/reference/android/provider/MediaStore.Audio.Genres.Members) by volume, in genre ID order. The first label for a song wins. Missing genre tables leave cached labels intact. A document tree uses iterative traversal and reuses unchanged rows. The service never traverses an arbitrary filesystem path.

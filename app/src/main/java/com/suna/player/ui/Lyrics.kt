@@ -74,7 +74,7 @@ fun LyricsScreen() {
             if (words.fromService) Row(Modifier.fillMaxWidth().padding(horizontal = edge),
                 verticalAlignment = Alignment.CenterVertically) {
                 Small("LRCLIB · this session", Modifier.weight(1f), max = 2)
-                TextButton({ model.catalog.onlineLyrics.value = null }) { Text("Remove") }
+                TextButton({ model.catalog.setOnlineLyrics(null) }) { Text("Remove") }
             }
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
                 if (maxWidth >= 680.dp && item.video && !model.state.listen) {
