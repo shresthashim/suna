@@ -1,6 +1,6 @@
 # Suna 0.2.0 Preview 1 · Feature report
 
-Suna plays local songs and video soundtracks in one queue. It runs on Android 8.0 and later. The [gallery](GALLERY.md) shows the app on a phone and a tablet. The [verification record](TEST_REPORT.md) gives device details, failures and repeat runs.
+Suna combines local music, video soundtracks and optional Audius streams in one queue. It runs on Android 8.0 and later. The [gallery](GALLERY.md) shows the app on a phone and a tablet. The [verification record](TEST_REPORT.md) gives device details, failures and repeat runs.
 
 ## Try the main journey
 
@@ -57,7 +57,7 @@ To try Lyrics, play a song and load a matching LRC file in **Lyrics**. Timed lin
 | Transitions | Gapless playback where supported, fades, one to four seconds of optional song overlap, speed and pitch | [Transition tests](TEST_REPORT.md#overlap-and-audio-capability). Overlap needs compatible streams, normal speed and pitch and sufficient duration. See the [other conditions](ARCHITECTURE.md#song-transitions). |
 | Output | Android output routing, route-aware headphone settings, system spatial audio where available and legacy virtualization | [Output behavior](ARCHITECTURE.md#spatial-output). The device, its codecs and the route determine spatial and high-resolution output. |
 | Formats | Audio and video through Media3 and Android decoders, track inspection in File details | [Sixteen samples across Android versions](COMPATIBILITY.md). Codec support varies even among files with the same extension. |
-| Statistics | Daily and weekly listening time, streaks, play counts, history and favorite tracks | [Statistics and artwork](GALLERY.md#quick-controls). History and position saving have independent switches. |
+| Statistics | Week, month, year and all-time totals, streaks, play counts, history and optional day replay | [Calendar and playlist views](GALLERY.md#search-rediscover-and-replay). Day replay has a 90-day window. History and position saving have independent switches. |
 | Appearance | Dark, AMOLED, light and adaptive themes, accent choice, cover colors, haptics and motion settings | [Design system](DESIGN_SYSTEM.md). The interface is in English. Local titles can use Devanagari and other scripts supported by the device. |
 | Controls | Full player, mini player, swipe gestures, six home screen widgets, launcher shortcuts, screen reader actions and adjustable text | [Widgets](#home-screen-widgets) and [large text](GALLERY.md#small-screens-and-larger-text). Adaptive layouts respond to window size. Check actual foldable hinges, switches and TalkBack on hardware. |
 | Data | User-selected local backup, transactional restore and history clearing | [Backup contents](ARCHITECTURE.md#portable-library-backup). JSON exports can contain private details. Keep them in a trusted location. Audio, video and cover files stay separate. |
@@ -72,6 +72,7 @@ Enable **Search → Online** to listen without granting access to local media. S
 | Browse a chart or choose Song radio | Preview a weekly genre chart or related songs. Play, shuffle, queue or save the selection. |
 | Find a public playlist | Check the available count, review the order and save a personal copy of the track references. Add local music or video later. |
 | Find downloads | Save an artist-enabled original to a local document. It can be played without a network after Suna has access to its folder. |
+| Share song link | Select an Android app to share a public Audius page. The stream address stays private. |
 | Open Lyrics on a stream | Request a close LRCLIB match, or load local text. Imported words take priority. |
 | Search YouTube Music | Open a separate app or browser for results outside the Audius catalog. |
 
