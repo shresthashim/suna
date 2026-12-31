@@ -28,13 +28,17 @@ jobs:
 
       - name: Select JDK 21 and the Android SDK
         run: |
-          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
-          echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
-          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
-          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-          echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
-          echo "ANDROID_USER_HOME=$RUNNER_TEMP/android" >> "$GITHUB_ENV"
-          echo "ANDROID_AVD_HOME=$RUNNER_TEMP/android/avd" >> "$GITHUB_ENV"
+          {
+            echo "JAVA_HOME=$JAVA_HOME_21_X64"
+            echo "ANDROID_USER_HOME=$RUNNER_TEMP/android"
+            echo "ANDROID_AVD_HOME=$RUNNER_TEMP/android/avd"
+          } >> "$GITHUB_ENV"
+          {
+            echo "$JAVA_HOME_21_X64/bin"
+            echo "$ANDROID_HOME/cmdline-tools/latest/bin"
+            echo "$ANDROID_HOME/platform-tools"
+            echo "$ANDROID_HOME/emulator"
+          } >> "$GITHUB_PATH"
 
       - name: Build the app and test APKs before starting the emulator
         run: |
