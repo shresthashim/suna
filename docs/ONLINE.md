@@ -1,6 +1,6 @@
 # Online music
 
-Suna starts offline. Tap **Skip for now** on the welcome screen if you only want to stream. Go to **Search → Online → Enable online music**. **YouTube Music** opens first. Switch to **Audius** to explore its catalog or find artist-enabled downloads. Both services use the same player, favorites, playlists, sleep timer, queue and home screen widgets. Your mobile carrier may charge for data.
+Suna starts offline. [See the welcome screen](screenshots/online-welcome.png). Tap **Skip for now** on the welcome screen if you only want to stream. Go to **Search → Online → Enable online music**. **YouTube Music** opens first. Switch to **Audius** to explore its catalog or find artist-enabled downloads. Both services use the same player, favorites, playlists, sleep timer, queue and home screen widgets. Your mobile carrier may charge for data.
 
 ## Find a recording
 
