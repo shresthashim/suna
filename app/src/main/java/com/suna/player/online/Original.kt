@@ -9,7 +9,7 @@ import javax.net.ssl.HttpsURLConnection
 internal const val MAX_ORIGINAL = 256L * 1024 * 1024
 
 internal enum class OriginalType(val extension: String, val mime: String) {
-    Wave("wav", "audio/wav"), Flac("flac", "audio/flac"), Mp3("mp3", "audio/mpeg"),
+    Wave("wav", "audio/x-wav"), Flac("flac", "audio/flac"), Mp3("mp3", "audio/mpeg"),
     Aiff("aiff", "audio/aiff"), M4a("m4a", "audio/mp4"), Aac("aac", "audio/aac"),
     Ogg("ogg", "audio/ogg"), Opus("opus", "audio/opus"),
 }

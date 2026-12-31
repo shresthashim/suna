@@ -2,6 +2,8 @@ package com.suna.player.ui
 
 import android.net.Uri
 import android.os.ParcelFileDescriptor
+import android.provider.DocumentsContract
+import java.util.concurrent.atomic.AtomicBoolean
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -75,19 +77,27 @@ internal class OnlineDownload(private val model: Model, private val scope: Corou
         saving = original
         written.value = 0L
         job = scope.launch {
+            // If cancellation races a blocked read, only the thread owning the document can
+            // clean it up. A cancellation before the first byte still leaves a picker stub.
+            val claimed = AtomicBoolean()
             try {
                 model.app.audius.saveOriginal(original, { copy ->
+                    if (!claimed.compareAndSet(false, true)) throw IOException()
                     // ACTION_CREATE_DOCUMENT returns a new document. Refuse to touch any existing data.
-                    val fd = model.app.contentResolver.openFileDescriptor(uri, "rw") ?: throw IOException()
-                    ParcelFileDescriptor.AutoCloseOutputStream(fd).use { output ->
-                        if (output.channel.size() != 0L) throw IOException()
-                        try {
-                            copy(output)
-                        } catch (e: Exception) {
-                            // Roll back only bytes we just wrote. Never delete a user-selected document.
-                            runCatching { output.channel.truncate(0) }
-                            throw e
+                    try {
+                        val fd = model.app.contentResolver.openFileDescriptor(uri, "rw") ?: throw IOException()
+                        ParcelFileDescriptor.AutoCloseOutputStream(fd).use { output ->
+                            if (output.channel.size() != 0L) throw IOException()
+                            try {
+                                copy(output)
+                            } catch (e: Exception) {
+                                runCatching { output.channel.truncate(0) }
+                                throw e
+                            }
                         }
+                    } catch (e: Exception) {
+                        removeEmptyOutput(uri)
+                        throw e
                     }
                 }) { written.value = it }
                 ensureActive()
@@ -100,6 +110,21 @@ internal class OnlineDownload(private val model: Model, private val scope: Corou
                 if (isActive) report(e)
             } finally {
                 if (isActive) saving = null
+                if (claimed.compareAndSet(false, true)) {
+                    withContext(NonCancellable + Dispatchers.IO) { removeEmptyOutput(uri) }
+                }
+            }
+        }
+    }
+
+    /** Only an empty ACTION_CREATE_DOCUMENT result from Android's local providers is eligible. */
+    private fun removeEmptyOutput(uri: Uri) {
+        if (uri.authority !in setOf("com.android.externalstorage.documents", "com.android.providers.downloads.documents")) return
+        val resolver = model.app.contentResolver
+        runCatching {
+            if (DocumentsContract.isDocumentUri(model.app, uri) &&
+                resolver.openFileDescriptor(uri, "r")?.use { it.statSize == 0L } == true) {
+                DocumentsContract.deleteDocument(resolver, uri)
             }
         }
     }
