@@ -35,6 +35,13 @@ Publish only the verified preview APK and its checksum as GitHub pre-release ass
 
 The current preview includes [opt-in streaming](ONLINE.md). The original 0.1.0 preview has no Internet permission. Keep that distinction visible on the old release page when linking to the update. The [package record](TEST_REPORT.md#installable-preview) lists the certificate and current checksum.
 
+### Verify a preview download
+
+1. Compare the APK certificate with the previous preview. Check the version code, embedded revision, file size and SHA-256 against the release record.
+2. Open the public repository while signed out. Test the README button and text link on a phone. Download the checksum into the same folder. On Linux, run `sha256sum -c SHA256SUMS` there.
+3. Decode both QR image paths at their displayed size. Confirm the QR opens the intended version. Check the APK and checksum after following HTTPS redirects. Versioned URLs keep the files paired even when another preview is published.
+4. Check the previous release page for an update link and verify that its original files remain available.
+
 ## Production gates
 
 - [ ] Confirm name, tagline, artwork and package availability for each target market.

@@ -2,16 +2,17 @@
 
 # Suna Player &nbsp; सुन
 
-**Your music and videos, offline first.** Open a concert video, tap **Listen**, and slip your phone into your pocket. The sound keeps playing when the screen locks. Tap **Watch** to pick up the picture at the same point.
+**Your music and videos, offline first.** Open a concert video and tap **Listen**. The sound keeps playing with the screen off. Tap **Watch** to bring the picture back at the same moment.
 
-Want something new? [Search Audius](#listen-beyond-your-library) without a Suna account, mix a stream with songs on your phone or pin one of [six widgets](#six-home-screen-widgets). You choose when to enable online music.
+[Search Audius](#listen-beyond-your-library) when you want to stream, mix online songs with your own or pin one of [six widgets](#six-home-screen-widgets). No ads or sign-in.
 
 [![Download the Suna APK for Android](brand/download-apk.svg)](https://github.com/shresthashim/suna/releases/download/v0.2.0-preview.1/suna-0.2.0-preview.1.apk)
 
-**Android 8.0+** &nbsp; · &nbsp; **[Download APK · 3.5 MB](https://github.com/shresthashim/suna/releases/download/v0.2.0-preview.1/suna-0.2.0-preview.1.apk)** &nbsp; · &nbsp; [0.2.0 Preview 1](https://github.com/shresthashim/suna/releases/tag/v0.2.0-preview.1) &nbsp; · &nbsp; [Install help](#install-on-android) &nbsp; · &nbsp; [SHA-256](https://github.com/shresthashim/suna/releases/download/v0.2.0-preview.1/SHA256SUMS)
+**[Download APK · 3.5 MB](https://github.com/shresthashim/suna/releases/download/v0.2.0-preview.1/suna-0.2.0-preview.1.apk)** · Android 8.0+<br>
+[0.2.0 Preview 1](https://github.com/shresthashim/suna/releases/tag/v0.2.0-preview.1) · [Install](#install-on-android) · [SHA‑256](https://github.com/shresthashim/suna/releases/download/v0.2.0-preview.1/SHA256SUMS)
 
 <details>
-<summary><strong>Scan with your phone to open the release</strong></summary>
+<summary><strong>Scan the release QR code</strong></summary>
 
 <a href="https://github.com/shresthashim/suna/releases/tag/v0.2.0-preview.1"><img src="docs/releases/preview-0.2.0.png" width="196" height="196" alt="QR code for Suna 0.2.0 Preview 1 on GitHub"></a>
 
@@ -19,7 +20,7 @@ Choose [`suna-0.2.0-preview.1.apk`](https://github.com/shresthashim/suna/release
 
 </details>
 
-[Six widgets](#six-home-screen-widgets) &nbsp; · &nbsp; [Gallery](docs/GALLERY.md) &nbsp; · &nbsp; [Build from source](#build-and-install) &nbsp; · &nbsp; [Sample library](#try-the-sample-library) &nbsp; · &nbsp; [Test report](docs/TEST_REPORT.md)
+[Widgets](#six-home-screen-widgets) · [Gallery](docs/GALLERY.md) · [Build](#build-and-install) · [Tests](docs/TEST_REPORT.md)
 
 | Home | Now playing | Library |
 | :---: | :---: | :---: |
@@ -189,7 +190,7 @@ The [performance guide](docs/PERFORMANCE.md) covers profile generation and Andro
 
 ## Try the sample library
 
-The gallery uses original synthetic recordings, album covers and video clips. The app ships without sample tracks. To reproduce the collection, use Python 3 with NumPy and FFmpeg with MP3, AAC and H.264 encoders on a development machine.
+The [gallery](docs/GALLERY.md) uses original synthetic recordings, album covers and video clips. The app ships without sample tracks. To reproduce the collection, use Python 3 with NumPy and FFmpeg with MP3, AAC and H.264 encoders on a development machine.
 
 ```sh
 samples="$(mktemp -d)"
@@ -211,7 +212,7 @@ If something goes wrong, [check known issues](docs/KNOWN_ISSUES.md) or [report a
 | [Online guide](docs/ONLINE.md) · [Widgets](docs/FEATURES.md#home-screen-widgets) · [Calendar](docs/FEATURES.md#rediscover-your-library) | Search and download limits, widget sizes, local mixes and how day replay works |
 | [Feature report](docs/FEATURES.md) · [Product](docs/PRODUCT_SPEC.md) · [Design system](docs/DESIGN_SYSTEM.md) | What works, how to try it, three identity studies and design tokens |
 | [Architecture](docs/ARCHITECTURE.md) · [Stack](docs/TECH_STACK.md) | Storage, queue ownership, audio processing and Android compatibility |
-| [Research](docs/RESEARCH.md) · [Versions](gradle/libs.versions.toml) · [Licenses](docs/DEPENDENCIES.md) | Source references, pinned dependencies and license inventory |
+| [Research](docs/RESEARCH.md) · [Sample library](#try-the-sample-library) · [Versions](gradle/libs.versions.toml) · [Licenses](docs/DEPENDENCIES.md) | Source references, pinned dependencies and license inventory |
 | [Android versions](docs/COMPATIBILITY.md) · [Tests](docs/TEST_REPORT.md) · [Performance](docs/PERFORMANCE.md) · [Known issues](docs/KNOWN_ISSUES.md) | Checks on Android, launch and search measurements, and hardware limits |
 | [Progress](docs/PROGRESS.md) · [Tasks](docs/TASKS.md) · [Changes](CHANGELOG.md) | Completed work and outstanding release gates |
 

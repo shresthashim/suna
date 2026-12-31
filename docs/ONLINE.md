@@ -2,6 +2,8 @@
 
 Suna starts offline. To stream without giving Suna access to your phone’s media, choose **Skip for now** on the welcome screen. Open **Search → Online → Enable online music**. If you grant media access later, the same player can queue both local and online recordings.
 
+[Public streaming is free on Audius](https://help.audius.co/product/costs-and-fees). Artists can choose to sell releases or restrict downloads. Suna plays public songs and skips gated results. Your provider may charge for mobile data.
+
 ## Find a recording
 
 - Enter a title or artist in **Songs** and submit. A song opens in Suna’s regular player. Tap the heart for **Online favorites**. Open the song menu for **Song radio**, queue actions, playlists and available downloads.

@@ -20,5 +20,5 @@
 | P1 | Format and device compatibility | [Six runs on the decoder recovery build](TEST_REPORT.md#decoder-recovery-regression-runs). Android 11 Bluetooth and the remaining version checks are open |
 | P1 | Explain missing access in empty library categories | [Verified Android 13 permission changes](TEST_REPORT.md#guidance-for-limited-libraries) and [Android 14 selected videos](TEST_REPORT.md#selected-videos-and-private-listening-on-android-14) |
 | P1 | Fullscreen rotation and controls lock | [Checked phone and tablet behavior on Android 16](TEST_REPORT.md#fullscreen-orientation-on-android-16) |
-| P0 | Build verification, screenshots and handoff | [Suna 0.2.0 Preview 1](https://github.com/shresthashim/suna/releases/tag/v0.2.0-preview.1) published. [Package checks](TEST_REPORT.md#installable-preview) and [screenshots](GALLERY.md) available |
+| P0 | Build verification, screenshots and handoff | [Suna 0.2.0 Preview 1](https://github.com/shresthashim/suna/releases/tag/v0.2.0-preview.1) published. [Update on Android 12](TEST_REPORT.md#installable-preview), [fresh install on Android 14](TEST_REPORT.md#android-14-verification) and [screenshots](GALLERY.md) available |
 | Release | Trademark, signing and physical device matrix | [First user report on Android 14](TEST_REPORT.md#preview-1-user-feedback). [Production checks](RELEASE.md#production-gates) remain open |

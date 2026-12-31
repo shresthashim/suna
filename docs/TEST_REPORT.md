@@ -22,15 +22,27 @@ Start with the [Android playback checks](COMPATIBILITY.md) for comparable result
 | Certificate SHA-256 | `efe479887e6d78720352d4563184fed9a4676dab50f5d9f2428c12908c6b99d2` |
 | Access | Internet permission for optional features. Media permissions and selected folders remain separate. No microphone or broad file management permission. |
 
+**Mobile download.** Checked the live GitHub README in a signed-out Chromium session with touch input. Tapping the orange button at 360 CSS pixels and the text link at 393 pixels downloaded the same APK. The QR code opened the versioned release at 588, 196 and 154 pixels. The old release page links to the update and keeps both original assets.
+
+**Build checks.** Debug, preview and release lint each reported zero errors, zero warnings and one suggestion about reporting launcher shortcut use. The first unsigned build stopped during lint. A separate run completed successfully. The [artifact checks](../tools/verify_artifacts.py) passed for the debug APK, preview APK, unsigned release APK and unsigned App Bundle. Bundletool 1.18.3 validated the bundle. All 145 release coordinates matched the [dependency inventory](dependencies.csv). Only the installable preview and its checksum were uploaded.
+
 **Update on Android 12.** Installed the previous GitHub APK on a fresh x86_64 AOSP emulator and updated in place with the new preview in airplane mode. The existing media permission, favorite, three timed lyric lines and paused 11-item queue survived. The player reported 1,897 ms before the update and 1,904 ms after it. Android kept the two existing widget IDs and their hosts. The old launcher pin showed the song and artwork as Minimal.
 
 Pinned the remaining five designs from Suna. Android reported six bindings in Launcher3 and six in a separate test host. Minimal started the local track and AMOLED paused the same session at 3,667 ms. The Lyrics widget showed the imported line and Artwork showed the favorite.
 
 **Live playback after updating.** With connectivity restored, Android reported no traffic for the app UID before online music was enabled. After enabling it, a search returned a 3:34 Audius track that played in the optimized APK. With the display asleep, two pairs of play and pause events sent through Android’s `AudioManager` moved the position from 7,429 to 10,740 to 13,793 ms. The event log showed no app crash or ANR. The [earlier Android 12 focus timeout](#optional-online-music-on-android-12) remains a physical-device test case.
 
+### Android 14 verification
+
+On 31 December 2026, a fresh Android 14 x86_64 AOSP emulator (API 34, 576 × 1216 at 240 dpi, 4 KB pages) ran the same debug and instrumentation APKs as Android 12 in airplane mode. All [45 tests](measurements/connected/api34-0.2.json) passed in 97.985 s. A second extraction from the logs produced an identical report. No crash or ANR appeared in the run.
+
+After removing the two test packages, installed the signed-out GitHub download and chose **Skip for now**. Both music and video read permissions stayed denied. A public Audius track played after opt-in. With the display asleep, two play and pause cycles sent through Android’s audio service advanced the position from 9,330 to 12,321 to 15,385 ms. A test host bound all six widgets. Vinyl resumed the stream and Artwork paused the same session at 17,959 ms. The event log showed no crash or ANR during the playback check.
+
+The [realme 9 Pro+ report](#preview-1-user-feedback) concerns 0.1.0. The Android 14 work above used an emulator.
+
 ## Discovery and day replay
 
-The [final debug run](measurements/connected/api31-0.2.json) used app sources through [59e4e34](https://github.com/shresthashim/suna/commit/59e4e34515dfade6e59933c6f1dc166508d6335d) on a fresh Android 12 AOSP emulator in airplane mode. AndroidJUnitRunner reported 45 passes in 94.983 s. The report tool checked all expected methods and Android logs twice before clearing device data. No crash or ANR appeared during this run. The earlier locked-screen observation in the [online checks](#optional-online-music-on-android-12) remains open.
+The [Android 12 debug run](measurements/connected/api31-0.2.json) used app sources through [59e4e34](https://github.com/shresthashim/suna/commit/59e4e34515dfade6e59933c6f1dc166508d6335d) on a fresh Android 12 AOSP emulator in airplane mode. AndroidJUnitRunner reported 45 passes in 94.983 s. The report tool checked all expected methods and Android logs twice before clearing device data. No crash or ANR appeared during this run. The earlier locked-screen observation in the [online checks](#optional-online-music-on-android-12) remains open.
 
 | Check | Result |
 | --- | --- |

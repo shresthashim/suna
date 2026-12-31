@@ -238,3 +238,8 @@ See [Suna 0.2.0 Preview 1](https://github.com/shresthashim/suna/releases/tag/v0.
 - Built version code 3 from [`6f4fcd9`](https://github.com/shresthashim/suna/commit/6f4fcd9e313a11c962438664c2e1231e50440171). Verified the in-place update from the first GitHub preview and recorded [package and device evidence](TEST_REPORT.md#installable-preview).
 - Published [0.2.0 Preview 1](https://github.com/shresthashim/suna/releases/tag/v0.2.0-preview.1) with an APK and checksum. Downloaded the public files without authentication and matched the local bytes.
 - Updated the README, QR, release links and old release page. Kept the original preview files at their historical addresses. No production release or store submission.
+
+## 2026-12-31 · Android 14 and mobile downloads
+
+- Passed the same 45 device tests on Android 14. [Verified the GitHub APK](TEST_REPORT.md#android-14-verification) with no media permissions, a live stream, screen-off controls and widgets.
+- Checked the public README on mobile Chromium. Tapping the text link and the button downloaded matching APKs. Verified all four build artifacts and 145 release dependencies.
