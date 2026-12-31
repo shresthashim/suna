@@ -27,6 +27,29 @@ The service publishes the active engine through `Suna`. The engine keeps its mut
 
 The same rule applies to scan results, storage access, spatial output and download progress. `Catalog` owns transient messages and online lyrics. It checks the online setting when accepting lyrics and clears the cached result when access is disabled. This also rejects a late response after opt-out.
 
+### Resuming a paused queue from a widget
+
+```mermaid
+sequenceDiagram
+    participant W as Widget
+    participant S as PlaybackService
+    participant E as Engine
+    participant P as ExoPlayer
+    W->>S: Bind with SessionLink
+    opt Service starts on this request
+        S->>E: Create engine and publish it through Suna
+    end
+    W->>E: Wait for queue restoration
+    E-->>W: Current item available
+    W->>E: Toggle playback
+    E->>P: Play
+    P-->>E: Playback events
+    E-->>W: Transport shows playing
+    W->>S: Release the temporary binding
+```
+
+[PlayerWidget](../app/src/main/java/com/suna/player/launcher/PlayerWidget.kt) opens this connection on a control tap. Placing or resizing the widget does not start playback. [WidgetPublisher](../app/src/main/java/com/suna/player/launcher/WidgetPublisher.kt) observes changes while the service is alive.
+
 ## Library
 
 `data/Indexer` checks permissions at scan time. It queries each external audio/video volume using scoped URIs. On Android 11+ a saved version and generation skip unchanged volumes. Changed volumes use generation selection plus an ID-only reconciliation for deletions. A reset, partial video grant or manual refresh forces reconciliation. Older systems use throttled metadata reads. Android 8 through 10 lack the [genre column](https://developer.android.com/reference/android/provider/MediaStore.Audio.AudioColumns#GENRE). Suna queries [genre memberships](https://developer.android.com/reference/android/provider/MediaStore.Audio.Genres.Members) by volume, in genre ID order. The first label for a song wins. Missing genre tables leave cached labels intact. A document tree uses iterative traversal and reuses unchanged rows. The service never traverses an arbitrary filesystem path.
