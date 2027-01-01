@@ -20,6 +20,7 @@ adb install app/build/outputs/apk/debug/app-debug.apk
 adb install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 report="$RUNNER_TEMP/instrumentation.txt"
 options=()
+evidence=()
 if [[ "$API_LEVEL" == 34 ]]; then
   options+=(-e sunaFixtures true)
 fi
@@ -74,6 +75,25 @@ if (( API_LEVEL >= 29 )); then
     adb logcat -G 16M
   fi
 fi
+if [[ "$API_LEVEL" == 29 ]]; then
+  # This AOSP image limits apps to a 16 MiB heap. Exercise the 10k library and 2k queue
+  # in a fresh process, without retaining Compose instrumentation from earlier cases.
+  stress="$RUNNER_TEMP/stress.txt"
+  stress_log="$RUNNER_TEMP/stress-log.txt"
+  classes='com.suna.player.LargeLibraryTest,com.suna.player.RecoveryTest'
+  adb shell am instrument -w -r --no-window-animation -e class "$classes" \
+    com.suna.player.test/androidx.test.runner.AndroidJUnitRunner > "$stress"
+  if ! grep -Fxq 'INSTRUMENTATION_CODE: -1' "$stress" || ! grep -Eq '^OK \([0-9]+ tests\)$' "$stress"; then
+    grep -B 5 -A 26 '^INSTRUMENTATION_STATUS: stack=' "$stress" || true
+    tail -20 "$stress"
+    exit 1
+  fi
+  adb logcat -d -v threadtime -s TestRunner:I SunaQueue:I > "$stress_log"
+  adb shell am force-stop com.suna.player
+  adb shell pm clear com.suna.player | grep -Fx Success
+  options+=(-e notClass "$classes")
+  evidence+=(--stress "$stress" "$stress_log")
+fi
 if ! adb shell am instrument -w -r --no-window-animation \
   "${options[@]}" \
   com.suna.player.test/androidx.test.runner.AndroidJUnitRunner > "$report"; then
@@ -83,7 +103,7 @@ if ! adb shell am instrument -w -r --no-window-animation \
   on_failure
   exit 1
 fi
-if ! python3 tools/device_report.py --instrumentation "$report" > "$RUNNER_TEMP/results.json"; then
+if ! python3 tools/device_report.py --instrumentation "$report" "${evidence[@]}" > "$RUNNER_TEMP/results.json"; then
   grep -B 5 -A 26 '^INSTRUMENTATION_STATUS: stack=' "$report" || true
   tail -30 "$report"
   exit 1

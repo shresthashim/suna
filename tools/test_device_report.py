@@ -81,20 +81,49 @@ class DeviceReportTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.report(self.log.replace("SunaQueue:", "SunaQueue: First playback for 2,000 entries took 3 ms\nSunaQueue:"))
 
-    def direct(self):
+    def direct(self, group=None):
+        cases = list(self.xml) if group is None else group
         lines = []
-        for index, node in enumerate(self.xml, 1):
+        for index, node in enumerate(cases, 1):
             for code in (1, 0):
                 lines.extend([
                     f"INSTRUMENTATION_STATUS: class={node.get('classname')}",
                     f"INSTRUMENTATION_STATUS: current={index}",
                     "INSTRUMENTATION_STATUS: id=AndroidJUnitRunner",
-                    f"INSTRUMENTATION_STATUS: numtests={len(self.xml)}",
+                    f"INSTRUMENTATION_STATUS: numtests={len(cases)}",
                     "INSTRUMENTATION_STATUS: stream=.",
                     f"INSTRUMENTATION_STATUS: test={node.get('name')}",
                     f"INSTRUMENTATION_STATUS_CODE: {code}",
                 ])
-        return "\n".join(lines + [f"OK ({len(self.xml)} tests)", "", "INSTRUMENTATION_CODE: -1"])
+        return "\n".join(lines + [f"OK ({len(cases)} tests)", "", "INSTRUMENTATION_CODE: -1"])
+
+    def group(self, nodes):
+        lines = [f"TestRunner: run started: {len(nodes)} tests"]
+        for node in nodes:
+            case = f"{node.get('name')}({node.get('classname')})"
+            start, end = f"TestRunner: started: {case}", f"TestRunner: finished: {case}"
+            lines.append(start + self.log.split(start)[1].split(end)[0] + end)
+        lines.append(f"TestRunner: run finished: {len(nodes)} tests, 0 failed, 0 ignored")
+        return self.direct(nodes), "\n".join(lines)
+
+    def test_split_run_requires_exactly_one_copy_of_each_case_and_both_logs(self):
+        stress = [n for n in self.xml if n.get("classname").endswith((".LargeLibraryTest", ".RecoveryTest"))]
+        others = [n for n in self.xml if n not in stress]
+        regular = self.group(others)
+        isolated = self.group(stress)
+
+        def split(first=regular, second=isolated, api="29"):
+            return dr.device_report(*first, api, "10", "4096", stress=second)
+
+        self.assertEqual(dr.device_report(self.xml, self.log, "29", "10", "4096"), split())
+        for incorrect in (self.group(stress[:-1]), self.group(stress + [others[0]]),
+                          (isolated[0], regular[1]), (isolated[0], isolated[1].replace("0 failed", "1 failed"))):
+            with self.assertRaises(ValueError):
+                split(second=incorrect)
+        with self.assertRaises(ValueError):
+            split(first=self.group(others + [stress[0]]))
+        with self.assertRaises(ValueError):
+            split(api="34")
 
     def test_direct_and_gradle_runs_require_the_same_evidence(self):
         self.assertEqual(self.report(), dr.device_report(self.direct(), self.log, "27", "8.1.0", "4096"))
