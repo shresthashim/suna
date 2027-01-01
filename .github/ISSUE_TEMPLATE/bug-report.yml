@@ -12,11 +12,12 @@ body:
     attributes:
       label: Where did the problem happen?
       options:
-        - Download, installation or update
+        - APK download, installation or update
         - Finding files or granting access
         - Library, playlist imports or search
         - Local radio, versions or listening calendar
-        - YouTube Music, Audius, lyrics or artist downloads
+        - Online search, streaming or lyrics
+        - Saving or playing downloaded music
         - Sound, headphones or Bluetooth
         - Video, Listen mode or screen lock
         - Home screen widgets or launcher shortcuts
@@ -40,7 +41,7 @@ body:
     attributes:
       label: Suna version
       description: Look in Settings → About Suna. If installation failed, use the version on the GitHub release page.
-      placeholder: 1.0.0
+      placeholder: 1.1.0
   - type: input
     id: android
     attributes:
