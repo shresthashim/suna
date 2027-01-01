@@ -66,9 +66,25 @@ The emulator requests a [48-second CC0 test recording](https://audius.co/vocalre
 
 Choose a tag or branch whose commit is embedded in the APK. Set `ASSET_ID` to the numeric release asset ID and `APK_SHA256` to the SHA-256 of the locally verified signed file. Select API 26 for the legacy signer and 28 or higher for the successor.
 
+For a published asset, run the workflow directly. For a draft, the read-only Actions token cannot fetch the file. Run [stage_upgrade.py](stage_upgrade.py) once on the maintainer’s machine. It checks the asset name, digest, host, repository and expiry. It passes a temporary link to the APK through a repository secret specific to that asset. The GitHub credential and signing keys stay on the maintainer’s machine. Only run trusted workflows while the link is available.
+
+```sh
+python3 tools/stage_upgrade.py "$ASSET_ID" "$APK_SHA256"
+```
+
+Dispatch a separate run for each Android version.
+
 ```sh
 gh workflow run device.yml --ref "$RELEASE_REF" -f suite=upgrade -f api=34 \
   -f candidate_id="$ASSET_ID" -f candidate_sha256="$APK_SHA256"
 ```
 
+If only the test tooling has changed since signing, dispatch on the reviewed branch and pass `-f candidate_revision="$SIGNED_COMMIT"`. The job requires the full commit ID, verifies ancestry and compares the app, core, benchmark and Gradle inputs with the signed revision.
+
 The read-only job verifies the pinned 1.0.0 download and the candidate’s [signature, version and source revision](../docs/RELEASE.md#verify-a-github-download) before launching the emulator. It creates a playlist on 1.0.0, updates in place and opens the same playlist after the update. No signing material is uploaded.
+
+After the draft jobs finish, remove the link even if a test failed.
+
+```sh
+gh secret delete "SUNA_UPGRADE_$ASSET_ID" --repo shresthashim/suna
+```
