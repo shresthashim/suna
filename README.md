@@ -226,6 +226,7 @@ If something goes wrong, [check known issues](docs/KNOWN_ISSUES.md) or [report a
 | --- | --- |
 | [Online guide](docs/ONLINE.md) · [Widgets](docs/FEATURES.md#home-screen-widgets) · [Calendar](docs/FEATURES.md#rediscover-your-library) | Search tabs, offline downloads, file quality, widget sizes and day replay |
 | [Feature report](docs/FEATURES.md) · [Product](docs/PRODUCT_SPEC.md) · [Design system](docs/DESIGN_SYSTEM.md) | What works, how to try it, three identity studies and design tokens |
+| [Engineering review](docs/ENGINEERING_REVIEW.md) · [Core coverage](docs/ENGINEERING_REVIEW.md#coverage-of-the-kotlin-core) | How Suna restores playback, keeps large edits intact and reuses online results |
 | [Architecture](docs/ARCHITECTURE.md) · [Stack](docs/TECH_STACK.md) | Storage, queue ownership, audio processing and Android compatibility |
 | [Research](docs/RESEARCH.md) · [Sample library](#try-the-sample-library) · [Versions](gradle/libs.versions.toml) · [Licenses](docs/DEPENDENCIES.md) | Source references, pinned dependencies and license inventory |
 | [Android versions](docs/COMPATIBILITY.md) · [Tests](docs/TEST_REPORT.md) · [Performance](docs/PERFORMANCE.md) · [Known issues](docs/KNOWN_ISSUES.md) | Checks on Android, launch and search measurements, and hardware limits |

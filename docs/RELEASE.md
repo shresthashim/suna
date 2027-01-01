@@ -25,17 +25,21 @@ These are published notices from a limited period. Image-only marks, alternate s
 
 ## GitHub APK
 
-[Latest release](https://github.com/shresthashim/suna/releases/latest) · [Download APK](https://github.com/shresthashim/suna/releases/latest/download/suna.apk) · [SHA-256](https://github.com/shresthashim/suna/releases/latest/download/SHA256SUMS) · [Test results](TEST_REPORT.md#suna-100-on-github)
+[Latest release](https://github.com/shresthashim/suna/releases/latest) · [Download APK](https://github.com/shresthashim/suna/releases/latest/download/suna.apk) · [SHA-256](https://github.com/shresthashim/suna/releases/latest/download/SHA256SUMS) · [Test results](TEST_REPORT.md#suna-110-on-github)
 
 **Suna 1.1.0** uses package `com.suna.player`, version code **5**, minimum Android 8.0 and target API 37. A GitHub release contains one installable, optimized `suna.apk` and a `SHA256SUMS` file. The app bundle, unsigned builds, test builds, mapping files and signing material stay out of release assets.
 
 [**Settings → About Suna**](screenshots/about.png) shows your installed version. Tap **Latest release on GitHub** to open the release page in an external app. Android handles APK installation. Suna never downloads updates in the background.
 
+### Updating from 1.0.0
+
+Leave Suna installed and open the current APK. Android should offer **Update**. This keeps the app’s playlists, preferences and media access. You can also save a local backup before updating.
+
 ### Updating from a GitHub preview
 
 Keep the existing installation. Back up important local playlists and edits in **Settings → Privacy & backup**. Open the new APK with Android’s installer and choose **Update**. A local backup omits online songs and app settings, so keeping the app installed is important. A differently signed local build cannot update in place through this lineage. Stop if Android offers only to uninstall an existing copy.
 
-The 0.1.0 and 0.2.0 previews used the same development certificate. Version 1.0.0 introduces a dedicated signing key. [Android’s signing lineage](https://source.android.com/docs/security/features/apksigning/v3-1) lets Android 9 and newer accept the new signer as a successor. Android 8.0 and 8.1 understand the original v2 signature. Upgrades from 0.1.0 add Internet permission. Suna starts with [online music](ONLINE.md) off unless you already turned it on.
+The 0.1.0 and 0.2.0 previews used the same development certificate. Version 1.0.0 introduced the dedicated GitHub signing key. Version 1.1.0 keeps that key and the same update history. [Android’s signing lineage](https://source.android.com/docs/security/features/apksigning/v3-1) lets Android 9 and newer accept the new signer as a successor. Android 8.0 and 8.1 understand the original v2 signature. Upgrades from 0.1.0 add Internet permission. Suna starts with [online music](ONLINE.md) off unless you already turned it on.
 
 | Android version | Signing certificate SHA-256 |
 | --- | --- |
@@ -53,7 +57,7 @@ python3 tools/verify_github.py /path/to/suna.apk \
   --checksums /path/to/SHA256SUMS
 ```
 
-3. Open the public README while signed out. Check the button, text links, QR code and redirects. Compare both the latest and version-specific downloads with the release digest. Check that historical release pages point to the current download and retain their original files. See [mobile download results](TEST_REPORT.md#mobile-downloads-for-suna-100).
+3. Open the public README while signed out. Check the button, text links, QR code and redirects. Compare both the latest and version-specific downloads with the release digest. Check that historical release pages point to the current download and retain their original files. See [mobile download results](TEST_REPORT.md#mobile-downloads-for-suna-110).
 4. Before announcing an update, install over the previous published APK and check player state, favorites, playlists and widget bindings on both sides of the certificate change.
 
 ## Production gates
