@@ -46,4 +46,6 @@ gh workflow run device.yml --ref main -f suite=tests -f api=26
 
 For a fresh startup and playback profile, [select profile collection on API 34](../docs/PERFORMANCE.md#collect-profiles-on-github).
 
+The API 34 test job also saves the Compose screen from the synthetic search test in `suna-test-screens` for two days. Capture is off by default and only includes the named test content.
+
 To test a reviewed topic branch, replace `main` with its pushed branch name. Inspect each job in [Actions](https://github.com/shresthashim/suna/actions) and include links to the relevant runs in the pull request.

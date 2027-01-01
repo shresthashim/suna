@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Return to an online search tab to pick up where you left off. Suna remembers recent results, loaded pages and scroll position in memory for five minutes. Tap **Refresh** for a fresh search.
+
 - Large playlist removals now succeed or roll back together. [Backup restore](docs/ARCHITECTURE.md#portable-library-backup) skips ambiguous recordings and rejects damaged UTF-8 before writing changes.
 - Fixed a race when restarting playback or refreshing a widget just after a seek. The [queue and position](docs/ARCHITECTURE.md#restarting-the-playback-service) stay together when a file becomes unavailable.
 - Online lyrics now have a second consent check in the catalog. A late result cannot repopulate the lyrics cache after online music is turned off.
