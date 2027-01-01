@@ -37,6 +37,7 @@ internal data class StreamResult(
     val downloadable: Boolean = false,
     val uploader: String? = null,
     val permalink: String? = null,
+    val originalExtension: String? = null,
 )
 
 internal val Item.needsDetails get() = online && duration == 0L
