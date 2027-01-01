@@ -51,10 +51,10 @@ def wait_for(label, tap=False, retry_skip=False):
                 print(f"Found {label}")
                 return
             # Boot animations or a late inset change can consume the first tap.
-            # Only retry the initial welcome action while it is still visible on 1.2.0.
+            # Only retry the initial welcome action while it is still visible on 1.2.1.
             if retry_skip and retries < 2 and (skip := center(xml, "Skip for now")):
                 retries += 1
-                print("Welcome still visible on 1.2.0, tapping Skip for now again")
+                print("Welcome still visible on 1.2.1, tapping Skip for now again")
                 adb("shell", "input", "tap", *skip)
             visible = [name for name in ("Skip for now", "Home", "Search", "Online", "Beyond your library",
                                          "Playlists", "Create playlist",
@@ -90,10 +90,10 @@ def main():
     emulator = any(adb("shell", "getprop", name) == "1" for name in ("ro.boot.qemu", "ro.kernel.qemu"))
     if not emulator or adb("shell", "pm", "list", "packages", PACKAGE):
         raise SystemExit("Run on a new emulator without Suna installed")
-    if code <= 6:
-        raise SystemExit("Expected a newer build than the 1.2.0 baseline")
+    if code <= 7:
+        raise SystemExit("Expected a newer build than the 1.2.1 baseline")
     adb("install", folder / "installed.apk")
-    uid = verify_install("1.2.0", 6)
+    uid = verify_install("1.2.1", 7)
     wait_for("Skip for now", tap=True)
     wait_for("Playlists", tap=True, retry_skip=True)
     wait_for("Create playlist", tap=True)
@@ -114,7 +114,7 @@ def main():
     wait_for(MARKER, tap=True)
     wait_for("Playlist options")
     wait_for(MARKER)
-    print(f"Verified signed update from 1.2.0 to {version} ({code}) with onboarding and playlist intact")
+    print(f"Verified signed update from 1.2.1 to {version} ({code}) with onboarding and playlist intact")
 
 
 if __name__ == "__main__":
