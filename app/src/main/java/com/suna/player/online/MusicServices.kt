@@ -1,8 +1,6 @@
 package com.suna.player.online
 
-import android.content.Context
 import com.suna.player.data.*
-import com.suna.resolver.YouTubeResolver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -10,11 +8,10 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** An explicit choice dispatches a request to one catalog. No search is mirrored to the other. */
-internal class MusicServices(context: Context, private val enabled: () -> Boolean) {
+internal class MusicServices(private val enabled: () -> Boolean) {
     val audius = Audius(enabled)
     private val api = MusicApi(audius.http, enabled)
-    private val fallback = YouTubeResolver(context, enabled)
-    val youtube = YouTubeAudio(api::player, fallback::audio, audius.http, enabled)
+    private val youtube = YouTubeAudio(api::player, audius.http, enabled)
     val playback = MusicPlayback(youtube, audius.http, enabled)
     private val art = Dispatchers.IO.limitedParallelism(3)
 
@@ -37,7 +34,6 @@ internal class MusicServices(context: Context, private val enabled: () -> Boolea
     }
 
     fun clear() {
-        fallback.clear()
         api.clear()
         playback.clear()
     }
@@ -95,14 +91,7 @@ internal class MusicServices(context: Context, private val enabled: () -> Boolea
                     }
                     JSONObject().put("query", text).put("params", filter)
                 }
-                if (continuation == null && request.scope in setOf(Scope.Songs, Scope.Videos)) {
-                    withMusicFallback(
-                        primary = { musicSongsPage(api.catalog("search", body), request.scope) },
-                        fallback = {
-                            if (enabled()) fallback.search(request.text.trim())?.let(::backupSongs) else null
-                        },
-                    )
-                } else musicSongsPage(api.catalog("search", body), request.scope)
+                musicSongsPage(api.catalog("search", body), request.scope)
             }
             is Discovery.Artist -> {
                 require(channelId.matches(request.id))

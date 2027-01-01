@@ -1,7 +1,6 @@
 """Inspect Suna's packaged artifacts after the Gradle build. No signing or uploads."""
 import argparse
 import hashlib
-import io
 import json
 from pathlib import Path
 import re
@@ -73,11 +72,6 @@ def check_manifest(xml, debug):
         for intent in activity.findall("intent-filter")
     ), "No launcher intent on MainActivity")
     player = components.get(("service", PACKAGE + ".playback.PlaybackService"))
-    if int(version[1]) >= 6:
-        service = components.get(("service", "com.suna.resolver.ResolverService"))
-        check(service is not None and service.get(ANDROID + "exported") == "false" and
-              service.get(ANDROID + "process") in {":youtube_resolver", PACKAGE + ":youtube_resolver"} and
-              not service.findall("intent-filter"), "Expected the private YouTube resolver process")
     check(player is not None and player.get(ANDROID + "exported") == "false",
           "Expected a private playback service")
     # apkanalyzer and bundletool print this flag with different hex padding.
@@ -109,8 +103,7 @@ def check_notices(archive, prefix):
     # The resource shrinker can rename res/raw/apache_license.txt to e.g. res/_R.txt.
     texts = {archive.read(name) for name in archive.namelist()
              if name.startswith(prefix + "res/") and name.endswith(".txt")}
-    extra = ("resolver_licenses.txt",) if prefix + "assets/chaquopy/app.imy" in archive.namelist() else ()
-    for notice in NOTICES + extra:
+    for notice in NOTICES:
         check((APP / "src/main/res/raw" / notice).read_bytes() in texts,
               f"Missing or changed notice {notice} in {archive.filename}")
 
@@ -130,44 +123,7 @@ def check_unsigned(apk):
           f"Expected a Gradle unsigned release APK, review apksigner output for {apk}")
 
 
-def minimum_alignment(abi, library):
-    # These two 32-bit Chaquopy bridges are built for 4 KiB pages. Both 64-bit ABIs,
-    # including the Python extensions inside the stdlib archives, must support 16 KiB.
-    if abi in {"armeabi-v7a", "x86"} and library in {"libchaquopy_java.so", "chaquopy.so"}:
-        return 4096
-    return 16384
-
-
-def verify_library(directory, abi, name, data):
-    local = Path(directory) / "lib.so"
-    local.write_bytes(data)
-    segments = [line for line in run("readelf", "-lW", local).splitlines() if line.lstrip().startswith("LOAD ")]
-    minimum = minimum_alignment(abi, Path(name).name)
-    check(segments and all(int(line.split()[-1], 16) >= minimum for line in segments),
-          f"ELF page alignment needs review for {abi}/{name}")
-
-
-def verify_resolver(archive, prefix, directory):
-    root = prefix + "assets/chaquopy/"
-    with zipfile.ZipFile(io.BytesIO(archive.read(root + "app.imy"))) as code:
-        path = APP.parent / "resolver/src/main/python/suna_resolver.py"
-        check(code.read(path.name) == path.read_bytes(), "Resolver does not match the checkout")
-        check(b"2026.12.12" in code.read("yt_dlp/version.py") and
-              code.read("yt_dlp-2026.12.12.dist-info/licenses/LICENSE"), "Review the bundled yt-dlp release")
-    for abi in ABIS:
-        bootstrap = [name for name in archive.namelist()
-                     if name.startswith(root + "bootstrap-native/" + abi + "/") and name.endswith(".so")]
-        check(bootstrap, f"Missing runtime for {abi}")
-        for name in bootstrap:
-            verify_library(directory, abi, name, archive.read(name))
-        with zipfile.ZipFile(io.BytesIO(archive.read(root + "stdlib-" + abi + ".imy"))) as runtime:
-            extensions = [name for name in runtime.namelist() if name.endswith(".so")]
-            check(extensions, f"Missing Python extensions for {abi}")
-            for name in extensions:
-                verify_library(directory, abi, name, runtime.read(name))
-
-
-def verify_archive(path, bundle=False, debug=False, preview=False, resolver=True):
+def verify_archive(path, bundle=False, debug=False, preview=False):
     prefix = "base/" if bundle else ""
     with zipfile.ZipFile(path) as archive, tempfile.TemporaryDirectory() as directory:
         check(archive.testzip() is None, f"Bad ZIP entry in {path}")
@@ -196,9 +152,12 @@ def verify_archive(path, bundle=False, debug=False, preview=False, resolver=True
         check(libraries and set(native) == {prefix + f"lib/{abi}/{lib}" for abi in ABIS for lib in libraries},
               f"Check native libraries for the four supported ABIs in {path}")
         for name in native:
-            verify_library(directory, Path(name).parent.name, name, archive.read(name))
-        if resolver:
-            verify_resolver(archive, prefix, directory)
+            local = Path(directory) / "lib.so"
+            local.write_bytes(archive.read(name))
+            segments = [line for line in run("readelf", "-lW", local).splitlines()
+                        if line.lstrip().startswith("LOAD ")]
+            check(segments and all(int(line.split()[-1], 16) >= 16384 for line in segments),
+                  f"ELF page alignment needs review for {name}")
     print(path.name, path.stat().st_size, "bytes", hashlib.sha256(path.read_bytes()).hexdigest())
 
 

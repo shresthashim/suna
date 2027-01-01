@@ -3,7 +3,6 @@ package com.suna.player
 import androidx.annotation.OptIn
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
-import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suna.player.data.*
 import com.suna.player.online.*
@@ -101,7 +100,7 @@ class MusicCatalogTest {
     }
 
     @Test fun disabledServicesRejectCatalogAudioAndCoverRequests() {
-        val service = MusicServices(ApplicationProvider.getApplicationContext<Suna>()) { false }
+        val service = MusicServices { false }
         for (provider in Provider.entries) {
             assertThrows(IOException::class.java) {
                 runBlocking { service.discover(Discovery.Search("Title", Scope.Songs, provider)) }

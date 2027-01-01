@@ -70,14 +70,13 @@ class WebmAudioTest {
         assertEquals(OriginalType.Opus, file.type)
         assertEquals(listOf(OriginalType.Opus, OriginalType.M4a), file.choices.map { it.type })
         assertEquals(0, fixture.opens)
-        fixture.status = 503
+        fixture.nextStatus = 503
         var writes = 0
         var bytes = 0L
         val saved = ByteArrayOutputStream()
         client.save(file, { copy -> writes++; copy(saved) }) { bytes = it }
-        assertEquals(2, fixture.players)
+        assertEquals(3, fixture.players)
         assertEquals(1, writes)
-        assertEquals(1, fixture.fallbackCalls)
         assertEquals(2, fixture.opens)
         assertEquals(fixture.opus.size.toLong(), bytes)
         verifyOpus(saved.toByteArray())
@@ -100,9 +99,18 @@ class WebmAudioTest {
         }
         fixture.enabled = false
         assertTrue(runCatching { client.save(file, { writes++ }) {} }.isFailure)
-        assertEquals(0, fixture.fallbackCalls)
         assertEquals(1, writes)
         assertEquals(3, fixture.opens)
+    }
+
+    @Test fun persistentServiceErrorStopsAfterOneFreshRequest() = runBlocking {
+        val file = fixture.client.inspect(fixture.uri)
+        fixture.status = 503
+        val failure = runCatching {
+            fixture.client.save(file, { error("Unexpected write") }) {}
+        }.exceptionOrNull()
+        assertEquals(503, (failure as? CatalogError)?.status)
+        assertEquals(2, fixture.opens)
     }
 
     @Test fun rejectOtherContainersExtraTracksTruncationAndCancellation() {

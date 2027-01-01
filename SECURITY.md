@@ -6,7 +6,7 @@ Include the Suna version, where you installed it from, your Android version and 
 
 Leave out personal recordings, playlists, backups, account details, device identifiers, signed stream URLs, credentials and raw logs. If you suspect a download was replaced, include the download location and the file’s SHA-256 digest. Keep the file private.
 
-For an online resolver issue, include the Suna version, provider and operation that failed. A short description of the source format and Android version is enough. Use synthetic inputs for reproduction. See [what leaves the phone](docs/ONLINE.md#what-leaves-the-phone) and [how the bundled resolver is pinned](docs/DEPENDENCIES.md).
+For a download issue, include the Suna version, provider and operation that failed. A short description of the source format and Android version is enough. Use synthetic inputs for reproduction. See [what leaves the phone](docs/ONLINE.md#what-leaves-the-phone).
 
 ## Check a download
 

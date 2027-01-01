@@ -36,7 +36,7 @@ internal class MusicPlayback(
                     generation
                 }
                 try {
-                    withTimeout(if (part == null) 39_000L else 16_000L) {
+                    withTimeout(if (part == null) 26_000L else 16_000L) {
                         val playlist = playlist(id, epoch)
                         if (part == null) return@withTimeout playlist.text
                         val url = playlist.segments.getOrNull(part.index) ?: throw UnavailableMusic()

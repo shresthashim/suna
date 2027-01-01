@@ -28,12 +28,12 @@ Suna plays public streams. If a song appears in search but won’t play, here ar
 1. Open **Search → Online** and search for a song. Tap the download arrow next to the recording or choose **⋯ → Download audio**. The menu keeps the song title in view while you scroll. Drag the handle down to close it.
 2. Check the title and artist. If two formats are available, choose **Opus** or **M4A**. Suna shows the bitrate and size when the service provides them. Switching formats changes the estimate without starting a download.
 3. On Android 10 and later, tap **Save to Music** for `Music/Suna`. Use **Choose location** on any supported version to open the Android file picker.
-4. Keep Suna open during the transfer. Cancel from the progress dialog if needed. The limit is 256 MiB per file.
+4. Keep Suna open during the transfer. Cancel from the progress dialog if needed. The limit is 256 MiB per file. For long recordings, Suna offers the highest bitrate in each format that fits.
 5. Review the saved file and tap **Play now** when it appears in your library. Files in `Music/Suna` appear under **Library → Downloads** and play even with online music off. [See the screens](GALLERY.md#search-and-save-to-your-phone).
 
-Suna keeps the supplied audio quality. It prefers the higher-rate Opus track when available and saves the unchanged packets in an `.opus` file. Choose **M4A** for compatibility with more players. A direct M4A keeps its original bytes. For segmented AAC, Suna joins complete frames in an `.aac` file. Changing the file format cannot restore missing detail.
+Suna keeps the supplied audio quality. It prefers Opus at 96 kbps or higher when available and saves the unchanged packets in an `.opus` file. Choose **M4A** for compatibility with more players. A direct M4A keeps its original bytes. For segmented AAC, Suna joins complete frames in an `.aac` file. Changing the file format cannot restore missing detail.
 
-Opening the menu never submits a search. A bundled yt-dlp resolver can retry a temporary failure for the same recording before Suna starts writing. There is nothing else to install.
+Opening the menu never submits a search. If a server reports a temporary error before the transfer starts, Suna can request the same recording and format once more.
 
 ### Audius
 
@@ -53,7 +53,7 @@ Open **Lyrics** in the player. Choose an LRC or text file at any time. For an on
 
 ## What leaves the phone
 
-Android grants the app-wide `INTERNET` permission at installation. Suna checks its own switch before opening online connections. If an online song search or playback request fails, the on-device resolver can retry that query or recording ID with YouTube. The service you contact can see your IP address, the request and the app’s identifying HTTP headers.
+Android grants the app-wide `INTERNET` permission at installation. Suna checks its own switch before opening online connections. The service you contact can see your IP address, the request and the app’s identifying HTTP headers.
 
 | You choose | Destination and request |
 | --- | --- |

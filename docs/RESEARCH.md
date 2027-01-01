@@ -37,7 +37,7 @@ Reviewed 28 December 2026. Versions are pinned in the Gradle catalog. These deci
 
 ## Saving source audio on Android
 
-Reviewed 1 January 2027. LoopTone’s [selection order](https://github.com/eren1106/looptone/blob/18b8cf8b0faf52d83f822f173549827fc6ef19c7/apps/native/server/src/streams.rs#L45-L59) and [download path](https://github.com/eren1106/looptone/blob/18b8cf8b0faf52d83f822f173549827fc6ef19c7/apps/native/server/src/downloads.rs#L1-L3) informed the default codec and the retry for the same track. Suna implements selection, transfer and local storage in Kotlin. Neither selecting a higher sample rate nor changing a container improves a compressed recording.
+Reviewed 1 January 2027. LoopTone’s [selection order](https://github.com/eren1106/looptone/blob/18b8cf8b0faf52d83f822f173549827fc6ef19c7/apps/native/server/src/streams.rs#L45-L59) and [download path](https://github.com/eren1106/looptone/blob/18b8cf8b0faf52d83f822f173549827fc6ef19c7/apps/native/server/src/downloads.rs#L1-L3) informed the codec preference and the decision to preserve the supplied audio. Suna implements selection, transfer and local storage in Kotlin. Neither selecting a higher sample rate nor changing a container improves a compressed recording.
 
 - The [Android media format table](https://developer.android.com/media/platform/supported-formats) lists Opus in both WebM and Ogg. Suna uses Ogg to make the saved file identifiable as audio.
 - [RFC 7845](https://www.rfc-editor.org/rfc/rfc7845) specifies Opus headers, timing and the final sample position. See [how Suna saves the original packets](ARCHITECTURE.md#online-audio).

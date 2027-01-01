@@ -12,35 +12,30 @@ private val playlistTypes = listOf("application/vnd.apple.mpegurl", "application
 /** Share the same recording and address checks between Media3 and a listener's explicit Save. */
 internal class YouTubeAudio(
     private val player: suspend (String) -> JSONObject,
-    private val fallback: suspend (String) -> String?,
     private val http: Http,
     private val enabled: () -> Boolean,
 ) {
-    private suspend fun <T : Any> resolve(
-        id: String, canRetry: () -> Boolean = { true }, use: suspend (Recording) -> T,
-    ): T {
+    private suspend fun recording(id: String): Recording {
         require(videoIdPattern.matches(id))
         if (!enabled()) throw CatalogError(403)
-        return withMusicFallback(
-            primary = { use(playerRecording(id, player(id))) },
-            fallback = {
-                if (enabled() && canRetry()) fallback(id)?.let { use(backupRecording(id, it)) } else null
-            },
-        )
+        val response = player(id)
+        currentCoroutineContext().ensureActive()
+        if (!enabled()) throw CatalogError(403)
+        return playerRecording(id, response)
     }
 
     private suspend fun Recording.audio(id: String): AudioPlaylist {
         val url = manifest?.let { mediaAddress(it, true) } ?: throw UnavailableMusic(MusicIssue.Service)
-        val variant = if (master) audioVariant(http.bytes(url, 500_000, playlistTypes).toString(Charsets.UTF_8)) else url
+        val variant = audioVariant(http.bytes(url, 500_000, playlistTypes).toString(Charsets.UTF_8))
         val body = http.bytes(variant, 3_500_000, playlistTypes).toString(Charsets.UTF_8)
         return audioPlaylist(id, body, track.item.duration / 1000)
     }
 
-    suspend fun playlist(id: String): Pair<AudioPlaylist, Long> = resolve(id) { it.audio(id) to it.ttl }
+    suspend fun playlist(id: String): Pair<AudioPlaylist, Long> = recording(id).let { it.audio(id) to it.ttl }
 
     suspend fun inspect(uri: String): Original {
         val id = youtubeId(uri) ?: throw DownloadUnavailable()
-        return resolve(id) { recording ->
+        return recording(id).let { recording ->
             val track = recording.track.copy(downloadable = true)
             val choices = recording.files.map { it.format }.filter { it.bytes <= MAX_ORIGINAL }
             if (recording.files.isNotEmpty()) {
@@ -64,14 +59,22 @@ internal class YouTubeAudio(
         when (original.type) {
             OriginalType.M4a, OriginalType.Opus -> {
                 val writing = AtomicBoolean()
-                resolve(id, canRetry = { !writing.get() }) { recording ->
-                    val file = recording.files.firstOrNull { it.format.type == original.type }
-                        ?: throw UnavailableMusic(MusicIssue.Service)
+                suspend fun attempt() {
+                    val file = recording(id).files.firstOrNull { it.format.type == original.type }
+                        ?: throw DownloadUnavailable()
                     transfer(file, original, progress) { copy ->
-                        // A technical retry can never open a second destination or repeat a partial write.
                         if (!writing.compareAndSet(false, true)) throw IOException()
                         destination(copy)
                     }
+                }
+                try {
+                    attempt()
+                } catch (error: CatalogError) {
+                    // A temporary server failure may be retried once using the same ID and format.
+                    // Never repeat a write or a request after the user has opted out.
+                    if (error.status !in 500..599 || writing.get() || !enabled()) throw error
+                    delay(350)
+                    attempt()
                 }
             }
             OriginalType.Aac -> {

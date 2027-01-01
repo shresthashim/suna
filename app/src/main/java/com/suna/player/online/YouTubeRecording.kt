@@ -1,13 +1,7 @@
 package com.suna.player.online
 
 import com.suna.player.data.*
-import java.io.IOException
-import java.io.InterruptedIOException
-import java.net.SocketTimeoutException
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
 import org.json.JSONArray
-import org.json.JSONException
 import org.json.JSONObject
 
 /** These network addresses must never appear in a data class, a saved state or a log message. */
@@ -24,24 +18,12 @@ internal class Recording(
     val track: StreamResult,
     val files: List<AudioFile>,
     val manifest: String?,
-    val master: Boolean,
     val ttl: Long,
 )
 
-internal fun JSONObject.songLabel(): StreamResult? =
-    youtubeResult(optString("id"), optString("title"), optString("artist"), "", optLong("seconds"), null)
-
-internal fun backupSongs(json: String): OnlinePage? {
-    val rows = JSONArray(json)
-    val songs = (0 until minOf(rows.length(), RESULT_LIMIT)).mapNotNull {
-        rows.optJSONObject(it)?.songLabel()
-    }.distinctBy { it.item.uri }
-    return if (songs.isEmpty()) null else OnlinePage(songs)
-}
-
 private fun JSONObject.file(type: OriginalType): AudioFile? {
     val address = try { directAudioAddress(optString("url")) } catch (_: UnavailableMusic) { return null }
-    val size = optLong("contentLength", optLong("bytes", -1))
+    val size = optLong("contentLength", -1)
     if (size != -1L && size < 16) return null
     val bitrate = optInt("averageBitrate", optInt("bitrate")).takeIf { it in 1..2_000_000 } ?: 0
     return AudioFile(address, DownloadFormat(type, size, bitrate))
@@ -81,40 +63,5 @@ internal fun playerRecording(id: String, response: JSONObject): Recording {
     val manifest = streams.optString("hlsManifestUrl").takeIf(String::isNotEmpty)
     if (files.isEmpty() && manifest == null && formats.any { it.has("drmFamilies") || it.has("licenseInfos") })
         throw UnavailableMusic()
-    return Recording(track, files, manifest, true, (streams.optLong("expiresInSeconds", 1800) - 90).coerceIn(0, 3600))
-}
-
-internal fun backupRecording(id: String, json: String): Recording {
-    val response = JSONObject(json)
-    val track = response.songLabel()?.takeIf { youtubeId(it.item.uri) == id } ?: throw UnavailableMusic()
-    val choices = response.optJSONArray("formats").candidates()
-    val files = choices.mapNotNull {
-        when (it.optString("kind")) {
-            "opus" -> it.file(OriginalType.Opus)
-            "m4a" -> it.file(OriginalType.M4a)
-            else -> null
-        }
-    }.bestFormats()
-    val manifest = choices.filter { it.optString("kind") == "hls" }
-        .maxWithOrNull(compareBy({ it.optBoolean("full") }, { it.optInt("bitrate") }))?.optString("url")
-    return Recording(track, files, manifest, false, 300)
-}
-
-/** Retry a technical failure once. Explicit service decisions and cancellation are final. */
-internal suspend fun <T : Any> withMusicFallback(primary: suspend () -> T, fallback: suspend () -> T?): T {
-    try {
-        return primary()
-    } catch (error: Exception) {
-        val retry = when (error) {
-            is CatalogError -> error.status in 500..599
-            is UnavailableMusic -> error.issue == MusicIssue.Service
-            is SocketTimeoutException -> true
-            is InterruptedIOException, is OriginalTooLarge, is DownloadUnavailable -> false
-            is IOException, is JSONException -> true
-            else -> false
-        }
-        if (!retry) throw error
-        currentCoroutineContext().ensureActive()
-        return fallback() ?: throw error
-    }
+    return Recording(track, files, manifest, (streams.optLong("expiresInSeconds", 1800) - 90).coerceIn(0, 3600))
 }

@@ -2,9 +2,6 @@ package com.suna.player
 
 import com.suna.player.online.*
 import java.io.ByteArrayOutputStream
-import java.io.IOException
-import java.io.InterruptedIOException
-import kotlinx.coroutines.*
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -21,43 +18,6 @@ class YouTubeAudioTest {
             url.replace("playback", "playback/%2E%2E"), url.substringBefore("?"), "$url#id",
             "file:///storage/emulated/0/Music/recording.m4a", url + "x".repeat(8192),
         )) assertThrows(UnavailableMusic::class.java) { directAudioAddress(bad) }
-    }
-
-    @Test fun retryTechnicalFailureOnceWithoutRepeatingSuccessOrEmptyResults() = runBlocking {
-        var attempts = 0
-        suspend fun load(error: Exception? = null): String = withMusicFallback({
-            if (error != null) throw error
-            ""
-        }, { attempts++; "recovered" })
-        assertEquals("", load())
-        assertEquals(0, attempts)
-        for (error in listOf(CatalogError(503), IOException(), UnavailableMusic(MusicIssue.Service))) {
-            assertEquals("recovered", load(error))
-        }
-        assertEquals(3, attempts)
-        for (error in listOf(
-            CatalogError(403), CatalogError(401), CatalogError(404), CatalogError(429), InterruptedIOException(),
-            CancellationException(), UnavailableMusic(), UnavailableMusic(MusicIssue.SignIn), OriginalTooLarge(),
-            DownloadUnavailable(),
-        )) {
-            assertSame(error, runCatching { load(error) }.exceptionOrNull())
-        }
-        assertEquals(3, attempts)
-    }
-
-    @Test fun cancellationAndTheOriginalErrorSurviveAnEmptyFallback() = runBlocking {
-        val error = IOException()
-        val caught = runCatching {
-            withMusicFallback<String>({ throw error }, { null })
-        }.exceptionOrNull()
-        assertSame(error, caught)
-        var ran = false
-        val work = launch {
-            withMusicFallback<String>({ awaitCancellation() }, { ran = true; "unexpected" })
-        }
-        yield()
-        work.cancelAndJoin()
-        assertFalse(ran)
     }
 
     private val frame = byteArrayOf(-1, -15, 0x50, -128, 1, 0x7f, -4, 1, 2, 3, 4)

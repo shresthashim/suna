@@ -42,26 +42,6 @@ def manifest():
 
 
 class PackageChecks(unittest.TestCase):
-    def test_only_legacy_runtime_bridges_may_use_four_kibibyte_pages(self):
-        for abi in audit.ABIS:
-            self.assertEqual(16384, audit.minimum_alignment(abi, "libother.so"))
-            for name in ("libchaquopy_java.so", "chaquopy.so"):
-                expected = 4096 if abi in ("armeabi-v7a", "x86") else 16384
-                self.assertEqual(expected, audit.minimum_alignment(abi, name))
-
-    def test_resolver_must_be_private_and_separate_from_playback(self):
-        current = manifest().replace('versionCode="2"', 'versionCode="6"')
-        service = ('<service android:name="com.suna.resolver.ResolverService" '
-                   'android:exported="false" android:process=":youtube_resolver"/>')
-        with self.assertRaises(SystemExit):
-            audit.check_manifest(current, debug=False)
-        complete = current.replace("</application>", service + "</application>")
-        audit.check_manifest(complete, debug=False)
-        for unsafe in (service.replace(":youtube_resolver", "com.suna.player"),
-                       service.replace("false", "true"), service.replace("/>", "><intent-filter/></service>")):
-            with self.assertRaises(SystemExit):
-                audit.check_manifest(complete.replace(service, unsafe), debug=False)
-
     def test_supports_binary_and_symbolic_manifest_rendering(self):
         for flag in ("mediaPlayback", "0x00000002", "0x2", "2"):
             with self.subTest(flag=flag):

@@ -10,7 +10,7 @@ python3 -m unittest discover -s tools -p 'test_*.py'
 python3 tools/junit_report.py
 ```
 
-The Python suite checks the resolver with synthetic metadata, test-report parsing, release verification, local Markdown links, images and download references. The link check uses files tracked by Git, so stage new documentation and assets before running it. External URLs are not fetched.
+The Python suite checks test-report parsing, release verification, local Markdown links, images and download references. The link check uses files tracked by Git, so stage new documentation and assets before running it. External URLs are not fetched.
 
 | Tool | Input and result |
 | --- | --- |
@@ -89,7 +89,7 @@ gh workflow run device.yml --ref "$RELEASE_REF" -f suite=upgrade -f api=34 \
 
 If only the test tooling has changed since signing, dispatch on the reviewed branch and pass `-f candidate_revision="$SIGNED_COMMIT"`. The job requires the full commit ID, verifies ancestry and compares the app, core, benchmark and Gradle inputs with the signed revision.
 
-The read-only job verifies the pinned 1.1.0 download and the candidate’s [signature, version and source revision](../docs/RELEASE.md#verify-a-github-download) before launching the emulator. It creates a playlist on 1.1.0, updates in place and opens the same playlist after the update. It also checks that the online welcome screen still asks for consent and the optional resolver process stays stopped. No signing material is uploaded.
+The read-only job verifies the pinned 1.1.0 download and the candidate’s [signature, version and source revision](../docs/RELEASE.md#verify-a-github-download) before launching the emulator. It creates a playlist on 1.1.0, updates in place and opens the same playlist after the update. It also checks that the online welcome screen still asks for consent. No signing material is uploaded.
 
 After the draft jobs finish, remove the link even if a test failed.
 

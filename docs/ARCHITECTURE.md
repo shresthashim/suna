@@ -1,12 +1,11 @@
 # Application architecture
 
-Suna ships one Android application. The player and its Android integrations live in `:app`. Rules that can run on a plain JVM live in `:core`. The `:resolver` Android library hosts the optional YouTube fallback. A separate `:benchmark` APK drives the app for measurements.
+Suna ships one Android application. The player and its Android integrations live in `:app`. Rules that can run on a plain JVM live in `:core`. A separate `:benchmark` APK drives the app for measurements.
 
 ```mermaid
 flowchart LR
     bench[":benchmark"] -. "drives the profile and benchmark variants" .-> app[":app"]
     app -->|depends on| core[":core"]
-    app -->|private process| resolver[":resolver"]
 ```
 
 ## Where to make a change
@@ -18,7 +17,7 @@ flowchart LR
 | Library and playlists | [Catalog](../app/src/main/java/com/suna/player/data/Catalog.kt) | Combines settings with database results into [library snapshots](../app/src/main/java/com/suna/player/data/Library.kt). [Room entities](../app/src/main/java/com/suna/player/data/SunaDatabase.kt) describe storage. [LibraryDao](../app/src/main/java/com/suna/player/data/LibraryDao.kt) owns queries and transactions. |
 | Playback and queue | [PlaybackService](../app/src/main/java/com/suna/player/playback/PlaybackService.kt) | Owns the Media3 session and [Engine](../app/src/main/java/com/suna/player/playback/Engine.kt). Screens and widgets observe the same [transport and clock](../app/src/main/java/com/suna/player/playback/Transport.kt). |
 | Online providers | [MusicServices](../app/src/main/java/com/suna/player/online/MusicServices.kt) | Checks the online setting. Follow the [data sharing rules](ONLINE.md#what-leaves-the-phone) for every new request. |
-| YouTube fallback | [Resolver client](../resolver/src/main/java/com/suna/resolver/YouTubeResolver.kt) | Binds the private service only for a retry. Accepts a YouTube ID or an explicit online query. |
+| Audio downloads | [YouTube formats](../app/src/main/java/com/suna/player/online/YouTubeRecording.kt) and [file writer](../app/src/main/java/com/suna/player/data/OriginalStorage.kt) | Selects the requested recording and writes to an empty document or a pending MediaStore row. |
 | Presentation | [Screens](../app/src/main/java/com/suna/player/ui), [design](../app/src/main/java/com/suna/player/design), [launcher](../app/src/main/java/com/suna/player/launcher) | Compose, shared visual components and Android launcher surfaces. |
 
 [Suna](../app/src/main/java/com/suna/player/Suna.kt) wires application-scoped dependencies. Keep Android framework types, provider access, file permissions and lifecycle work in `:app`. The module boundary keeps `:core` free of Android, Room and Media3 dependencies even where the Kotlin packages share a name.
@@ -72,11 +71,11 @@ Disabling access cancels discovery and playback requests, clears session state a
 
 Search covers use the bounded in-memory image cache. A restored queue stays paused without contacting a service. Playback of a restored stream can resolve metadata for that item. The lyric lookup uses the online recording’s title and primary artist only after an explicit request. Local sidecars and embedded words win. The player and widget share the existing playback clock.
 
-[YouTubeAudio](../app/src/main/java/com/suna/player/online/YouTubeAudio.kt) selects audio for the requested recording ID. It offers the highest available bitrate per format and prefers stereo or mono Opus at 96 kbps or above. The selection contains the format, size and bitrate. A direct M4A is copied to the destination. For a finite AAC playlist, [AdtsWriter](../app/src/main/java/com/suna/player/online/AdtsWriter.kt) removes the timed ID3 prefix and checks frame lengths and stream configuration before each write. The transfer resolves a fresh source after confirmation. Temporary URLs never enter saved state, the library or the playback queue.
+[YouTubeAudio](../app/src/main/java/com/suna/player/online/YouTubeAudio.kt) selects audio for the requested recording ID. It offers the highest available bitrate per format within the file size limit and prefers stereo or mono Opus at 96 kbps or above. The selection contains the format, size and bitrate. A direct M4A is copied to the destination. For a finite AAC playlist, [AdtsWriter](../app/src/main/java/com/suna/player/online/AdtsWriter.kt) removes the timed ID3 prefix and checks frame lengths and stream configuration before each write. The transfer resolves a fresh source after confirmation. Temporary URLs never enter saved state, the library or the playback queue.
 
 [WebmAudio](../app/src/main/java/com/suna/player/online/WebmAudio.kt) uses Media3 to read a single WebM Opus track sequentially. [OpusFile](../app/src/main/java/com/suna/player/online/OpusFile.kt) puts the encoded packets into [Ogg pages](https://www.rfc-editor.org/rfc/rfc7845.html) with title and artist tags, pre-skip, final discard padding and a checksum per page. The input and saved file have independent 256 MiB limits. Only the container changes. The test fixture checks every packet and the final sample position.
 
-A technical failure before the first write can start one retry through the [private service](../resolver/src/main/java/com/suna/resolver/ResolverService.kt). The [Python adapter](../resolver/src/main/python/suna_resolver.py) returns a bounded list of candidate formats or public song labels. Kotlin checks the ID and destination hosts again. The service never gets a file descriptor, output path or playback session. Cancellation unbinds the service and stops a pending socket read. An empty successful search remains empty.
+A server error (HTTP 5xx) before a direct transfer opens the destination can trigger one fresh player request. The ID, format, size and host checks apply again. The transfer never retries a partial write. Cancellation disconnects the HTTP connection.
 
 An Audius download has separate checks for stream access, public download availability, membership conditions, file format and size. [Original](../app/src/main/java/com/suna/player/online/Original.kt) checks access again at transfer time. For a generic binary response only a known audio suffix can suggest a format. A bounded signature check precedes writing, and the exact input bytes are retained.
 

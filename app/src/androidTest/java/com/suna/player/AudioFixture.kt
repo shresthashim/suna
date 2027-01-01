@@ -28,16 +28,17 @@ internal class AudioFixture {
 
     var status = 200
     var enabled = true
-    var fallbackCalls = 0
+    var nextStatus: Int? = null
     var opens = 0
     var players = 0
 
     private val transport = Http({ enabled }) { url ->
         opens++
+        val response = nextStatus ?: status
+        nextStatus = null
         when (url.query) {
-            "item=webm" -> Response(url, status, "audio/webm", opus)
-            "item=mp4" -> Response(url, status, "audio/mp4", aac)
-            "item=retry" -> Response(url, 200, "audio/webm", opus)
+            "item=webm" -> Response(url, response, "audio/webm", opus)
+            "item=mp4" -> Response(url, response, "audio/mp4", aac)
             else -> error("Unexpected source")
         }
     }
@@ -50,12 +51,6 @@ internal class AudioFixture {
             .put("streamingData", JSONObject().put("adaptiveFormats", JSONArray()
                 .put(format("mp4", "mp4a.40.2", aac.size, 72_000))
                 .put(format("webm", "opus", opus.size, 128_000))))
-    }, { selected ->
-        check(selected == id)
-        fallbackCalls++
-        JSONObject().put("id", id).put("seconds", 2).put("title", "Amber light").put("artist", "Mira")
-            .put("formats", JSONArray().put(JSONObject().put("kind", "opus").put("url", base + "retry")
-                .put("bytes", opus.size).put("bitrate", 128_000))).toString()
     }, transport) { enabled }
 
     class Response(url: URL, val status: Int, val mime: String, val bytes: ByteArray) :
