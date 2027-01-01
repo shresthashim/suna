@@ -80,6 +80,8 @@ Use a test phone and non-personal media. Record the Android version, phone model
 5. Pin all six designs from **Settings → Home screen widgets** or the launcher. Check an existing Minimal pin after updating. Resize Artwork, toggle a favorite and play a saved playlist from Quick mix. Compare local LRC timing with the screen unlocked, then enable Battery Saver.
 6. With online music off, check playback in airplane mode with the speaker. Reopen the app while paused and confirm that the session stays paused. Reconnect, enable online music and play a public stream. Pause from the lock screen and resume. Disable online music during playback and confirm saved playlist entries remain.
 7. Import an M3U8 or CSV file and resolve a same-name recording. Verify day replay starts off. Enable it, play two tracks and inspect today’s calendar. Clear history and verify that daily details disappear.
+8. In online search, load a second page. Switch from Songs to Albums and back within five minutes. Check the position and previously loaded songs, then pull fresh results with **Refresh**.
+9. Choose an artist-enabled Audius recording. Check the download size, cancel once and save it again. On Android 10 or later, verify the copy appears under **Library → Downloads**. Also try **Choose location** and check the folder in Files. Turn off online music and play the copy in airplane mode.
 
 If a step fails, use the [public report form](https://github.com/shresthashim/suna/issues/new?template=bug-report.yml) with a short description. Leave personal files, raw logs, identifiers and private paths out of reports.
 
