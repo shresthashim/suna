@@ -59,6 +59,12 @@ jobs:
             echo "$ANDROID_HOME/build-tools/36.0.0"
           } >> "$GITHUB_PATH"
 
+      - name: Use command-line tools that understand Android 17 minor versions
+        if: inputs.api == '37'
+        run: |
+          sdkmanager --install "cmdline-tools;22.0"
+          echo "$ANDROID_HOME/cmdline-tools/22.0/bin" >> "$GITHUB_PATH"
+
       - name: Check that the profile verifier can match methods against an APK
         if: inputs.suite == 'profiles'
         run: |
@@ -101,11 +107,15 @@ jobs:
           case "$platform" in
             # The API 28 default image is still distributed under the preview license.
             28) target=google_apis ;;
-            37) platform=37.0; target=google_apis_ps16k ;;
+            37) platform=37.0 ;;
           esac
           image="system-images;android-$platform;$target;x86_64"
           sdkmanager --install "emulator" "$image"
           echo no | avdmanager create avd --name suna-test --package "$image" --device pixel_2
+          if [[ "$API_LEVEL" == 37 ]]; then
+            # Old avdmanager versions can record the wrong target even when Android boots.
+            grep -Fx "target=android-$platform" "$ANDROID_AVD_HOME/suna-test.ini"
+          fi
           emulator -list-avds | grep -Fx suna-test
           sudo setfacl -m "u:$(id -un):rw" /dev/kvm
           emulator -accel-check
@@ -115,13 +125,8 @@ jobs:
         run: |
           set -euo pipefail
           adb start-server
-          gpu=swiftshader
-          if [[ "$API_LEVEL" == 37 ]]; then
-            # The default translator aborts in system_server when persisting task snapshots.
-            gpu=lavapipe
-          fi
           emulator -avd suna-test -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot \
-            -gpu "$gpu" -memory 3072 -cores 2 > "$RUNNER_TEMP/emulator.log" 2>&1 &
+            -gpu swiftshader -memory 3072 -cores 2 > "$RUNNER_TEMP/emulator.log" 2>&1 &
           emulator_pid=$!
           trap 'adb emu kill >/dev/null 2>&1 || true' EXIT
           deadline=$((SECONDS + 240))
