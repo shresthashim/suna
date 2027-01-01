@@ -188,11 +188,16 @@ class Catalog(
         .drop(1)
         .combine(details, Library::withDetails)
         .flowOn(Dispatchers.Default).stateIn(scope, SharingStarted.WhileSubscribed(5000), Library())
-    internal suspend fun snapshot(settingsSnapshot: Options? = null): Library = withContext(Dispatchers.IO) {
+    internal suspend fun snapshot(
+        settingsSnapshot: Options? = null,
+        restoring: List<QueueRow> = emptyList(),
+    ): Library = withContext(Dispatchers.IO) {
         val options = settingsSnapshot ?: settings.read()
         val allowed = currentGrants(options)
         val local = dao.library().first().filter(allowed::allows)
-        val rows = if (options[Pref.online]) local + references.first() else local
+        val rows = if (options[Pref.online]) {
+            local + references.first().includingQueueStreams(restoring)
+        } else local
         buildLibrary(rows, dao.marks().first(), Filters(options)).withDetails(details.value)
     }
 

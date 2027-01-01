@@ -85,6 +85,7 @@ class Engine(private val app: Suna) : Player.Listener {
     private var fadeStart = 0L
     private val timingChanges = Channel<Unit>(Channel.CONFLATED)
     private var queueChanged = false
+    private var restoredRanksChanged = false
     private var operation: Job? = null
     private var additions: Job? = null
     private var recovery: Job? = null
@@ -182,26 +183,25 @@ class Engine(private val app: Suna) : Player.Listener {
     }
 
     private suspend fun restore() {
-        val (saved, rows) = snapshots.readPlayback(dao::savedPlayback) ?: return
+        val saved = snapshots.readPlayback(dao::savedPlayback) ?: return
         val options = app.settings.read()
-        val (items, order) = withContext(Dispatchers.IO) {
-            val library = catalog.snapshot(options)
-            val available = rows.mapNotNull { row -> library.byId[row.uri]?.let { row to it } }
-            val order = if (saved.shuffle) restoredOrder(available.map { it.first })
-                ?: newOrder(available.map { it.second }, false, available.indexOfFirst { it.first.rank == saved.current })
-            else null
-            available.map { (row, item) -> row.rank to item.playable() } to order
-        }
-        if (selection != 0 || items.isEmpty()) return
-        val index = items.indexOfFirst { it.first == saved.current }
-        _transport.value = state.copy(listen = saved.listen)
-        player.shuffleModeEnabled = saved.shuffle
-        player.repeatMode = saved.repeatMode
-        val duration = (items.getOrNull(index)?.second?.localConfiguration?.tag as? Item)?.duration ?: 0
-        player.setMediaItems(items.map { it.second }, index.coerceAtLeast(0),
-            if (index != -1 && options[Pref.remember]) resumeAt(saved.position, duration) else 0)
-        if (order != null) player.useOrder(order)
+        val (queue, playlist) = withContext(Dispatchers.IO) {
+            val library = catalog.snapshot(options, saved.rows)
+            val queue = saved.resolveQueue(library.byId, options[Pref.remember]) ?: return@withContext null
+            queue to queue.items.map { it.playable() }
+        } ?: return
+        if (selection != 0) return
+        _transport.value = state.copy(listen = saved.state.listen)
+        player.shuffleModeEnabled = saved.state.shuffle
+        player.repeatMode = saved.state.repeatMode
+        player.setMediaItems(playlist, queue.current, queue.position)
+        queue.order?.let(player::useOrder)
         refreshQueue()
+        restoredRanksChanged = queue.needsNewRanks
+        if (!app.onlineEnabled && state.queue.any(Item::online)) {
+            reconcileAccess { !it.online }
+            restoredRanksChanged = true
+        }
         updateVideo()
         publish()
     }
@@ -545,10 +545,12 @@ class Engine(private val app: Suna) : Player.Listener {
     }
 
     private fun checkpoint(queueChanged: Boolean = false) {
-        if (!initialized) return
+        // An empty restore after losing access is not a request to erase the saved playhead.
+        if (!initialized || (!queueChanged && state.queue.isEmpty())) return
         val remember = settings[Pref.remember]
         val position = if (!remember || player.playbackState == Player.STATE_ENDED) 0 else player.currentPosition.coerceAtLeast(0)
-        val items = if (queueChanged) state.queue else null
+        val items = if (queueChanged || restoredRanksChanged) state.queue else null
+        restoredRanksChanged = false
         val saved = Playback(current = player.currentMediaItemIndex, position = position,
             shuffle = player.shuffleModeEnabled, repeatMode = player.repeatMode, listen = state.listen)
         val resume = if (remember) player.currentMediaItem?.let { Resume(it.mediaId, position) } else null

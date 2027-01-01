@@ -11,6 +11,21 @@ class StreamingTest {
     private val local = Media("content://test/a", "test", "a.mp3", "Music", false)
     private val filters = Filters(false, 0, emptySet(), true)
 
+    @Test fun aHeldQueueMayAddOnlyValidatedStreamReferencesAndOnlyToAnEnabledLibrary() {
+        val ids = listOf(track.uri, "youtube:abcdefghijk", "youtube:abcdefghijk", local.uri,
+            "file:///a", "https://example.org", "audius:../", "youtube:no")
+        val known = listOf(track.media)
+        val recovered = known.includingQueueStreams(ids.mapIndexed { i, uri -> QueueRow(i, uri) })
+        assertEquals(listOf(track.uri, "youtube:abcdefghijk"), recovered.map(Media::uri))
+        assertSame(track.media, recovered.first())
+        assertTrue(buildLibrary(recovered, emptyList(), filters).byId.isEmpty())
+        val enabled = buildLibrary(recovered, emptyList(), filters.copy(online = true))
+        assertTrue(enabled.items.isEmpty())
+        assertTrue(enabled.byId.getValue("youtube:abcdefghijk").needsDetails)
+        val hidden = listOf(Mark("youtube:abcdefghijk", hidden = true))
+        assertEquals(setOf(track.uri), buildLibrary(recovered, hidden, filters.copy(online = true)).byId.keys)
+    }
+
     @Test fun onlineIsOptInAndOnlyProviderIdsConstructEndpoints() {
         assertFalse(Options()[Pref.online])
         assertNull(streamEndpoint(track.uri, false))
