@@ -8,6 +8,8 @@ report="$RUNNER_TEMP/instrumentation.txt"
 options=()
 if [[ "$API_LEVEL" == 34 ]]; then
   options+=(-e sunaFixtures true)
+fi
+if (( API_LEVEL >= 29 )); then
   # Run before any other test can grant music library access to the app.
   fresh="$RUNNER_TEMP/owned-download.txt"
   adb shell am instrument -w -r --no-window-animation -e sunaFreshInstall true \

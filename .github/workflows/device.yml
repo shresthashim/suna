@@ -15,7 +15,7 @@ on:
         required: true
         type: choice
         default: '34'
-        options: ['34', '26']
+        options: ['34', '26', '28', '29', '37']
       candidate_id:
         description: Numeric GitHub release APK asset ID for an upgrade test
         required: false
@@ -82,7 +82,7 @@ jobs:
         run: |
           set -euo pipefail
           case "$SUITE:$API_LEVEL" in
-            tests:26|tests:34) targets=(:app:assembleDebug :app:assembleDebugAndroidTest) ;;
+            tests:26|tests:28|tests:29|tests:34|tests:37) targets=(:app:assembleDebug :app:assembleDebugAndroidTest) ;;
             profiles:34) targets=(:app:assembleProfile :benchmark:assembleProfile) ;;
             *) echo "::error::Select API 34 for profile collection."; exit 1 ;;
           esac
@@ -96,7 +96,9 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$ANDROID_AVD_HOME"
-          image="system-images;android-$API_LEVEL;default;x86_64"
+          platform="$API_LEVEL"
+          if [[ "$platform" == 37 ]]; then platform=37.0; fi
+          image="system-images;android-$platform;default;x86_64"
           sdkmanager --install "emulator" "$image"
           echo no | avdmanager create avd --name suna-test --package "$image" --device pixel_2
           emulator -list-avds | grep -Fx suna-test
