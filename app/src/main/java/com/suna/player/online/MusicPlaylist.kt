@@ -33,6 +33,13 @@ internal fun segmentFrom(uri: String): Segment? = segmentKey.matchEntire(uri)?.l
 
 /** Resolve public media URLs only in memory. Never forward playlist-supplied keys or arbitrary hosts. */
 internal fun mediaAddress(value: String, playlist: Boolean): String {
+    return validateAddress(value, playlist, direct = false)
+}
+
+internal fun directAudioAddress(value: String): String =
+    validateAddress(value, playlist = false, direct = true)
+
+private fun validateAddress(value: String, playlist: Boolean, direct: Boolean): String {
     if (value.length !in 32..8192) throw UnavailableMusic()
     val url = try { URI(value) } catch (_: Exception) { throw UnavailableMusic() }
     val host = url.host?.lowercase() ?: throw UnavailableMusic()
@@ -43,7 +50,9 @@ internal fun mediaAddress(value: String, playlist: Boolean): String {
     if (playlist) {
         if (host != "manifest.googlevideo.com" || !url.rawPath.startsWith("/api/manifest/hls_"))
             throw UnavailableMusic()
-    } else if (!host.endsWith(".googlevideo.com") || !url.rawPath.startsWith("/videoplayback/")) {
+    } else if (!host.endsWith(".googlevideo.com") || (if (direct)
+        url.rawPath != "/videoplayback" || url.rawQuery.isNullOrBlank()
+    else !url.rawPath.startsWith("/videoplayback/"))) {
         throw UnavailableMusic()
     }
     return value

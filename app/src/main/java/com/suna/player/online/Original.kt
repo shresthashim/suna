@@ -65,7 +65,9 @@ internal fun BufferedInputStream.checkContainer(type: OriginalType) {
     if (!recognized) throw DownloadUnavailable()
 }
 
-internal data class Original(val track: StreamResult, val type: OriginalType, val bytes: Long) {
+internal data class Original(
+    val track: StreamResult, val type: OriginalType, val bytes: Long, val bitrate: Int = 0,
+) {
     val filename: String
         get() {
             val item = track.item
@@ -73,7 +75,7 @@ internal data class Original(val track: StreamResult, val type: OriginalType, va
             val label = (item.artist + " - " + item.title)
                 .replace(Regex("""[\p{Cc}\p{Cf}/\\:*?"<>|]"""), " ")
                 .replace(Regex("\\s+"), " ").trim(' ', '.').take(60).trimEnd()
-            return label.ifEmpty { "Audius song" } + "." + type.extension
+            return label.ifEmpty { "Suna song" } + "." + type.extension
         }
 }
 
