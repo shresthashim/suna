@@ -12,6 +12,7 @@ import com.suna.player.design.Artwork
 import com.suna.player.launcher.WidgetPublisher
 import com.suna.player.online.MusicServices
 import com.suna.player.playback.Engine
+import com.suna.player.playback.PlaybackWriter
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -45,6 +46,7 @@ class Suna : Application() {
     val catalog by lazy {
         Catalog(this, Room.databaseBuilder(this, SunaDatabase::class.java, "library.db").build(), settings, scope)
     }
+    internal val playbackWriter by lazy { PlaybackWriter(scope, catalog) }
 
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)

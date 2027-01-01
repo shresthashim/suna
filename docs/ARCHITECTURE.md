@@ -120,7 +120,15 @@ The engine passes monotonic timestamps to [ListeningCounter](../core/src/main/ko
 
 Playback time advances on the service looper. When paused with no deadline, the progress coroutine waits for an event. Playing uses 300 ms foreground and 1,000 ms background or saver intervals. A fade or approaching loop end temporarily requests a shorter interval. Media3 retains control of audio focus and decoder timing. A failed item's delayed skip checks the same error, selection and play intent before continuing.
 
-A playlist-change reason invalidates the queue view. Metadata-only updates avoid scanning the timeline. The application-scoped writer coalesces pending saves, keeping the latest immutable queue reference and one resume position per changed URI. It maps rows and transacts off the main thread. Reordering preserves the current Media3 item even if two queue entries share the same URI.
+A playlist change invalidates the queue view. Metadata updates avoid scanning the timeline. Reordering preserves the current Media3 item even if two queue entries share the same URI.
+
+### Restarting the playback service
+
+[PlaybackWriter](../app/src/main/java/com/suna/player/playback/PlaybackWriter.kt) lives as long as the application process. It writes to Room off the main thread, keeping the latest queue and one resume position per changed URI. A service restart, a long recording’s resume lookup and a cold widget refresh wait for already submitted work. Cancelling one reader leaves the save running.
+
+If a transaction fails, the writer merges the pending changes and retries once after 250 ms. A newer seek or an explicit queue clear wins. A second failure reports the problem and keeps the changes in memory until another save. A restart in the same process can use that queue. Android can still discard unwritten changes by ending the process.
+
+[LibraryDao](../app/src/main/java/com/suna/player/data/LibraryDao.kt) reads the playback state and queue in one transaction. [Restoration](../app/src/main/java/com/suna/player/playback/QueueOrder.kt) checks saved ranks against the accessible library. When a missing file shifts an index, the next checkpoint rewrites both the queue ranks and the position. An unavailable current file cannot give its playhead to another song. A restore with no available items leaves the previous playhead intact. Explicitly clearing the queue still clears the saved rows.
 
 ### Queue order during shuffle
 

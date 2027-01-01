@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed a race when restarting playback or refreshing a widget just after a seek. The [queue and position](docs/ARCHITECTURE.md#restarting-the-playback-service) stay together when a file becomes unavailable.
 - Online lyrics now have a second consent check in the catalog. A late result cannot repopulate the lyrics cache after online music is turned off.
 - Refreshed the [startup and playback profiles](docs/PERFORMANCE.md#profile-refresh--1-january-2027) for the current player.
 - The [Kotlin core](docs/ARCHITECTURE.md#where-to-make-a-change) can be tested with a JDK alone. Contributors can [run Android, packaging and website checks](tools/README.md#github-actions) on demand.

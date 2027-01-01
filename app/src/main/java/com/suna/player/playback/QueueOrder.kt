@@ -6,6 +6,8 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ShuffleOrder
 import com.suna.player.data.Item
 import com.suna.player.data.QueueRow
+import com.suna.player.data.SavedPlayback
+import com.suna.player.domain.resumeAt
 import com.suna.player.domain.smartShuffle
 import kotlin.random.Random
 
@@ -39,6 +41,27 @@ internal fun savedQueue(items: List<Item>, order: List<Int>): List<QueueRow> {
 internal fun restoredOrder(rows: List<QueueRow>): List<Int>? {
     if (rows.any { it.shuffleRank == null }) return null
     return rows.indices.sortedBy { rows[it].shuffleRank }
+}
+
+internal data class RestoredQueue(
+    val items: List<Item>,
+    val current: Int,
+    val position: Long,
+    val order: List<Int>?,
+    val needsNewRanks: Boolean,
+)
+
+/** Preserve the selected occurrence, even when its URI repeats or a preceding file is unavailable. */
+internal fun SavedPlayback.resolveQueue(available: Map<String, Item>, remember: Boolean): RestoredQueue? {
+    val kept = rows.filter { it.uri in available }
+    if (kept.isEmpty()) return null
+    val items = kept.map { available.getValue(it.uri) }
+    val selected = kept.indexOfFirst { it.rank == state.current }
+    val position = if (remember && selected >= 0) resumeAt(state.position, items[selected].duration) else 0L
+    val order = if (state.shuffle) restoredOrder(kept) ?: newOrder(items, false, selected) else null
+    val needsNewRanks = kept.size != rows.size || kept.indices.any { kept[it].rank != it } ||
+        (state.shuffle && kept.any { it.shuffleRank == null })
+    return RestoredQueue(items, selected.coerceAtLeast(0), position, order, needsNewRanks)
 }
 
 @OptIn(UnstableApi::class)

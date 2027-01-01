@@ -41,6 +41,16 @@ internal data class StreamResult(
 
 internal val Item.needsDetails get() = online && duration == 0L
 
+/** A queue held after a failed write can contain stream IDs that Room has never seen. */
+internal fun List<Media>.includingQueueStreams(rows: List<QueueRow>): List<Media> {
+    if (rows.none { isStreamUri(it.uri) }) return this
+    val seen = mapTo(hashSetOf(), Media::uri)
+    val missing = rows.mapNotNull {
+        if (!isStreamUri(it.uri) || !seen.add(it.uri)) null else streamBookmark(it.uri)
+    }
+    return if (missing.isEmpty()) this else this + missing
+}
+
 /** Placeholder when no fresh label is available. Artwork and access flags only live in memory. */
 internal fun streamBookmark(uri: String): Media? {
     youtubeId(uri)?.let { id ->

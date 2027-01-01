@@ -11,6 +11,36 @@ class QueueOrderTest {
         Item(Media("content://repeated/" + (n % 2), "lab", "Part " + n, "Music", false, artist = "Artist " + n % 4))
     }
 
+    @Test fun restoringAgainAfterAFileDisappearsKeepsTheSameOccurrenceAndPosition() {
+        val repeated = items[0]
+        val other = items[1]
+        val rows = listOf(QueueRow(0, "absent", 2), QueueRow(1, repeated.uri, 3),
+            QueueRow(2, other.uri, 1), QueueRow(3, repeated.uri, 0))
+        val saved = Playback(current = 3, position = 4200, shuffle = true)
+        val byId = listOf(repeated, other).associateBy(Item::uri)
+        val queue = checkNotNull(SavedPlayback(saved, rows).resolveQueue(byId, remember = true))
+        assertTrue(queue.needsNewRanks)
+        assertEquals(listOf(repeated, other, repeated), queue.items)
+        assertEquals(2, queue.current)
+        assertEquals(4200L, queue.position)
+        assertEquals(listOf(2, 1, 0), queue.order)
+        val next = SavedPlayback(saved.copy(current = queue.current), savedQueue(queue.items, queue.order!!))
+        assertEquals(queue.copy(needsNewRanks = false), next.resolveQueue(byId, remember = true))
+    }
+
+    @Test fun aMissingCurrentFileNeverLendsItsPositionToTheNextTrack() {
+        val byId = items.associateBy(Item::uri)
+        val rows = listOf(QueueRow(0, "absent"), QueueRow(1, items[0].uri))
+        val saved = SavedPlayback(Playback(position = 4200), rows)
+        assertNull(saved.resolveQueue(emptyMap(), remember = true))
+        val queue = checkNotNull(saved.resolveQueue(byId, remember = true))
+        assertEquals(0, queue.current)
+        assertEquals(0L, queue.position)
+        assertNull(queue.order)
+        val existing = saved.copy(state = saved.state.copy(current = 1))
+        assertEquals(0L, existing.resolveQueue(byId, remember = false)?.position)
+    }
+
     @Test fun newShufflesKeepTheCurrentItemAtTheFrontByIndex() {
         for (smart in listOf(true, false)) for (first in items.indices) {
             val order = newOrder(items, smart, first)
