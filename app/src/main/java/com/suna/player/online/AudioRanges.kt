@@ -81,7 +81,7 @@ internal class AudioRanges(
             // A media URL can expire or refuse partial GETs. Recheck public availability
             // before trying a single full GET. A denial from the player or full GET is final.
             200, 400, 403, 416 -> throw RangeUnavailable()
-            else -> throw CatalogError(status)
+            else -> throw AudioFileError(status)
         }
         val size = request.contentLengthLong
         if (request.getHeaderField("Content-Range") != "bytes $bounds/${file.format.bytes}" ||

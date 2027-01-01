@@ -10,6 +10,10 @@ import org.json.JSONObject
 
 private val playlistTypes = listOf("application/vnd.apple.mpegurl", "application/x-mpegurl", "audio/mpegurl")
 
+/** Distinguish failure of one file from a refusal by the player for the entire recording. */
+internal class AudioFileError(status: Int) : CatalogError(status)
+internal class AudioFileChanged : IOException()
+
 /** Share the same recording and address checks between Media3 and a listener's explicit Save. */
 internal class YouTubeAudio(
     private val player: suspend (String) -> JSONObject,
@@ -67,7 +71,7 @@ internal class YouTubeAudio(
                 val writing = AtomicBoolean()
                 suspend fun attempt(parallel: Boolean) {
                     val file = recording(id).files.firstOrNull { it.format.type == original.type }
-                        ?: throw DownloadUnavailable()
+                        ?: throw AudioFileChanged()
                     transfer(file, original, parallel, progress) { copy ->
                         if (!writing.compareAndSet(false, true)) throw IOException()
                         destination(copy)
@@ -117,7 +121,7 @@ internal class YouTubeAudio(
         destination: (write: (OutputStream) -> Unit) -> Unit,
     ) {
         val expected = file.format.bytes.takeIf { it > 0 } ?: original.bytes
-        if (original.bytes > 0 && original.bytes != expected) throw DownloadUnavailable()
+        if (original.bytes > 0 && original.bytes != expected) throw AudioFileChanged()
         if (expected > MAX_ORIGINAL) throw OriginalTooLarge()
 
         fun write(input: BufferedInputStream, total: Long, active: () -> Boolean, report: (Long) -> Unit) {
@@ -140,11 +144,12 @@ internal class YouTubeAudio(
         if (!enabled()) throw IOException()
         http.request(file.address) { request, active ->
             request.setRequestProperty("Accept-Encoding", "identity")
-            if (request.responseCode != 200) throw CatalogError(request.responseCode)
+            val status = request.responseCode
+            if (status != 200) throw AudioFileError(status)
             if (!request.matchesAudio(original.type)) throw DownloadUnavailable()
             val size = request.contentLengthLong
             if (size > MAX_ORIGINAL) throw OriginalTooLarge()
-            if (size == 0L || size > 0 && expected > 0 && size != expected) throw DownloadUnavailable()
+            if (size == 0L || size > 0 && expected > 0 && size != expected) throw AudioFileChanged()
             val total = if (size > 0) size else expected
             request.inputStream.buffered().use { write(it, total, active, progress) }
         }

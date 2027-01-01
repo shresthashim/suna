@@ -9,7 +9,7 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.*
 
-internal class CatalogError(val status: Int) : IOException()
+internal open class CatalogError(val status: Int) : IOException()
 
 /** Only protocol clients construct URLs. Cancel the connection even while a read is blocked. */
 internal class Http(private val enabled: () -> Boolean, private val open: (URL) -> HttpsURLConnection) {
