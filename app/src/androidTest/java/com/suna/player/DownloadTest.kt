@@ -219,6 +219,10 @@ class DownloadTest {
                 checkPublicDownload(model)
                 online(true)
             }
+            if (fresh && youtube && InstrumentationRegistry.getArguments().getString("sunaYouTubeFixture") == "true") {
+                checkYouTubeDownload(model)
+                online(true)
+            }
             screen.setContent {
                 CompositionLocalProvider(LocalModel provides model) {
                     SunaTheme(model.options) {
@@ -313,6 +317,40 @@ class DownloadTest {
             pickerFile?.first?.delete()
             online(initial)
             app.catalog.scan(change = true)
+        }
+    }
+
+    // Manual API 34 check only. Big Buck Bunny trailer, Blender Foundation, CC BY 3.0.
+    // https://peach.blender.org/about/ — never upload the saved file as a test artifact.
+    private fun checkYouTubeDownload(model: Model) {
+        check(Build.VERSION.SDK_INT >= 29 && !app.access().audio)
+        val selected = "youtube:GJVwbyAY4Sk"
+        val file = runBlocking {
+            withTimeout(180_000) {
+                val offer = app.music.inspectAudio(selected)
+                assertEquals(selected, offer.track.item.uri)
+                app.saveToDevice(offer, null, { app.onlineEnabled }, app.music.saveAudio) {}
+            }
+        }
+        try {
+            online(false)
+            assertFalse(app.access().audio)
+            assertTrue(file.inMusic)
+            assertTrue(file.file.duration in 31_000..35_000)
+            assertTrue(file.file.size > 100_000)
+            assertTrue(file.audio?.audio == true)
+            screen.runOnUiThread { model.play(listOf(Item(file.file))) }
+            runBlocking {
+                withTimeout(12_000) {
+                    app.engine.filterNotNull().first().transport.first {
+                        it.playing && it.current?.uri == file.file.uri
+                    }
+                }
+            }
+            android.util.Log.i("SunaDownload", "Verified YouTube audio and local playback")
+        } finally {
+            screen.runOnUiThread { app.engine.value?.player?.clearMediaItems() }
+            app.contentResolver.delete(file.file.uri.toUri(), null, null)
         }
     }
 

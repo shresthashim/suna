@@ -27,18 +27,28 @@ if (( API_LEVEL >= 29 )); then
   # Run before any other test can grant music library access to the app.
   fresh="$RUNNER_TEMP/owned-download.txt"
   fixture=()
-  if [[ "$SUITE" == download ]]; then
-    fixture=(-e sunaPublicFixture true)
-  fi
+  youtube='com.suna.player.DownloadTest#saveSelectedYouTubeRecordingFromTheMenuAndPlayItOffline'
+  audius='com.suna.player.DownloadTest#saveFromOnlineResultsThenPlayTheLocalFileWithOnlineMusicOff'
+  case "$SUITE" in
+    youtube) cases=$youtube; fixture=(-e sunaYouTubeFixture true); expected="OK (1 test)" ;;
+    download) cases=$audius; fixture=(-e sunaPublicFixture true); expected="OK (1 test)" ;;
+    tests) cases="$youtube,$audius"; expected="OK (2 tests)" ;;
+    *) exit 1 ;;
+  esac
   adb shell am instrument -w -r --no-window-animation -e sunaFreshInstall true "${fixture[@]}" \
-    -e class 'com.suna.player.DownloadTest#saveFromOnlineResultsThenPlayTheLocalFileWithOnlineMusicOff' \
+    -e class "$cases" \
     com.suna.player.test/androidx.test.runner.AndroidJUnitRunner > "$fresh"
-  if ! grep -Fxq "OK (1 test)" "$fresh" || ! grep -Fxq "INSTRUMENTATION_CODE: -1" "$fresh"; then
+  if ! grep -Fxq "$expected" "$fresh" || ! grep -Fxq "INSTRUMENTATION_CODE: -1" "$fresh"; then
     grep -B 5 -A 26 '^INSTRUMENTATION_STATUS: stack=' "$fresh" || true
     tail -20 "$fresh"
     exit 1
   fi
-  echo 'Saved and played an original on a fresh install without library access.'
+  echo 'Saved and played audio on a fresh install without library access.'
+  if [[ "$SUITE" == youtube ]]; then
+    adb logcat -d -v raw -s SunaDownload:I | grep -Fx 'Verified YouTube audio and local playback'
+    echo 'The Blender Foundation trailer saved to Music/Suna and played with online music off.' >> "$GITHUB_STEP_SUMMARY"
+    exit 0
+  fi
   if [[ "$SUITE" == download ]]; then
     adb logcat -d -v raw -s SunaDownload:I | grep -Fx 'Verified the CC0 recording and started local playback'
     echo 'The Audius CC0 WAV matched the pinned bytes and played locally with online music off.' >> "$GITHUB_STEP_SUMMARY"
