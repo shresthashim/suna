@@ -38,7 +38,7 @@ The following tools write assets or project records. Review their diffs separate
 
 ## GitHub Actions
 
-[Verify Suna](../.github/workflows/verify.yml) checks the project, website and Android packages. [Android device tests](../.github/workflows/device.yml) builds the debug APKs before booting one disposable emulator. Neither workflow needs a release key.
+[Verify Suna](../.github/workflows/verify.yml) checks the project, website and Android packages. It also checks every startup and playback profile rule against the current unminified APK. If a code change invalidates a rule, [collect fresh profiles](../docs/PERFORMANCE.md#collect-profiles-on-github) on the same branch. [Android device tests](../.github/workflows/device.yml) builds the APKs before booting one disposable emulator. Neither workflow needs a release key.
 
 ```sh
 gh workflow run verify.yml --ref main
