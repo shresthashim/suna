@@ -34,7 +34,8 @@ if (( API_LEVEL >= 29 )); then
     -e class 'com.suna.player.DownloadTest#saveFromOnlineResultsThenPlayTheLocalFileWithOnlineMusicOff' \
     com.suna.player.test/androidx.test.runner.AndroidJUnitRunner > "$fresh"
   if ! grep -Fxq "OK (1 test)" "$fresh" || ! grep -Fxq "INSTRUMENTATION_CODE: -1" "$fresh"; then
-    tail -75 "$fresh"
+    grep -B 5 -A 26 '^INSTRUMENTATION_STATUS: stack=' "$fresh" || true
+    tail -20 "$fresh"
     exit 1
   fi
   echo 'Saved and played an original on a fresh install without library access.'

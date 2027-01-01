@@ -199,11 +199,16 @@ class DownloadTest {
             screen.onNodeWithText("Find a download on Audius").performScrollTo().assertIsDisplayed()
             screen.runOnIdle { assertTrue(calls.isEmpty()) }
             screen.onNodeWithText("Find a download on Audius").performClick()
+            // Compose can be idle while the lifecycle-scoped search still has work queued.
+            screen.waitUntil(8_000) {
+                screen.onAllNodesWithContentDescription("Download Amber light").fetchSemanticsNodes().size == 1
+            }
             screen.runOnIdle {
                 assertEquals(listOf(Discovery.Search("Amber light Mira", Scope.Downloads)), calls)
                 assertNull(download.offer)
             }
             screen.onNodeWithContentDescription("Download Amber light").assertIsDisplayed().performClick()
+            screen.waitUntil(8_000) { download.offer != null }
             screen.onNodeWithText("Download original").assertIsDisplayed()
             screen.onNode(isDialog()).captureFixture("download-offer")
             if (pickerFile != null) {
