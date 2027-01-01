@@ -27,6 +27,7 @@ For a Gradle upgrade, verify the wrapper JAR and binary distribution against [Gr
 | Library access, playlists or backups | [Data](app/src/main/java/com/suna/player/data/) | Revoked grants, unavailable files and [Room migrations](app/schemas/) |
 | Queue, audio focus or video | [Playback](app/src/main/java/com/suna/player/playback/) | Pause, resume, background playback, Watch and Listen |
 | Providers or online playback | [Online](app/src/main/java/com/suna/player/online/) and [request boundaries](docs/ONLINE.md#what-leaves-the-phone) | Online disabled, explicitly enabled, then disabled again |
+| Download formats and storage | [YouTube audio](app/src/main/java/com/suna/player/online/YouTubeAudio.kt), [resolver](resolver/) and [file writer](app/src/main/java/com/suna/player/data/OriginalStorage.kt) | Run [offline resolver tests](tools/test_resolver.py) and [Android transfers](tools/README.md). Compare packet contents, cancellation, playback and the provider shown in the menu. |
 | A screen or widget | [UI](app/src/main/java/com/suna/player/ui/), [design](app/src/main/java/com/suna/player/design/) or [launcher](app/src/main/java/com/suna/player/launcher/) | Inspect the running app, including a narrow screen and larger text |
 | Performance or startup | [Benchmark](benchmark/) | Follow the [measurement guide](docs/PERFORMANCE.md) on a dedicated device |
 | Download page | [Site](site/) | [Browser checks](docs/WEBSITE.md#check-a-change) and both APK links |

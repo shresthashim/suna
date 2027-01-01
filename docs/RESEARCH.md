@@ -35,6 +35,14 @@ Reviewed 28 December 2026. Versions are pinned in the Gradle catalog. These deci
 
 - The [DocumentsProvider change and loading contract](https://developer.android.com/reference/android/provider/DocumentsProvider#queryChildDocuments(java.lang.String,java.lang.String%5B%5D,java.lang.String)) and [ContentResolver observer behavior](https://developer.android.com/reference/android/content/ContentResolver#registerContentObserver(android.net.Uri,boolean,android.database.ContentObserver)) informed tree refresh. A MediaStore notification can arrive even if a provider never notifies the tree URI.
 
+## Saving source audio on Android
+
+Reviewed 1 January 2027. LoopTone’s [selection order](https://github.com/eren1106/looptone/blob/18b8cf8b0faf52d83f822f173549827fc6ef19c7/apps/native/server/src/streams.rs#L45-L59) and [download path](https://github.com/eren1106/looptone/blob/18b8cf8b0faf52d83f822f173549827fc6ef19c7/apps/native/server/src/downloads.rs#L1-L3) informed the default codec and the retry for the same track. Suna implements selection, transfer and local storage in Kotlin. Neither selecting a higher sample rate nor changing a container improves a compressed recording.
+
+- The [Android media format table](https://developer.android.com/media/platform/supported-formats) lists Opus in both WebM and Ogg. Suna uses Ogg to make the saved file identifiable as audio.
+- [RFC 7845](https://www.rfc-editor.org/rfc/rfc7845) specifies Opus headers, timing and the final sample position. See [how Suna saves the original packets](ARCHITECTURE.md#online-audio).
+- A [Blender Foundation film](https://peach.blender.org/about/) supplied a public stereo test recording. The repeatable Android tests use locally generated samples.
+
 ## Online discovery and listening history
 
 Reviewed 31 December 2026 against the [Looptone public site](https://looptone.vercel.app/) and [source snapshot](https://github.com/eren1106/looptone/tree/3c4c4f7f6729f1e264d57dea002127c9e4f541e8). Looptone separates online discovery, queue management, playback and library storage. The references informed the product behavior. Suna implements it in Kotlin and retains its existing Media3 session.

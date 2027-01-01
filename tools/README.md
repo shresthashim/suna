@@ -10,7 +10,7 @@ python3 -m unittest discover -s tools -p 'test_*.py'
 python3 tools/junit_report.py
 ```
 
-The Python suite checks test-report parsing, release verification, local Markdown links, images and download references. The link check uses files tracked by Git, so stage new documentation and assets before running it. External URLs are not fetched.
+The Python suite checks the resolver with synthetic metadata, test-report parsing, release verification, local Markdown links, images and download references. The link check uses files tracked by Git, so stage new documentation and assets before running it. External URLs are not fetched.
 
 | Tool | Input and result |
 | --- | --- |
@@ -33,7 +33,7 @@ The following tools write assets or project records. Review their diffs separate
 | [license_inventory.py](license_inventory.py) | [Release inventory](../docs/DEPENDENCIES.md#reproduce-the-inventory) from the Gradle release report and local POM cache |
 | [import_profiles.py](import_profiles.py) | Startup and baseline rules from a [profile collection run](../docs/PERFORMANCE.md#reproduce-a-profile) |
 | [make_fixtures.py](make_fixtures.py) | [Sample library](../README.md#try-the-sample-library) in the directory you supply. Requires NumPy and FFmpeg. |
-| [make_codec_samples.py](make_codec_samples.py) | Synthetic FFmpeg samples for the instrumentation APK under [androidTest](../app/src/androidTest/assets/codecs/) |
+| [make_codec_samples.py](make_codec_samples.py) | Generate [decoder samples](../app/src/androidTest/assets/codecs/) and a matching [audio-only WebM](../app/src/androidTest/assets/transfer/) for the Android test APK. The test compares the saved and source Opus packets. |
 | [icons.py](icons.py) and [identity.py](identity.py) | Vector assets and [brand masters](../docs/DESIGN_SYSTEM.md#masters) |
 
 ## GitHub Actions
@@ -48,7 +48,7 @@ gh workflow run device.yml --ref main -f suite=tests -f api=26
 
 For a fresh startup and playback profile, [select profile collection on API 34](../docs/PERFORMANCE.md#collect-profiles-on-github).
 
-Choose API 26, 28, 29, 34 or 37. API 28 uses the stable Google APIs image. The other targets use AOSP, including Android 17 on API 37.0. On API 29 and later, the job first saves and plays synthetic M4A and WAV recordings without granting library access. It then runs the entire suite. API 34 also saves the synthetic Compose search, song menu, download offers and receipts in `suna-test-screens` for two days. Capture is off by default and only includes the named test content.
+Choose API 26, 28, 29, 34 or 37. API 28 uses the stable Google APIs image. The other targets use AOSP, including Android 17 on API 37.0. On API 29 and later, the job first saves and plays synthetic Opus, M4A and WAV recordings without granting library access. It then runs the entire suite. API 34 also saves the synthetic Compose search, song menu, download offers and receipts in `suna-test-screens` for two days. Capture is off by default and only includes the named test content.
 
 To test a reviewed topic branch, replace `main` with its pushed branch name. Inspect each job in [Actions](https://github.com/shresthashim/suna/actions) and include links to the relevant runs in the pull request.
 
@@ -89,7 +89,7 @@ gh workflow run device.yml --ref "$RELEASE_REF" -f suite=upgrade -f api=34 \
 
 If only the test tooling has changed since signing, dispatch on the reviewed branch and pass `-f candidate_revision="$SIGNED_COMMIT"`. The job requires the full commit ID, verifies ancestry and compares the app, core, benchmark and Gradle inputs with the signed revision.
 
-The read-only job verifies the pinned 1.1.0 download and the candidate’s [signature, version and source revision](../docs/RELEASE.md#verify-a-github-download) before launching the emulator. It creates a playlist on 1.0.0, updates in place and opens the same playlist after the update. No signing material is uploaded.
+The read-only job verifies the pinned 1.1.0 download and the candidate’s [signature, version and source revision](../docs/RELEASE.md#verify-a-github-download) before launching the emulator. It creates a playlist on 1.1.0, updates in place and opens the same playlist after the update. No signing material is uploaded.
 
 After the draft jobs finish, remove the link even if a test failed.
 
