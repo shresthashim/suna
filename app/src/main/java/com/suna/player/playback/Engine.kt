@@ -183,10 +183,10 @@ class Engine(private val app: Suna) : Player.Listener {
 
     private suspend fun restore() {
         val options = app.settings.read()
-        val saved = dao.playback() ?: return
+        val (saved, rows) = dao.savedPlayback() ?: return
         val (items, order) = withContext(Dispatchers.IO) {
             val library = catalog.snapshot(options)
-            val available = dao.queue().mapNotNull { row -> library.byId[row.uri]?.let { row to it } }
+            val available = rows.mapNotNull { row -> library.byId[row.uri]?.let { row to it } }
             val order = if (saved.shuffle) restoredOrder(available.map { it.first })
                 ?: newOrder(available.map { it.second }, false, available.indexOfFirst { it.first.rank == saved.current })
             else null

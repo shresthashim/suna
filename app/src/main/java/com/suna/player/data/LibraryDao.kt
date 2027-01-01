@@ -8,6 +8,9 @@ import androidx.room.Transaction
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
+/** Queue ranks and the index into them must come from the same Room transaction. */
+data class SavedPlayback(val state: Playback, val rows: List<QueueRow>)
+
 @Dao
 abstract class LibraryDao {
     @Query("SELECT * FROM Media WHERE available = 1 ORDER BY added DESC, uri")
@@ -177,6 +180,12 @@ abstract class LibraryDao {
 
     @Query("SELECT * FROM Playback LIMIT 1") abstract suspend fun playback(): Playback?
     @Query("SELECT * FROM QueueRow ORDER BY rank") abstract suspend fun queue(): List<QueueRow>
+    @Transaction
+    open suspend fun savedPlayback(): SavedPlayback? {
+        val state = playback() ?: return null
+        return SavedPlayback(state, queue())
+    }
+
     @Query("SELECT EXISTS(SELECT 1 FROM QueueRow)") abstract suspend fun hasQueue(): Boolean
     @Query("DELETE FROM QueueRow") abstract suspend fun clearQueue()
     @Insert abstract suspend fun insertQueue(rows: List<QueueRow>)

@@ -182,6 +182,19 @@ class LibraryTest {
         assertEquals(6180L, dao.playback()?.position)
     }
 
+    @Test fun restoredQueueUsesThePositionAndShuffleRanksOfTheSameSnapshot() = runBlocking {
+        assertNull(dao.savedPlayback())
+        val queue = listOf(QueueRow(0, "a", 2), QueueRow(1, "b", 0), QueueRow(2, "a", 1))
+        val state = Playback(current = 2, position = 6500, shuffle = true, listen = true)
+        dao.snapshot(queue, state, emptyList())
+        assertEquals(SavedPlayback(state, queue), dao.savedPlayback())
+        val seek = state.copy(position = 1234)
+        dao.snapshot(null, seek, emptyList())
+        assertEquals(SavedPlayback(seek, queue), dao.savedPlayback())
+        dao.snapshot(emptyList(), Playback(), emptyList())
+        assertEquals(SavedPlayback(Playback(), emptyList()), dao.savedPlayback())
+    }
+
     @Test fun queueRepeatsAndPlaylistUniquenessAreIndependent() = runBlocking {
         dao.save(Mix("id", "Outside"))
         dao.add("id", listOf("a", "b", "a"))
