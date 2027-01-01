@@ -1,11 +1,26 @@
 # Changes
 
+## 1.2.0 · 1 January 2027
+
+### Save the song you picked
+
+- In **YouTube Music**, tap the download arrow beside a result or open **⋯ → Download audio**. Choose Opus or M4A when both are available. The dialog shows the source bitrate and size when known.
+- Keep the original audio quality. Suna puts Opus packets in an `.opus` file, keeps direct M4A files unchanged and joins complete AAC frames for segmented recordings. [See the file checks](docs/TEST_REPORT.md#source-quality-and-live-transfers).
+- Use **Save to Music** on Android 10 or later to see the same file in **Music/Suna** and **Library → Downloads**. Choose a folder with Android’s file picker on any supported version.
+- Find artist originals in **Audius → Downloads**. YouTube Music download actions now stay on the selected recording.
+
+### Song menu and playback
+
+- Long menus leave room above the sheet. Scroll the actions and drag the handle to dismiss at any point. The song header stays visible when there’s enough height.
+- Song rows skip unnecessary redraws as the playhead advances. Fresh [startup and playback profiles](docs/PERFORMANCE.md#suna-120-playback-profiles) cover the updated player.
+- A temporary server error can trigger one more request for the same recording and format before a direct download starts writing. If a transfer fails or you cancel it, Suna removes incomplete audio from the destination.
+
 ## 1.1.0 · 1 January 2027
 
 ### Downloads and search
 
 - Save artist-enabled Audius downloads directly to **Music/Suna** on Android 10 and later, or choose a folder with Android’s file picker. Find device copies in **Library → Downloads**.
-- Use **Find a download on Audius** from an online song’s menu to look for a recording by title and artist. Review the results and choose which file to save.
+- Version 1.1.0 offered a title and artist search on Audius from the online song menu. Version 1.2.0 replaces that action with a direct download for the selected recording.
 - See the saved file’s actual audio details, including source bit depth for supported FLAC and PCM WAV recordings.
 - Return to an online search tab to pick up where you left off. Suna remembers recent results, loaded pages and scroll position in memory for five minutes. Tap **Refresh** for a fresh search.
 

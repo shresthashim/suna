@@ -303,3 +303,9 @@
 - Added a download arrow and **Download audio** to YouTube Music. Save an offered Opus or M4A recording, or complete AAC frames when the source is segmented. Audius keeps its own Downloads filter and original files.
 - The [clean build](https://github.com/shresthashim/suna/actions/runs/53134722505) passed 154 JVM tests, 47 repository checks, lint and artifact checks. All 75 Android tests passed on [each of five versions](TEST_REPORT.md#saving-youtube-music-audio).
 - Checked [live transfers](TEST_REPORT.md#source-quality-and-live-transfers) with Creative Commons recordings. The Linux client preserved all 31,730 Opus packets. The Android 14 emulator played the saved Audius file. A separate YouTube request on the hosted emulator required sign-in, leaving live phone verification open.
+
+## 2027-01-01 · Suna 1.2.0
+
+- Merged [song gestures](https://github.com/shresthashim/suna/pull/70) and [YouTube Music downloads](https://github.com/shresthashim/suna/pull/71). Published [1.2.0](https://github.com/shresthashim/suna/releases/tag/v1.2.0) from [705f6b0](https://github.com/shresthashim/suna/commit/705f6b088424474204857f8fa1d32d114c1e9405) with the existing GitHub signing lineage.
+- [Signed upgrades](TEST_REPORT.md#signed-updates-from-110) passed from 1.1.0 on Android 8.0, 9, 10, 14 and 17. All five runs reopened a saved playlist and displayed the online opt-in screen.
+- Verified the [public APK and checksums](TEST_REPORT.md#mobile-downloads-for-suna-120) against the signed draft. Updated the README, website tour, release links, issue template and [download instructions](ONLINE.md#save-a-file-for-offline-listening).

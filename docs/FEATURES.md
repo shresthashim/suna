@@ -1,4 +1,4 @@
-# Suna · Feature report
+# Suna 1.2.0 · Feature report
 
 Suna combines local music, video soundtracks, YouTube Music and Audius in one queue. It runs on Android 8.0 and later. The [gallery](GALLERY.md) shows the app on phone and tablet.
 

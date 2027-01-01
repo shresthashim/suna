@@ -2,13 +2,43 @@
 
 Start with the [Android playback checks](COMPATIBILITY.md) for comparable results across versions. The dated checkpoints below record what changed and which checks ran at each stage. Test totals grew as new cases were added.
 
-- [YouTube Music downloads](#saving-youtube-music-audio) · [Source audio checks](#source-quality-and-live-transfers)
+- [Suna 1.2.0 on GitHub](#suna-120-on-github) · [Signed updates](#signed-updates-from-110) · [Mobile links](#mobile-downloads-for-suna-120) · [YouTube Music downloads](#saving-youtube-music-audio) · [Source audio checks](#source-quality-and-live-transfers)
 - [Suna 1.1.0 on GitHub](#suna-110-on-github) · [Signed updates](#android-playback-and-upgrades) · [Live download](#public-audius-transfer-on-android-14) · [Mobile links](#mobile-downloads-for-suna-110)
 - [Suna 1.0.0 on GitHub](#suna-100-on-github) · [Two online catalogs](#two-online-catalogs-on-android-14) · [Installable preview](#installable-preview) · [Discovery and day replay](#discovery-and-day-replay) · [Online playback](#optional-online-music-on-android-12) · [Six widgets](#home-screen-widgets-on-android-12)
 - [Picture, captions and screen changes](#surface-transitions-and-captions) · [Minimizing a video](#minimizing-a-video) · [Formats](#format-checks)
 - [Permissions and recovery](#permissions-document-selection-and-storage-recovery) · [Limited access](#guidance-for-limited-libraries) · [SD cards](#removable-storage) · [Changing media IDs](#reconnecting-a-card-on-android-81)
 - [Mixed playlists](#mixed-playlist-editing) · [Shuffle and Play next](#play-next-during-shuffle) · [Power and interruptions](#power-interruptions-and-output)
 - [Large collections](PERFORMANCE.md#runtime-pass) · [Startup measurements](PERFORMANCE.md) · [Release checks](RELEASE.md)
+
+## Suna 1.2.0 on GitHub
+
+[Stable APK](https://github.com/shresthashim/suna/releases/download/v1.2.0/suna.apk) · [Source `705f6b0`](https://github.com/shresthashim/suna/commit/705f6b088424474204857f8fa1d32d114c1e9405) · [Release notes](https://github.com/shresthashim/suna/releases/tag/v1.2.0)
+
+The signed `com.suna.player` APK is version 1.2.0, code 6, **3,582,429 bytes**. The [GitHub verifier](../tools/verify_github.py) checked the source revision, version, package, native alignment and signing lineage for APIs 26 through 37. All 270 archive entries matched the unsigned APK.
+
+```text
+b8e211f107df1350e7ec7a301d905e47ac06a1706f56d64e86de8407b22ec715  suna.apk
+```
+
+The [release build](https://github.com/shresthashim/suna/actions/runs/53137336105) passed 27 Kotlin core tests, 127 app JVM tests, 47 repository tests, lint, APK and bundle inspection, and website checks. Debug and release lint each reported one shortcut usage hint, zero warnings and zero errors. The manifest, four database schemas and [146 release dependencies](DEPENDENCIES.md) match 1.1.0. The optimized APK passed a strict dump of the [refreshed profiles](PERFORMANCE.md#suna-120-playback-profiles).
+
+### Signed updates from 1.1.0
+
+Each [upgrade test](../tools/upgrade_test.py) verified the signed draft APK against its checksum and commit. It installed the public 1.1.0 APK on a disposable x86_64 emulator, skipped onboarding, created a playlist and installed 1.2.0 in place. The app kept its Android UID, opened without repeating onboarding, displayed the online opt-in screen and reopened the playlist.
+
+| Android · API | Signed update |
+| --- | --- |
+| 8.0 · 26 | [Passed](https://github.com/shresthashim/suna/actions/runs/53137485187) |
+| 9 · 28 | [Passed](https://github.com/shresthashim/suna/actions/runs/53137488918) |
+| 10 · 29 | [Passed](https://github.com/shresthashim/suna/actions/runs/53137493007) |
+| 14 · 34 | [Passed](https://github.com/shresthashim/suna/actions/runs/53137496407) |
+| 17 · 37 | [Passed](https://github.com/shresthashim/suna/actions/runs/53137499401) |
+
+Physical device checks remain open for this version. The [device checklist](RELEASE.md#on-device-checks) covers downloads, gestures and hardware controls.
+
+### Mobile downloads for Suna 1.2.0
+
+The [latest release](https://github.com/shresthashim/suna/releases/latest), version-specific APK and latest APK redirects returned version 1.2.0. Both public checksum downloads matched the signed file. A second signature and manifest check ran on the copy downloaded from the public release.
 
 ## Saving YouTube Music audio
 
@@ -88,7 +118,7 @@ These checks used a simulated catalog. A separate public metadata and HTTP heade
 
 ### Public Audius transfer on Android 14
 
-On 1 January 2027 two live searches of the Audius download catalog returned the same public recording as the only result. One used `48kHz CC0 Stem QA`. The other combined the full title and artist as [Find a download on Audius](../app/src/main/java/com/suna/player/online/Routes.kt) does. Both responses marked it available for public download. These queries ran from the development host. The Android transfer used the fixed track ID to stay independent of search ranking.
+On 1 January 2027 two live searches of the Audius download catalog returned the same public recording as the only result. One used `48kHz CC0 Stem QA`. The other combined the full title and artist using the [1.1.0 search logic](https://github.com/shresthashim/suna/blob/v1.1.0/app/src/main/java/com/suna/player/online/Routes.kt#L25-L30). Both responses marked it available for public download. These queries ran from the development host. The Android transfer used the fixed track ID to stay independent of search ranking.
 
 The [separate online check](https://github.com/shresthashim/suna/actions/runs/53114043338) ran on a fresh Android 14 x86_64 emulator without audio library access. It used the production download code in a debug app. The source was a [CC0 test recording from VocalRemover.one Audio Lab](https://audius.co/vocalremoverone/120-bpm-full-vs-drums-only-vs-drumless-48khz-cc0-stem-qa). The test requests that specific file by ID. The search and menu checks above use a controlled catalog.
 
