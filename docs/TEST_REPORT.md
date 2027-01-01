@@ -8,6 +8,14 @@ Start with the [Android playback checks](COMPATIBILITY.md) for comparable result
 - [Mixed playlists](#mixed-playlist-editing) · [Shuffle and Play next](#play-next-during-shuffle) · [Power and interruptions](#power-interruptions-and-output)
 - [Large collections](PERFORMANCE.md#runtime-pass) · [Startup measurements](PERFORMANCE.md) · [Release checks](RELEASE.md)
 
+## Optimized builds and profiles
+
+On 1 January 2027, [verification of the profile refresh](https://github.com/shresthashim/suna/actions/runs/53086114116) passed 108 JVM tests, 36 tooling tests, debug and release lint, and the download page checks in Chrome. The runner built the debug APKs, the benchmark drivers and the unsigned release APK and App Bundle. The Room schemas and all 146 release dependency coordinates matched the repository. The published 1.0.0 APK is unchanged.
+
+The original runner lacked `profgen print`. The collector now checks Android SDK Command-line Tools 20.0 before starting an emulator. [The Android 14 capture](https://github.com/shresthashim/suna/actions/runs/53014934026) matched every [refreshed rule](PERFORMANCE.md#profile-refresh--1-january-2027) against the unminified APK.
+
+A separate local build ran `:app:assembleBenchmark :benchmark:assembleBenchmark`. The optimized app used `com.suna.player.benchmark` with debugging disabled. Both `baseline.prof` and `baseline.profm` were present and nonempty in the APK. Android’s `profgen dumpProfile --strict` decoded the compiled profile successfully.
+
 ## Read-only playback and library state
 
 On 31 December 2026, [the state ownership change](https://github.com/shresthashim/suna/pull/58) passed all 54 instrumentation tests on each of two fresh AOSP x86_64 emulators. The [new privacy test](../app/src/androidTest/java/com/suna/player/OnlineTest.kt) supplied a synthetic lyrics response, switched online music off, verified that the result disappeared and tried to deliver it again. It did not call a live provider.
