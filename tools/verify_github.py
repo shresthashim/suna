@@ -58,7 +58,7 @@ def main():
     version = check_manifest(run("apkanalyzer", "manifest", "print", apk), False)
     check_version(*version, args.version, args.code)
     run("zipalign", "-c", "-P", 16, 4, apk)
-    verify_archive(apk)
+    verify_archive(apk, resolver=args.code >= 6)
     with zipfile.ZipFile(apk) as archive:
         check_revision(archive.read("META-INF/version-control-info.textproto").decode(), args.revision)
     # Ask the platform verifier to emulate individual Android APIs, including both sides of rotation.

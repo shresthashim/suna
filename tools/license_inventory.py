@@ -20,6 +20,8 @@ def license_for(group, artifact, version, depth=0):
         raise SystemExit(f"Review Maven metadata for {group}:{artifact}:{version}")
     tree = ElementTree.parse(files[0])
     names = [node.text for node in tree.findall("{*}licenses/{*}license/{*}name")]
+    if group == "com.chaquo.python.runtime" and names == ["MIT License"]:
+        return "MIT"
     if not names and tree.find("{*}parent") is not None:
         parent = [tree.findtext("{*}parent/{*}" + tag) for tag in ("groupId", "artifactId", "version")]
         return license_for(*parent, depth=depth+1)

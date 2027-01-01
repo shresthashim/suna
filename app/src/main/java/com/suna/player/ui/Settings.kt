@@ -170,7 +170,8 @@ fun SettingsScreen(page: Page) {
 @Composable
 private fun Licenses() {
     val model = ui
-    val notices = listOf("AndroidX, Media3, Kotlin, Coroutines, Guava and Okio" to R.raw.apache_license,
+    val notices = listOf("AndroidX, Media3, Kotlin, Coroutines, Guava, Okio and OpenSSL" to R.raw.apache_license,
+        "YouTube resolver, yt-dlp and Python" to R.raw.resolver_licenses,
         "Protocol Buffers for DataStore" to R.raw.protobuf_license,
         "Plus Jakarta Sans" to R.raw.plus_jakarta_license)
     for ((name, resource) in notices) {

@@ -13,14 +13,22 @@ The [version catalog](../gradle/libs.versions.toml) pins the build, direct libra
 | Guava, Okio, JSpecify and supporting artifacts | Transitive collections, streams and annotations | Apache 2.0 as declared by their Maven POMs |
 | DataStore preferences external protobuf | Preference serialization | [Protocol Buffers · BSD 3-Clause](../app/src/main/res/raw/protobuf_license.txt) |
 | Plus Jakarta Sans | Local Latin variable typeface | [Google Fonts](https://github.com/google/fonts/tree/main/ofl/plusjakartasans) · [SIL OFL 1.1](../app/src/main/res/raw/plus_jakarta_license.txt) |
+| yt-dlp 2026.12.12 | Resolve a YouTube recording or online song query after a technical failure | [Pure Python wheel](https://pypi.org/project/yt-dlp/2026.12.12/) · [Unlicense](https://github.com/yt-dlp/yt-dlp/blob/2026.12.12/LICENSE) |
+| Chaquopy 17.2.0 and Python 3.11.17 | Run the bundled resolver in a private Android process | [MIT](https://github.com/chaquo/chaquopy/blob/17.2.0/LICENSE.txt) and [Python licenses](https://docs.python.org/3.11/license.html) |
 
-The app includes the [Apache 2.0 license](../app/src/main/res/raw/apache_license.txt), Protocol Buffers license and font license under **Settings → About Suna → Open-source licenses**. The Android system supplies other scripts and device codecs. Native libraries for graphics paths and the DataStore shared counter come from AndroidX.
+The app includes the [Apache 2.0 license](../app/src/main/res/raw/apache_license.txt), Protocol Buffers license, [resolver notices](../app/src/main/res/raw/resolver_licenses.txt) and font license under **Settings → About Suna → Open-source licenses**. Android supplies device codecs. The native libraries for graphics paths and the DataStore shared counter come from AndroidX.
+
+### Updating the resolver
+
+Gradle resolves the pinned wheel from a single Python package URL in [settings](../settings.gradle.kts). The [resolver build](../resolver/build.gradle.kts) verifies its SHA-256 before unpacking. It packages the Python sources for four ABIs. The Android app never downloads executable updates. The Python runtime and wheel are separate from the Maven inventory.
+
+For an update, check the upstream release and license, then update the file URL, version and digest together. Update the [runtime check](../app/src/androidTest/java/com/suna/player/YouTubeResolverTest.kt), [package checks](../tools/verify_artifacts.py) and bundled notices. Check a release build on both 32-bit and 64-bit hardware when available. The automated audit checks [16 KB alignment](https://developer.android.com/guide/practices/page-sizes) on both 64-bit ABIs, including native extensions inside the Python archives. Two bridge libraries use 4 KB pages on 32-bit systems.
 
 ## Optional services
 
 Suna uses YouTube Music for primary online discovery and [Audius](https://docs.audius.co/api/) for an alternate catalog and artist-enabled originals. [Media3 HLS](https://developer.android.com/media/media3/exoplayer/hls) handles segmented playback. Lyrics lookup uses [LRCLIB](https://lrclib.net/docs) on request. The [online guide](ONLINE.md) explains provider selection, data sharing and offline copies.
 
-The screenshots in the [gallery](GALLERY.md#search-rediscover-and-replay) use Suna’s generated test collection. The app contains no Looptone distribution, catalog media, embedded browser, external downloader or vocal separation model.
+The [gallery](GALLERY.md#search-rediscover-and-replay) uses Suna’s synthetic test collection. The app embeds no LoopTone distribution, catalog media, browser or vocal separation model.
 
 ## Development only
 
