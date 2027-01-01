@@ -23,6 +23,9 @@ android {
         compose = true
         buildConfig = true
     }
+    // Compress the multi-ABI runtime in the universal GitHub APK. Android extracts only
+    // the native libraries for the device at install time.
+    packaging { jniLibs { useLegacyPackaging = true } }
     compileOptions {
         val javaVersion = JavaVersion.toVersion(libs.versions.jvm.get())
         sourceCompatibility = javaVersion
@@ -69,6 +72,7 @@ ksp { arg("room.schemaLocation", "$projectDir/schemas") }
 
 dependencies {
     implementation(project(":core"))
+    implementation(project(":resolver"))
 
     implementation(libs.core)
     implementation(libs.activity)
