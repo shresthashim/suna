@@ -2,11 +2,50 @@
 
 Start with the [Android playback checks](COMPATIBILITY.md) for comparable results across versions. The dated checkpoints below record what changed and which checks ran at each stage. Test totals grew as new cases were added.
 
+- [Suna 1.1.0 on GitHub](#suna-110-on-github) · [Signed updates](#android-playback-and-upgrades) · [Live download](#public-audius-transfer-on-android-14) · [Mobile links](#mobile-downloads-for-suna-110)
 - [Suna 1.0.0 on GitHub](#suna-100-on-github) · [Two online catalogs](#two-online-catalogs-on-android-14) · [Installable preview](#installable-preview) · [Discovery and day replay](#discovery-and-day-replay) · [Online playback](#optional-online-music-on-android-12) · [Six widgets](#home-screen-widgets-on-android-12)
 - [Picture, captions and screen changes](#surface-transitions-and-captions) · [Minimizing a video](#minimizing-a-video) · [Formats](#format-checks)
 - [Permissions and recovery](#permissions-document-selection-and-storage-recovery) · [Limited access](#guidance-for-limited-libraries) · [SD cards](#removable-storage) · [Changing media IDs](#reconnecting-a-card-on-android-81)
 - [Mixed playlists](#mixed-playlist-editing) · [Shuffle and Play next](#play-next-during-shuffle) · [Power and interruptions](#power-interruptions-and-output)
 - [Large collections](PERFORMANCE.md#runtime-pass) · [Startup measurements](PERFORMANCE.md) · [Release checks](RELEASE.md)
+
+## Suna 1.1.0 on GitHub
+
+[Stable APK](https://github.com/shresthashim/suna/releases/download/v1.1.0/suna.apk) · [Source `0549832`](https://github.com/shresthashim/suna/commit/054983226d31ef4599e1ee8b29ef347aff2661cb) · [Release notes](https://github.com/shresthashim/suna/releases/tag/v1.1.0)
+
+The signed `com.suna.player` APK is version 1.1.0, code 5, **3,566,045 bytes**. We rebuilt the merged revision with the Android SDK and signed outside Gradle. The [GitHub verifier](../tools/verify_github.py) checked the version, source, manifest, alignment, signing history and expected signer for each API from 26 through 37. Each ZIP entry matched the unsigned release.
+
+```text
+6945355fb8e9529bac3b252290338bf721a2fa21bdd716307644a3ac43e923dd  suna.apk
+```
+
+The [release build checks](https://github.com/shresthashim/suna/actions/runs/53119113270) covered 27 Kotlin core tests, 124 app JVM tests, 41 repository tests, lint, package inspection and the download page. The local build also assembled the benchmark APKs and checked the [new profiles](PERFORMANCE.md#suna-110-playback-profiles). Debug and release lint each reported one shortcut usage hint, zero warnings and zero errors. The four database schemas and the app manifest match 1.0.0.
+
+### Android playback and upgrades
+
+Each row links to two independent runs on disposable x86_64 emulators. The debug tests used the release branch. The [upgrade runner](https://github.com/shresthashim/suna/pull/68) verified the signed revision, the unchanged build inputs and the APK digest before boot. It installed the public 1.0.0 APK, skipped onboarding, created a playlist, installed the signed 1.1.0 APK in place and reopened the playlist. Android kept the app UID and Suna did not repeat onboarding.
+
+| Android · API | App tests | Signed update | Audio samples | First frame | 2,000 entries | Data |
+| --- | ---: | --- | ---: | ---: | ---: | --- |
+| 8.0 · 26 | [64/64](https://github.com/shresthashim/suna/actions/runs/53119123448) | [Passed](https://github.com/shresthashim/suna/actions/runs/53122186264) | 11/16 | 273 ms | 649 ms | [JSON](measurements/connected/api26-1.1.json) |
+| 9 · 28 | [64/64](https://github.com/shresthashim/suna/actions/runs/53119116517) | [Passed](https://github.com/shresthashim/suna/actions/runs/53122182668) | 13/16 | 564 ms | 335 ms | [JSON](measurements/connected/api28-1.1.json) |
+| 10 · 29 | [64/64](https://github.com/shresthashim/suna/actions/runs/53119130561) | [Passed](https://github.com/shresthashim/suna/actions/runs/53122189652) | 13/16 | 245 ms | 868 ms | [JSON](measurements/connected/api29-1.1.json) |
+| 14 · 34 | [64/64](https://github.com/shresthashim/suna/actions/runs/53119126894) | [Passed](https://github.com/shresthashim/suna/actions/runs/53122192980) | 13/16 | 432 ms | 1,204 ms | [JSON](measurements/connected/api34-1.1.json) |
+| 17 · 37 | [64/64](https://github.com/shresthashim/suna/actions/runs/53119119988) | [Passed](https://github.com/shresthashim/suna/actions/runs/53122179337) | 13/16 | 491 ms | 386 ms | [JSON](measurements/connected/api37-1.1.json) |
+
+The tests returned to Watch from Listen with zero rebuffers and zero audio underruns. The timings are single observations on shared runners. The [decoder checks](COMPATIBILITY.md#decode-results) record format outcomes separately. Apple Lossless, MPEG program stream and WMA did not produce audio on these images. Neither FLAC sample played on API 26.
+
+The Android 9 run exercises a [listener cleanup fix](https://github.com/shresthashim/suna/commit/ca180e6105f6f37c8898ec7f4cf1fe6b83eaf28e). It cancels a video observer from the instrumentation thread, leaves listener removal on the player looper and checks visible picture pixels in the player and fullscreen. The Android 17 runner verifies its AVD target before boot. All five runs used 4 KiB app pages.
+
+On Android 10 and later a separate fresh-install step saved and played a silent WAV with audio library access denied. The [release branch transfer](https://github.com/shresthashim/suna/actions/runs/53119114497) also passed the [live Audius check](#public-audius-transfer-on-android-14) with an independent CC0 recording. These are emulator results. The [Realme phone report](#preview-1-user-feedback) concerns an earlier build.
+
+The document save test compared every byte of the 24-bit, 96 kHz mono FLAC fixture with the file on disk. On Android 9, 10, 14 and 17 the test also confirmed that Suna reported the original format, sample rate, bit depth and channel count. On Android 8.0 the byte check runs even if the platform cannot inspect FLAC.
+
+### Mobile downloads for Suna 1.1.0
+
+Signed-out mobile Chromium at 393 × 852 opened all four APK links on the [repository page](https://github.com/shresthashim/suna) and both APK buttons on the [website](https://shresthashim.github.io/suna/). Each tap downloaded `suna.apk` with the exact signed bytes. The latest and versioned links returned matching APK and checksum files. Both public QR images decoded to the [latest release](https://github.com/shresthashim/suna/releases/latest).
+
+The [site checks](WEBSITE.md) covered 14 viewport sizes in Chromium, Firefox and WebKit. They exercise phone edges, download links, the offline feature preview, keyboard controls and playback. These checks use browser emulation.
 
 ## Online search and device downloads
 

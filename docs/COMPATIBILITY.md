@@ -1,6 +1,12 @@
 # Android playback checks
 
-These checks used Android emulators and synthetic media. The update checks used the signed GitHub APK. The playback and benchmark tables use test builds.
+These checks used Android emulators. The playback and benchmark tables use test builds with synthetic media. The separate Audius check used a public CC0 recording. The update checks used the signed GitHub APK.
+
+## Suna 1.1.0
+
+[Android 8.0, 9, 10, 14 and 17](TEST_REPORT.md#android-playback-and-upgrades) each passed 64 tests and a signed upgrade from Suna 1.0.0. The test table links each APK update, playback run and JSON report. The [Android 14 transfer](TEST_REPORT.md#public-audius-transfer-on-android-14) also checked the original WAV on disk against the source and started playback with online music disabled.
+
+On Android 8 and 9, use **Choose location** for device downloads. On Android 10 and later, **Save to Music** creates the file under `Music/Suna`. The [guide](ONLINE.md#save-a-file-for-offline-listening) explains which files Suna can find in the library.
 
 ## Development builds after 1.0.0
 
