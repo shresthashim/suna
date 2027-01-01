@@ -8,7 +8,7 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'">
   <title>Suna · Just listen. Stream music on Android</title>
-  <meta name="description" content="Search YouTube Music and Audius, listen with the screen off, and add streams to your own playlists. Download Suna, a free Android music and video player without ads.">
+  <meta name="description" content="Stream YouTube Music and Audius, listen with the screen off and save artist downloads for offline play. Get Suna, a free Android music and video player without ads.">
   <link rel="canonical" href="https://shresthashim.github.io/suna/">
   <meta property="og:title" content="Suna · Just listen.">
   <meta property="og:description" content="Stream songs from YouTube Music and Audius. Keep listening with the screen off, ad-free on Android.">
@@ -66,8 +66,8 @@
         </div>
         <div class="release">
           <svg aria-hidden="true"><use href="assets/controls.svg#android"/></svg>
-          Android 8.0+ <span>·</span> 3.5 MB <span>·</span>
-          <a href="https://github.com/shresthashim/suna/releases/latest">v1.0.0</a>
+          Android 8.0+ <span>·</span> 3.6 MB <span>·</span>
+          <a href="https://github.com/shresthashim/suna/releases/latest">v1.1.0</a>
         </div>
       </div>
       <div class="stage">
@@ -96,8 +96,16 @@
           <input type="radio" name="feature" id="online" checked aria-describedby="online-text">
           <label for="online"><svg aria-hidden="true"><use href="assets/controls.svg#search"/></svg>Search and stream</label>
           <div class="feature">
-            <p id="online-text">Open <strong>Search → Online</strong> and tap <strong>Enable online music</strong>. Find a song or artist on YouTube Music or switch to Audius. Tap a track to play it.</p>
+            <p id="online-text">Open <strong>Search → Online</strong> and tap <strong>Enable online music</strong>. Find a track on YouTube Music or Audius. Switch tabs and come back to the same results, right where you left off.</p>
             <div class="preview"><div class="phone"><img loading="lazy" alt="Online music showing the YouTube Music search field, Audius and the global chart" src="assets/online-search.png" width="576" height="1216"></div></div>
+          </div>
+        </div>
+        <div>
+          <input type="radio" name="feature" id="offline" aria-describedby="offline-text">
+          <label for="offline"><svg aria-hidden="true"><use href="assets/controls.svg#download"/></svg>Save songs offline</label>
+          <div class="feature">
+            <p id="offline-text">Tap the download arrow on an artist-enabled Audius track. Save the original file, check its audio quality and play it in airplane mode.</p>
+            <div class="preview"><img class="receipt" loading="lazy" alt="A Suna download saved to Music/Suna with 16-bit, 48 kHz stereo audio" src="assets/download-saved.png" width="480" height="529"></div>
           </div>
         </div>
         <div>
@@ -225,7 +233,7 @@
         </details>
         <details>
           <summary>Can I download songs for offline listening?</summary>
-          <p>On Audius, open the song menu and choose <strong>Download original</strong> when the artist allows it. Pick a folder on your phone. YouTube Music tracks are streaming only.</p>
+          <p>Yes. Open <strong>Audius → Downloads</strong> or choose <strong>Find a download on Audius</strong> from a song’s menu. Pick an artist-enabled recording and tap the download arrow. On Android 10 and up, <strong>Save to Music</strong> puts it in Music/Suna. Find it under <strong>Library → Downloads</strong>. You can also choose a folder on any supported Android version.</p>
         </details>
         <details>
           <summary>Can I use Suna offline?</summary>

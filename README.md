@@ -8,8 +8,8 @@ Suna starts offline. Open a concert video and tap **Listen** to keep the audio p
 
 [![Download the Suna APK for Android](brand/download-apk.svg)](https://github.com/shresthashim/suna/releases/latest/download/suna.apk)
 
-**[Download APK · 3.5 MB](https://github.com/shresthashim/suna/releases/latest/download/suna.apk)** · Android 8.0+<br>
-[1.0.0 · Stable](https://github.com/shresthashim/suna/releases/latest) · [Install](#install-on-android) · [SHA‑256](https://github.com/shresthashim/suna/releases/latest/download/SHA256SUMS)
+**[Download APK · 3.6 MB](https://github.com/shresthashim/suna/releases/latest/download/suna.apk)** · Android 8.0+<br>
+[1.1.0 · Stable](https://github.com/shresthashim/suna/releases/latest) · [Install](#install-on-android) · [SHA‑256](https://github.com/shresthashim/suna/releases/latest/download/SHA256SUMS)
 
 <details>
 <summary><strong>Scan the release QR code</strong></summary>
@@ -78,16 +78,21 @@ A filename alone doesn’t tell you the codec. Open **File details** to inspect 
 
 Open **Search → Online → Enable online music**. YouTube Music appears first. Audius is one tap away. You can skip local media access on the welcome screen.
 
-Search for a title or artist, paste a public song or playlist link, or browse the global charts. Pick a song and use the same player you use for your files.
+Search for a title or artist, paste a public song or playlist link, or browse the global charts. Switch from **Songs** to **Albums** and back. Suna keeps your results, loaded pages and scroll position for five minutes. Tap **Refresh** to search again.
 
 - **Song radio** previews related music before changing your queue.
 - **Playlists** let you review songs before saving a copy. Add local songs and videos to the same list.
-- **Downloads** are available for artist-enabled originals on Audius. Save a file to Music for airplane mode. YouTube Music tracks stream only.
 - **Lyrics** lets you ask LRCLIB for a matching recording. Your own LRC files take priority.
 
 Choose **Other versions** to change the current recording without rebuilding your queue. **Share song link** sends the public page to Android’s share sheet.
 
-If YouTube asks for sign-in, open the song in YouTube Music or tap **Try Audius** to search for the same title and artist. [Online listening guide](docs/ONLINE.md)
+## Save a song to your phone
+
+1. Open **Search → Online → Audius → Downloads**. Already listening to a song online? Open **⋯ → Find a download on Audius** and choose a matching recording.
+2. Tap the **download arrow** beside an artist-enabled track. On Android 10 and up, tap **Save to Music** to put the file in `Music/Suna`. On any supported version, tap **Choose location** to pick a folder.
+3. Check the saved file’s quality and tap **Play now** once it appears in your library. Find tracks saved to Music/Suna in **Library → Downloads**, even in airplane mode.
+
+Suna preserves the supplied file. The [download screens](docs/GALLERY.md#search-and-save-to-your-phone) show how to check the codec, sample rate and channels. Suna also reads source bit depth for supported FLAC and PCM WAV recordings. [Online listening guide](docs/ONLINE.md)
 
 ## Rediscover music you own
 
@@ -129,16 +134,16 @@ Turn off history or clear it in **Settings → Privacy & backup**. To stop savin
 3. Open **Suna**. Tap **Allow media access**, **Choose a folder** or **Skip for now**. You can stream from **Search → Online** without granting access to your files. If you already granted access, tap **Open library**.
 4. Pick a video in **Library → Videos**, tap **Listen** and lock the screen. Return to **Watch** to bring back the picture.
 
-**Updating from a GitHub preview?** Keep Suna installed. Save a local backup in **Settings → Privacy & backup**, open `suna.apk` and choose **Update**. Your library and home screen widgets stay in place.
+**Updating from 1.0.0 or a GitHub preview?** Keep Suna installed. Save a local backup in **Settings → Privacy & backup**, open `suna.apk` and choose **Update**.
 
-**Already on 1.0.0?** Open [**Settings → About Suna → Latest release on GitHub**](docs/screenshots/about.png) to check for a newer APK. This opens the release page only when you ask.
+Open [**Settings → About Suna → Latest release on GitHub**](docs/screenshots/about.png) to check for a newer APK. This opens the release page only when you ask.
 
-Suna 1.0.0 uses a dedicated GitHub signing key with [upgrade support for both previews](docs/RELEASE.md#updating-from-a-github-preview). If you are coming from 0.1.0, Android adds Internet permission for optional online music. You decide when to turn it on. [Check what a backup includes](docs/ARCHITECTURE.md#portable-library-backup).
+Suna 1.1.0 keeps the GitHub signing key and [upgrade support for both previews](docs/RELEASE.md#updating-from-a-github-preview). If you are coming from 0.1.0, Android adds Internet permission for optional online music. You decide when to turn it on. [Check what a backup includes](docs/ARCHITECTURE.md#portable-library-backup).
 
 <details>
 <summary><strong>Check your download or troubleshoot installation</strong></summary>
 
-Download the [checksum file](https://github.com/shresthashim/suna/releases/latest/download/SHA256SUMS) beside `suna.apk`. On Linux, run `sha256sum -c SHA256SUMS`. The SHA-256 of [Suna 1.0.0](https://github.com/shresthashim/suna/releases/tag/v1.0.0) is `eb9bb9735f185fa6039e0cec36300b49d74943051ebfd97a7a407f2a0317cfb0`.
+Download the [checksum file](https://github.com/shresthashim/suna/releases/latest/download/SHA256SUMS) beside `suna.apk`. On Linux, run `sha256sum -c SHA256SUMS`. Both files should come from the [same GitHub release](https://github.com/shresthashim/suna/releases/latest). See [signature verification](docs/RELEASE.md#verify-a-github-download) for the signing certificates.
 
 - **App not installed** — Check for a different Suna installation, a newer version, limited storage or a device policy. Keep your library backup and existing installation until you know why Android refused the update.
 - **No songs or videos** — Open **Settings → Media library**, check access and filters, and refresh. On recent Android versions, video and music permissions are separate.
@@ -219,7 +224,7 @@ If something goes wrong, [check known issues](docs/KNOWN_ISSUES.md) or [report a
 
 | Start here | What you’ll find |
 | --- | --- |
-| [Online guide](docs/ONLINE.md) · [Widgets](docs/FEATURES.md#home-screen-widgets) · [Calendar](docs/FEATURES.md#rediscover-your-library) | Search and download limits, widget sizes, local mixes and how day replay works |
+| [Online guide](docs/ONLINE.md) · [Widgets](docs/FEATURES.md#home-screen-widgets) · [Calendar](docs/FEATURES.md#rediscover-your-library) | Search tabs, offline downloads, file quality, widget sizes and day replay |
 | [Feature report](docs/FEATURES.md) · [Product](docs/PRODUCT_SPEC.md) · [Design system](docs/DESIGN_SYSTEM.md) | What works, how to try it, three identity studies and design tokens |
 | [Architecture](docs/ARCHITECTURE.md) · [Stack](docs/TECH_STACK.md) | Storage, queue ownership, audio processing and Android compatibility |
 | [Research](docs/RESEARCH.md) · [Sample library](#try-the-sample-library) · [Versions](gradle/libs.versions.toml) · [Licenses](docs/DEPENDENCIES.md) | Source references, pinned dependencies and license inventory |

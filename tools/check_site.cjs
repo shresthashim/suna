@@ -41,6 +41,7 @@ async function checkControls(page) {
   await page.locator('#stream-guide').click();
   const features = page.locator('.choices label');
   assert.ok(await page.locator('#online').isChecked());
+  assert.equal(await page.locator('label[for="offline"]').count(), 1);
   for (const label of await features.all()) {
     await label.click();
     const current = page.locator('.feature:visible');
@@ -50,6 +51,12 @@ async function checkControls(page) {
       return image.complete && image.naturalWidth > 0;
     });
     assert.equal(await current.count(), 1);
+    if (await current.locator('.receipt').count()) {
+      const frame = await current.locator('.receipt').boundingBox();
+      assert.ok(frame && frame.width >= 200 && frame.x >= 0 &&
+        frame.x + frame.width <= page.viewportSize().width, 'offline screenshot is readable and in bounds');
+      assert.match(await current.innerText(), /Audius/);
+    }
     assert.equal(await label.getAttribute('for'), await page.locator('.choices :checked').getAttribute('id'));
     if (await current.locator('#watch-demo').count()) {
       await page.locator('#watch-demo').click();
