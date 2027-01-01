@@ -67,7 +67,7 @@
         <div class="release">
           <svg aria-hidden="true"><use href="assets/controls.svg#android"/></svg>
           Android 8.0+ <span>·</span> 3.6 MB <span>·</span>
-          <a href="https://github.com/shresthashim/suna/releases/latest">v1.2.1</a>
+          <a href="https://github.com/shresthashim/suna/releases/latest">v1.2.2</a>
         </div>
       </div>
       <div class="stage">
@@ -104,8 +104,8 @@
           <input type="radio" name="feature" id="offline" aria-describedby="offline-text">
           <label for="offline"><svg aria-hidden="true"><use href="assets/controls.svg#download"/></svg>Save songs offline</label>
           <div class="feature">
-            <p id="offline-text">Tap the arrow beside a YouTube Music song. Choose Opus or M4A when both are offered. Tap <strong>Save to Music</strong> and find it in <strong>Library → Downloads</strong>.</p>
-            <div class="preview"><img class="receipt" loading="lazy" alt="Choose Opus or M4A to save Amber light by Mira to Music/Suna" src="assets/youtube-offer.png" width="480" height="657"></div>
+            <p id="offline-text">Tap the arrow beside a YouTube Music song. Choose Opus, M4A or AAC when available. On Android 10+, tap <strong>Save to Music</strong> to find it in <strong>Library → Downloads</strong>. On Android 8 or 9, use <strong>Choose location</strong>.</p>
+            <div class="preview"><img class="receipt" loading="lazy" alt="Choose Opus, M4A or AAC to save Amber light by Mira to Music/Suna" src="assets/youtube-offer.png" width="480" height="657"></div>
           </div>
         </div>
         <div>
@@ -237,11 +237,15 @@
         </details>
         <details>
           <summary>How do I turn on faster downloads?</summary>
-          <p>It’s automatic. When a YouTube Music song supports it, Suna downloads two parts at once and saves one file at the original quality. Speed depends on the server and your connection.</p>
+          <p>Choose Opus or M4A and turn on <strong>Parallel download</strong> when available. Suna can fetch two parts at once. The switch starts off for each new save. Speed depends on the server and your connection.</p>
         </details>
         <details>
           <summary>Which audio format should I choose?</summary>
-          <p>Suna saves the audio at its source quality. Use Opus in Suna or choose M4A if you want to use the file with more players. The available formats depend on the song.</p>
+          <p>Choose Opus for listening in Suna or M4A for compatibility with more players. AAC saves the same recording as an .aac file. Suna keeps the original audio quality.</p>
+        </details>
+        <details>
+          <summary>What if a file is declined after I tap Save?</summary>
+          <p>If <strong>Try another format</strong> appears, choose AAC when offered and tap <strong>Save to Music</strong> again. You can also select AAC from the start. Some songs have no other format.</p>
         </details>
         <details>
           <summary>Can I use Suna offline?</summary>

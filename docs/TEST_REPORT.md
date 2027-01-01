@@ -2,7 +2,7 @@
 
 Start with the [Android playback checks](COMPATIBILITY.md) for comparable results across versions. The dated checkpoints below record what changed and which checks ran at each stage. Test totals grew as new cases were added.
 
-- [Download recovery on Android](#download-recovery-on-android) · [Live file requests](#live-file-requests-and-aac)
+- [Suna 1.2.2 on GitHub](#suna-122-on-github) · [Signed updates](#signed-updates-from-121) · [Mobile links](#mobile-downloads-for-suna-122) · [Download recovery on Android](#download-recovery-on-android) · [Live file requests](#live-file-requests-and-aac)
 - [Suna 1.2.1 on GitHub](#suna-121-on-github) · [Signed updates](#signed-updates-from-120) · [Mobile links](#mobile-downloads-for-suna-121) · [Android playback](#parallel-downloads-on-android) · [Download speed and audio quality](#download-speed-and-audio-quality)
 - [Suna 1.2.0 on GitHub](#suna-120-on-github) · [Signed updates](#signed-updates-from-110) · [Mobile links](#mobile-downloads-for-suna-120) · [YouTube Music downloads](#saving-youtube-music-audio) · [Source audio checks](#source-quality-and-live-transfers)
 - [Suna 1.1.0 on GitHub](#suna-110-on-github) · [Signed updates](#android-playback-and-upgrades) · [Live download](#public-audius-transfer-on-android-14) · [Mobile links](#mobile-downloads-for-suna-110)
@@ -11,6 +11,38 @@ Start with the [Android playback checks](COMPATIBILITY.md) for comparable result
 - [Permissions and recovery](#permissions-document-selection-and-storage-recovery) · [Limited access](#guidance-for-limited-libraries) · [SD cards](#removable-storage) · [Changing media IDs](#reconnecting-a-card-on-android-81)
 - [Mixed playlists](#mixed-playlist-editing) · [Shuffle and Play next](#play-next-during-shuffle) · [Power and interruptions](#power-interruptions-and-output)
 - [Large collections](PERFORMANCE.md#runtime-pass) · [Startup measurements](PERFORMANCE.md) · [Release checks](RELEASE.md)
+
+## Suna 1.2.2 on GitHub
+
+[Stable APK](https://github.com/shresthashim/suna/releases/download/v1.2.2/suna.apk) · [Source `4e43ca4`](https://github.com/shresthashim/suna/commit/4e43ca47a44ed1178bca3ca8c8886f366b893914) · [Release notes](https://github.com/shresthashim/suna/releases/tag/v1.2.2) · [Download recovery](#download-recovery-on-android)
+
+The signed APK is `com.suna.player` version 1.2.2, code 8, **3,598,813 bytes**. The [release verifier](../tools/verify_github.py) checked the source revision, package, file alignment, certificates and signing history for Android API levels 26 through 37. All 270 package entries matched the local unsigned build. The five update checks and the public release used the same file.
+
+```text
+323c769ba10a70918936e36c45bb54b86a624048436f8f7916169504d00b9ccb  suna.apk
+```
+
+The [release build](https://github.com/shresthashim/suna/actions/runs/53163910995) passed 27 core and 141 app JVM tests, 48 repository checks, Android lint, browser checks, profile matching, APK inspection and Android App Bundle verification. Local debug and release lint each reported one shortcut hint with zero warnings and zero errors. The [profile checks](PERFORMANCE.md#suna-122-playback-profiles) matched all startup and baseline rules. The Android manifest differs from 1.2.1 only in the version and code. All four database schemas and 146 dependency coordinates are unchanged.
+
+The local unsigned APK measured 3,587,253 bytes and the hosted unsigned APK measured 3,587,261 bytes. Both passed package inspection. The two build environments produced different unsigned archives. Use the signed APK digest above for public downloads.
+
+### Signed updates from 1.2.1
+
+Each [upgrade test](../tools/upgrade_test.py) verified the signed draft, installed the published 1.2.1 on a clean x86_64 emulator, completed onboarding and created a playlist. After updating to 1.2.2, the app retained its Android UID, opened the playlist and kept onboarding complete. The online catalog continued to ask for consent.
+
+| Android · API | Signed update |
+| --- | --- |
+| 8.0 · 26 | [Passed](https://github.com/shresthashim/suna/actions/runs/53164060521) |
+| 9 · 28 | [Passed](https://github.com/shresthashim/suna/actions/runs/53164064337) |
+| 10 · 29 | [Passed](https://github.com/shresthashim/suna/actions/runs/53164067801) |
+| 14 · 34 | [Passed](https://github.com/shresthashim/suna/actions/runs/53164071283) |
+| 17 · 37 | [Passed](https://github.com/shresthashim/suna/actions/runs/53164075578) |
+
+Physical device checks remain open. See [the phone checklist](RELEASE.md#on-device-checks) and [live transfer results](#live-file-requests-and-aac).
+
+### Mobile downloads for Suna 1.2.2
+
+The [latest release](https://github.com/shresthashim/suna/releases/latest) redirected to 1.2.2. Both the versioned and latest URLs returned identical APK and checksum files. The downloaded APK matched the draft byte for byte and passed the GitHub verifier again. All four older stable releases and both previews link to the new download and keep their own assets.
 
 ## Download recovery on Android
 

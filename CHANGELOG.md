@@ -1,5 +1,16 @@
 # Changes
 
+## 1.2.2 · 1 January 2027
+
+### Save a song after a file request fails
+
+- Opus and M4A start with a single request again. Turn on **Parallel download** for an eligible file if you want to try two requests at once.
+- Choose **AAC** when the recording also offers an audio playlist. Suna checks the complete track and saves the original frames as an `.aac` file.
+- If the service declines one file, **Try another format** keeps the same song selected. Confirm the new format and destination before Suna saves anything. Sign-in, rate limits and incomplete files have separate messages.
+- Fixed an Opus check that could reject a valid file if the search result had an outdated duration.
+
+[Download help](docs/ONLINE.md#if-a-file-is-declined-after-save) · [Android tests](docs/TEST_REPORT.md#download-recovery-on-android) · [Live file checks](docs/TEST_REPORT.md#live-file-requests-and-aac)
+
 ## 1.2.1 · 1 January 2027
 
 ### Faster YouTube Music downloads
