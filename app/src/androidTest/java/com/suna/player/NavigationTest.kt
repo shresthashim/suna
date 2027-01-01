@@ -49,6 +49,7 @@ class NavigationTest {
 
     // AndroidView and SurfaceView pixels aren't part of a Compose semantics screenshot.
     // Sample the red mountains of our fixture away from transport icons and subtitles.
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     private fun expectVideoFrame() {
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
         val start = android.os.SystemClock.elapsedRealtime()
@@ -79,7 +80,15 @@ class NavigationTest {
         try {
             screen.waitUntil(8_000, hasPicture)
         } catch (timeout: ComposeTimeoutException) {
-            throw AssertionError("Expected visible video. Frames $frames, captures $screenshots, best $best/19", timeout)
+            val playback = screen.runOnUiThread {
+                val player = (screen.activity.application as Suna).engine.value?.player
+                if (player == null) "disconnected" else with(player) {
+                    "state=$playbackState position=$currentPosition/$duration " +
+                        "surface=$surfaceSize video=${currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO)}"
+                }
+            }
+            throw AssertionError("Expected visible video. Frames $frames, captures $screenshots, " +
+                "best $best/19, $playback", timeout)
         }
     }
 
@@ -163,22 +172,31 @@ class NavigationTest {
             waitFor(hasText(name))
             screen.onNodeWithText(name).performClick()
             waitFor(hasContentDescription("Fullscreen"))
-            expectVideoFrame()
-            screen.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
-            screen.waitUntil(3_000) { !screen.activityRule.scenario.state.isAtLeast(Lifecycle.State.STARTED) }
-            screen.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
-            waitFor(hasContentDescription("Fullscreen"))
-            expectVideoFrame()
-            screen.onNodeWithContentDescription("Fullscreen").performClick()
-            waitFor(hasContentDescription("Listen only"))
-            expectVideoFrame()
-            screen.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-            waitFor(hasContentDescription("Fullscreen"))
-            expectVideoFrame()
-            screen.onNodeWithContentDescription("Fullscreen").performClick()
-            waitFor(hasContentDescription("Listen only"))
-            expectVideoFrame()
-            screen.onNodeWithContentDescription("Listen only").performClick()
+            // Keep the 12-second fixture playing while slower emulators change activities and surfaces.
+            val player = checkNotNull(app.engine.value).player
+            val previousRepeat = screen.runOnUiThread {
+                player.repeatMode.also { player.repeatMode = Player.REPEAT_MODE_ONE }
+            }
+            try {
+                expectVideoFrame()
+                screen.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+                screen.waitUntil(3_000) { !screen.activityRule.scenario.state.isAtLeast(Lifecycle.State.STARTED) }
+                screen.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+                waitFor(hasContentDescription("Fullscreen"))
+                expectVideoFrame()
+                screen.onNodeWithContentDescription("Fullscreen").performClick()
+                waitFor(hasContentDescription("Listen only"))
+                expectVideoFrame()
+                screen.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+                waitFor(hasContentDescription("Fullscreen"))
+                expectVideoFrame()
+                screen.onNodeWithContentDescription("Fullscreen").performClick()
+                waitFor(hasContentDescription("Listen only"))
+                expectVideoFrame()
+                screen.onNodeWithContentDescription("Listen only").performClick()
+            } finally {
+                screen.runOnUiThread { player.repeatMode = previousRepeat }
+            }
             waitFor(hasContentDescription("Minimize player"))
             checkReturnToWatch(app)
             screen.onNodeWithContentDescription("Equalizer").performClick()
