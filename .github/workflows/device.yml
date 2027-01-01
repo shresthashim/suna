@@ -101,7 +101,7 @@ jobs:
           case "$platform" in
             # The API 28 default image is still distributed under the preview license.
             28) target=google_apis ;;
-            37) platform=37.2 ;;
+            37) platform=37.0; target=google_apis_ps16k ;;
           esac
           image="system-images;android-$platform;$target;x86_64"
           sdkmanager --install "emulator" "$image"
@@ -118,7 +118,7 @@ jobs:
           gpu=swiftshader
           if [[ "$API_LEVEL" == 37 ]]; then
             # The default translator aborts in system_server when persisting task snapshots.
-            gpu=off
+            gpu=lavapipe
           fi
           emulator -avd suna-test -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot \
             -gpu "$gpu" -memory 3072 -cores 2 > "$RUNNER_TEMP/emulator.log" 2>&1 &
