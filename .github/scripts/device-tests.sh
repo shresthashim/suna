@@ -1,6 +1,19 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+if [[ "${GITHUB_ACTIONS:-}" != true || "${ANDROID_SERIAL:-}" != emulator-* ]] ||
+  [[ "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" != 1 &&
+     "$(adb shell getprop ro.boot.qemu | tr -d '\r')" != 1 ]]; then
+  echo 'Run only on the disposable Actions emulator.'
+  exit 1
+fi
+
+on_failure() {
+  # Limit diagnostics to exceptions on this disposable image. Keep the full device log private.
+  adb logcat -d -b crash -v brief AndroidRuntime:E '*:S' | tail -40 || true
+}
+trap on_failure ERR
+
 adb logcat -G 16M
 adb install app/build/outputs/apk/debug/app-debug.apk
 adb install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
@@ -20,6 +33,9 @@ if (( API_LEVEL >= 29 )); then
     exit 1
   fi
   echo 'Saved and played an original on a fresh install without library access.'
+  # Do not carry playback, preferences or services from the isolated test into the suite.
+  adb shell am force-stop com.suna.player
+  adb shell pm clear com.suna.player | grep -Fx Success
 fi
 if ! adb shell am instrument -w -r --no-window-animation \
   "${options[@]}" \
@@ -27,10 +43,11 @@ if ! adb shell am instrument -w -r --no-window-animation \
   # A system service can terminate the runner before it prints a JUnit result.
   echo '::error::Android instrumentation terminated early.'
   tail -30 "$report"
+  on_failure
   exit 1
 fi
 if ! python3 tools/device_report.py --instrumentation "$report" > "$RUNNER_TEMP/results.json"; then
-  grep -B 5 -A 8 '^INSTRUMENTATION_STATUS: stack=' "$report" || true
+  grep -B 5 -A 26 '^INSTRUMENTATION_STATUS: stack=' "$report" || true
   tail -30 "$report"
   exit 1
 fi
