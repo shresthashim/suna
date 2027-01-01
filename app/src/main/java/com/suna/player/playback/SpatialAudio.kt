@@ -9,6 +9,7 @@ import com.suna.player.Suna
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 data class SpatialState(val supported: Boolean, val detail: String)
@@ -18,14 +19,15 @@ class SpatialAudio(app: Suna, private val manager: AudioManager) : AutoCloseable
     private data class Target(val session: Int, val enabled: Boolean, val headphones: Boolean)
     private val targets = Channel<Target>(Channel.CONFLATED)
     private var requested: Target? = null
-    val status = MutableStateFlow<SpatialState?>(null)
+    private val _status = MutableStateFlow<SpatialState?>(null)
+    val status = _status.asStateFlow()
 
     init {
         app.scope.launch(Dispatchers.IO) {
             val legacy = if (Build.VERSION.SDK_INT < 32) LegacyEffect() else null
             try {
                 for (target in targets) {
-                    status.value = try {
+                    _status.value = try {
                         if (Build.VERSION.SDK_INT >= 32) systemState()
                         else checkNotNull(legacy).sync(target)
                     } catch (_: RuntimeException) {

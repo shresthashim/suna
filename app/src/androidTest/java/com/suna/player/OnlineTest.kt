@@ -4,8 +4,11 @@ import androidx.annotation.OptIn
 import androidx.core.net.toUri
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSpec
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.suna.player.data.Pref
 import com.suna.player.online.Audius
+import com.suna.player.online.ProviderLyrics
 import com.suna.player.online.parseResults
 import com.suna.player.online.parsePage
 import com.suna.player.online.Discovery
@@ -14,7 +17,9 @@ import com.suna.player.online.CatalogError
 import com.suna.player.playback.resolveSource
 import com.suna.player.playback.playable
 import java.io.IOException
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
@@ -24,6 +29,32 @@ import org.junit.runner.RunWith
 @OptIn(UnstableApi::class)
 @RunWith(AndroidJUnit4::class)
 class OnlineTest {
+    @Test fun disablingOnlineMusicClearsLyricsAndRejectsLateResults() = runBlocking {
+        val app = ApplicationProvider.getApplicationContext<Suna>()
+        val catalog = app.catalog
+        val initial = app.settings.read()[Pref.online]
+        val previous = catalog.onlineLyrics.value
+        suspend fun switchOnline(enabled: Boolean) {
+            app.settings.set(Pref.online, enabled)
+            withTimeout(10_000) { app.settings.values.first { it?.get(Pref.online) == enabled } }
+        }
+
+        // Supply a result directly. The test never contacts a provider.
+        val result = ProviderLyrics("audius:example", "Test caption")
+        try {
+            switchOnline(true)
+            catalog.setOnlineLyrics(result)
+            assertEquals(result, catalog.onlineLyrics.value)
+            switchOnline(false)
+            withTimeout(10_000) { catalog.onlineLyrics.first { it == null } }
+            catalog.setOnlineLyrics(result)
+            assertNull(catalog.onlineLyrics.value)
+        } finally {
+            switchOnline(initial)
+            catalog.setOnlineLyrics(previous)
+        }
+    }
+
     private fun entry(id: String) = JSONObject()
         .put("id", id).put("title", "Blue").put("duration", 90)
         .put("user", JSONObject().put("name", "Mira"))

@@ -9,6 +9,7 @@ import android.os.Looper
 import android.provider.MediaStore
 import androidx.room.withTransaction
 import com.suna.player.domain.isHidden
+import com.suna.player.online.ProviderLyrics
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 import java.time.LocalDate
@@ -121,8 +122,16 @@ class Catalog(
 ) {
     val dao = db.library()
     val indexer = Indexer(context, dao)
-    val messages = MutableSharedFlow<String>(extraBufferCapacity = 16)
-    internal val onlineLyrics = MutableStateFlow<com.suna.player.online.ProviderLyrics?>(null)
+    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 16)
+    val messages = _messages.asSharedFlow()
+    private val _onlineLyrics = MutableStateFlow<ProviderLyrics?>(null)
+    internal val onlineLyrics = _onlineLyrics.asStateFlow()
+
+    internal fun setOnlineLyrics(lyrics: ProviderLyrics?) {
+        // A response can complete after the listener has disabled online music.
+        _onlineLyrics.value = lyrics?.takeIf { settings.values.value?.get(Pref.online) == true }
+    }
+
     private val details = MutableStateFlow<Map<String, StreamResult>>(emptyMap())
     internal fun detailsFor(uri: String) = details.value[uri]
     internal fun rememberDetails(results: List<StreamResult>, replace: Boolean = true) {
@@ -153,7 +162,7 @@ class Catalog(
             onlineEnabled.collect {
                 if (!it) {
                     details.value = emptyMap()
-                    onlineLyrics.value = null
+                    setOnlineLyrics(null)
                 }
             }
         }
@@ -203,7 +212,7 @@ class Catalog(
     private var scheduled: Job? = null
     private var recheckDrive = false
 
-    fun report(text: String) { messages.tryEmit(text) }
+    fun report(text: String) { _messages.tryEmit(text) }
 
     fun task(failure: String = "Couldn't save that change", block: suspend () -> Unit): Job =
         scope.launch(Dispatchers.IO) {

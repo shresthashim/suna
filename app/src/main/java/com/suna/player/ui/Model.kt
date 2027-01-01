@@ -78,7 +78,7 @@ class Model(application: Application, savedState: SavedStateHandle) : AndroidVie
                 ensureActive()
                 if (!app.onlineEnabled || current?.uri != uri) return@launch
                 if (result == null) catalog.report("No close lyric match found. You can choose a local LRC file.")
-                else catalog.onlineLyrics.value = result
+                else catalog.setOnlineLyrics(result)
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
