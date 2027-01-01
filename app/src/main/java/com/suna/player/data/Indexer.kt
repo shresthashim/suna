@@ -91,9 +91,9 @@ class Indexer(private val context: Context, private val dao: LibraryDao) {
                         for (video in listOf(false, true)) {
                             val key = "store:$volume:$video"
                             if (key !in allowed.sources) continue
-                            val partial = video && allowed.selectedVideos != null
+                            val selection = if (video) allowed.selectedVideos else allowed.selectedAudio
                             attempt(key) {
-                                indexVolume(key, volume, video, partial, force, change)
+                                indexVolume(key, volume, video, selection, force, change)
                             }
                         }
                     }
@@ -133,8 +133,9 @@ class Indexer(private val context: Context, private val dao: LibraryDao) {
         }
 
     private suspend fun indexVolume(
-        key: String, volume: String, video: Boolean, partial: Boolean, force: Boolean, change: Boolean,
+        key: String, volume: String, video: Boolean, selection: Set<String>?, force: Boolean, change: Boolean,
     ) {
+        val partial = selection != null
         val base = if (video) MediaStore.Video.Media.getContentUri(volume) else MediaStore.Audio.Media.getContentUri(volume)
         val old = dao.checkpoint(key)
         val version: String
@@ -145,8 +146,9 @@ class Indexer(private val context: Context, private val dao: LibraryDao) {
             if (!force && !partial && old?.version == version && old.generation == generation) return
         } else {
             val now = android.os.SystemClock.elapsedRealtime()
-            if (!force && !change && old != null && now - (legacyUpdates[key] ?: -60_000L) < 60_000L) return
-            version = "legacy"
+            version = "legacy:$partial"
+            if (!partial && !force && !change && old?.version == version &&
+                now - (legacyUpdates[key] ?: -60_000L) < 60_000L) return
             generation = 0
         }
         val previous = dao.files(key).associateBy { it.uri }
@@ -167,8 +169,16 @@ class Indexer(private val context: Context, private val dao: LibraryDao) {
         val alive = hashSetOf<String>()
         val skipped = hashSetOf<String>()
         val changes = arrayListOf<Media>()
-        val where = if (incremental) Columns.GENERATION_MODIFIED + " > ?" else null
-        val args = if (where != null) arrayOf(old!!.generation.toString()) else null
+        val where = when {
+            incremental -> Columns.GENERATION_MODIFIED + " > ?"
+            partial && !video && Build.VERSION.SDK_INT >= 29 -> Columns.RELATIVE_PATH + " = ?"
+            else -> null
+        }
+        val args = when {
+            incremental -> arrayOf(old.generation.toString())
+            where != null -> arrayOf("$MUSIC_DOWNLOADS/")
+            else -> null
+        }
         val cursor = resolver.query(base, projection, where, args, null) ?: error("No media cursor")
         cursor.use { c ->
             val columns = c.columnNames.withIndex().associate { it.value to it.index }
@@ -179,6 +189,7 @@ class Indexer(private val context: Context, private val dao: LibraryDao) {
                 currentCoroutineContext().ensureActive()
                 val id = num(Columns._ID)
                 val uri = ContentUris.withAppendedId(base, id).toString()
+                if (selection != null && uri !in selection) continue
                 val file = str(Columns.DISPLAY_NAME).ifBlank { "Untitled" }
                 if (isPlaylist(file, str(Columns.MIME_TYPE))) {
                     skipped.add(uri)

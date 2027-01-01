@@ -57,6 +57,8 @@ private fun JSONObject.track(): StreamResult? {
             isNull("download_conditions") && optJSONObject("access")?.optBoolean("download") == true,
         uploader = text("user_id").takeIf(idPattern::matches),
         permalink = publicPath(text("permalink")),
+        // Some storage nodes label lossless files as generic binary data. Keep only a known suffix.
+        originalExtension = originalExtension(text("orig_filename")),
     )
 }
 

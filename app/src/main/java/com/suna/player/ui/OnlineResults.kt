@@ -12,7 +12,9 @@ import com.suna.player.design.*
 import com.suna.player.design.Dimensions.edge
 import com.suna.player.online.*
 
-internal fun LazyListScope.onlineResults(model: Model, search: OnlineSearch, request: Discovery) {
+internal fun LazyListScope.onlineResults(
+    model: Model, search: OnlineSearch, request: Discovery, download: OnlineDownload,
+) {
     val page = search.page
     val source = request.provider.label
     val mix = page.selected
@@ -51,7 +53,7 @@ internal fun LazyListScope.onlineResults(model: Model, search: OnlineSearch, req
                 }
             }
             request is Discovery.Related -> "Similar songs on $source. Your queue stays as it is until you press play."
-            downloads -> "Use a song’s options to save the artist’s original file."
+            downloads -> "Tap the download arrow to save the artist’s original file."
             else -> null
         }
         if (hint != null) Text(hint, Modifier.padding(horizontal = edge, vertical = 4.dp),
@@ -76,7 +78,15 @@ internal fun LazyListScope.onlineResults(model: Model, search: OnlineSearch, req
         val cover by produceState<Art?>(null, hit.item.uri, hit.cover) {
             value = Artwork.onlineCover(model.app, hit)
         }
-        TrackRow(track, art = cover, subtitle = if (hit.downloadable) "↓  " + track.artist else track.artist) {
+        val save: (@Composable () -> Unit)? = if (hit.downloadable && track.provider == Provider.Audius) {
+            {
+                Action(R.drawable.ic_download, "Download " + track.title, tint = colors.primary) {
+                    download.inspect(track)
+                }
+                Action(R.drawable.ic_more, "Options for " + track.title, size = 20.dp) { model.track(track) }
+            }
+        } else null
+        TrackRow(track, art = cover, subtitle = track.artist, tail = save) {
             if (selection) model.play(tracks, index) else model.play(listOf(track))
         }
     }

@@ -74,7 +74,7 @@ Enable **Search → Online** to listen without granting access to local media. S
 | Paste a public link | Open supported song, artist, album and playlist links in the matching catalog. |
 | Browse a chart or choose Song radio | Explore global charts, weekly Audius genres or songs related to the one you chose. Play, shuffle, queue or save the selection. |
 | Find a public playlist | Check the available count, review the order and save a personal copy of the track references. Add local music or video later. |
-| Find downloads on Audius | Save an artist-enabled original to a folder you choose. Play the saved copy offline from your library. |
+| Find downloads on Audius | Tap the download arrow to save an artist-enabled file. Choose a folder or save directly to Music/Suna on Android 10 and later. Check the file quality and play the device copy offline from Library → Downloads. |
 | Share song link | Choose an Android app and send the public YouTube Music or Audius page. The stream address stays private. |
 | Open Lyrics on a stream | Request a close LRCLIB match, or load local text. Imported words take priority. |
 | Try another player or service | Open a song in YouTube Music or use **Try Audius** to look up the title and artist there. |

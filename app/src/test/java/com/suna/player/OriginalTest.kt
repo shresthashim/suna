@@ -8,6 +8,46 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class OriginalTest {
+    @Test fun genericBinaryRequiresAKnownSuffixAndNeverOverridesAnExplicitType() {
+        assertEquals("flac", originalExtension("master.FLAC"))
+        assertNull(originalExtension("master.flac.exe"))
+        assertNull(originalExtension("flac"))
+        assertEquals(OriginalType.Flac, downloadType("application/octet-stream; charset=binary", "flac"))
+        assertEquals(OriginalType.Mp3, downloadType("audio/mpeg", "flac"))
+        assertNull(downloadType("application/octet-stream", "exe"))
+        assertNull(downloadType("application/octet-stream", null))
+        assertNull(downloadType("text/html", "flac"))
+    }
+
+    @Test fun validateContainerBeforeWritingAndKeepEveryOriginalByte() {
+        val headers = listOf(
+            OriginalType.Wave to "RIFF....WAVE".toByteArray(),
+            OriginalType.Flac to "fLaC".toByteArray() + byteArrayOf(-128, 0, 0, 34),
+            OriginalType.Aiff to "FORM....AIFF".toByteArray(),
+            OriginalType.M4a to "....ftypM4A ".toByteArray(),
+            OriginalType.Mp3 to "ID3".toByteArray(),
+            OriginalType.Mp3 to byteArrayOf(-1, -5),
+            OriginalType.Aac to byteArrayOf(-1, -15),
+            OriginalType.Ogg to "OggS".toByteArray(),
+            OriginalType.Opus to "OggS".toByteArray(),
+        )
+        for ((type, header) in headers) {
+            val original = header + ByteArray(128)
+            val input = original.inputStream().buffered()
+            input.checkContainer(type)
+            assertArrayEquals(original, input.readBytes())
+            assertThrows(DownloadUnavailable::class.java) {
+                "<html>server error</html>".byteInputStream().buffered().checkContainer(type)
+            }
+            assertThrows(DownloadUnavailable::class.java) {
+                header.inputStream().buffered().checkContainer(type)
+            }
+        }
+        assertThrows(DownloadUnavailable::class.java) {
+            ("RIFF....WAVE".toByteArray() + ByteArray(64)).inputStream().buffered().checkContainer(OriginalType.Flac)
+        }
+    }
+
     @Test fun originalExtensionComesFromAudioMimeAndNeverFromTheTitle() {
         val hit = streamResult("song1", "../track.exe", "A/B\u202e", "", 8, null)!!
         val file = Original(hit, OriginalType.Wave, 300)

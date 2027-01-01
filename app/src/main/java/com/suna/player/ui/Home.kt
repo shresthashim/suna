@@ -26,6 +26,7 @@ val homeSections = listOf("Recently played", "Recently added", "Music videos", "
 
 internal fun collection(items: List<Item>, name: String, key: String = ""): List<Item> = when (name) {
     "Songs" -> items.filterNot(Item::video)
+    "Downloads" -> items.filter { it.downloaded }
     "Music videos" -> items.filter(Item::musicVideo)
     "Videos" -> items.filter(Item::video)
     "Albums" -> items.filter { it.album == key }.sortedBy { it.media.track }

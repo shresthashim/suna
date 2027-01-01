@@ -8,6 +8,16 @@ report="$RUNNER_TEMP/instrumentation.txt"
 options=()
 if [[ "$API_LEVEL" == 34 ]]; then
   options+=(-e sunaFixtures true)
+  # Run before any other test can grant music library access to the app.
+  fresh="$RUNNER_TEMP/owned-download.txt"
+  adb shell am instrument -w -r --no-window-animation -e sunaFreshInstall true \
+    -e class 'com.suna.player.DownloadTest#saveFromOnlineResultsThenPlayTheLocalFileWithOnlineMusicOff' \
+    com.suna.player.test/androidx.test.runner.AndroidJUnitRunner > "$fresh"
+  if ! grep -Fxq "OK (1 test)" "$fresh" || ! grep -Fxq "INSTRUMENTATION_CODE: -1" "$fresh"; then
+    tail -75 "$fresh"
+    exit 1
+  fi
+  echo 'Saved and played an original on a fresh install without library access.'
 fi
 adb shell am instrument -w -r --no-window-animation \
   "${options[@]}" \
@@ -26,8 +36,10 @@ cat "$RUNNER_TEMP/results.json"
 } >> "$GITHUB_STEP_SUMMARY"
 
 if [[ "$API_LEVEL" == 34 ]]; then
-  # Only the named synthetic demo. Never collect a device screenshot, recording or filesystem dump.
+  # Only the named synthetic screens. Never collect a device recording or filesystem dump.
   mkdir -p "$RUNNER_TEMP/fixtures"
-  adb exec-out run-as com.suna.player cat files/online-search.png > "$RUNNER_TEMP/fixtures/online-search.png"
-  file "$RUNNER_TEMP/fixtures/online-search.png" | grep -F 'PNG image data'
+  for screen in online-search download-offer download-saved; do
+    adb exec-out run-as com.suna.player cat "files/$screen.png" > "$RUNNER_TEMP/fixtures/$screen.png"
+    file "$RUNNER_TEMP/fixtures/$screen.png" | grep -F 'PNG image data'
+  done
 fi

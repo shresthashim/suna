@@ -38,7 +38,7 @@ import androidx.compose.foundation.rememberScrollState
 import com.suna.player.online.*
 
 @Composable
-internal fun OnlineScreen(search: OnlineSearch = ui.online) {
+internal fun OnlineScreen(search: OnlineSearch = ui.online, download: OnlineDownload = ui.download) {
     val model = ui
     DisposableEffect(search) { onDispose { search.cancel() } }
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -105,7 +105,7 @@ internal fun OnlineScreen(search: OnlineSearch = ui.online) {
                 }
             }
             when {
-                request != null -> onlineResults(model, search, request)
+                request != null -> onlineResults(model, search, request, download)
                 search.error != null -> item { RowAction("Check your search", R.drawable.ic_info, search.error) }
                 typed -> item {
                     val prompt = when {

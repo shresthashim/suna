@@ -11,6 +11,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.suna.player.R
 import com.suna.player.data.StreamInfo
 import com.suna.player.data.inspectStreams
+import com.suna.player.data.audioDetails
 import com.suna.player.design.*
 import com.suna.player.design.Dimensions.edge
 import com.suna.player.domain.*
@@ -105,13 +106,8 @@ private fun StreamRow(stream: StreamInfo) {
     val details = buildList {
         if (stream.width > 0 && stream.height > 0) add(stream.width.toString() + " × " + stream.height)
         if (stream.fps > 0) add(stream.fps.toString() + " fps")
-        if (stream.rate > 0) add((stream.rate / 1000f).toString().removeSuffix(".0") + " kHz")
-        when (stream.channels) {
-            1 -> add("Mono")
-            2 -> add("Stereo")
-            in 3..Int.MAX_VALUE -> add(stream.channels.toString() + " channels")
-        }
-        if (stream.bitrate >= 1000) add((stream.bitrate / 1000).toString() + " kbps")
+        if (stream.audio) addAll(stream.audioDetails())
+        else if (stream.bitrate >= 1000) add((stream.bitrate / 1000).toString() + " kbps")
         stream.language?.let { add(java.util.Locale.forLanguageTag(it).displayLanguage.ifBlank { it }) }
     }
     RowAction(kind + " · " + stream.codec, icon, details.joinToString(" · ").ifEmpty { null })

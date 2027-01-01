@@ -3,5 +3,11 @@
         <!-- A private host for service tests, independent of the main screen. -->
         <activity android:name="androidx.activity.ComponentActivity" android:exported="false"
             android:theme="@android:style/Theme.Material.NoActionBar" />
+        <!-- Emulates a returned create-document URI on both legacy and scoped-storage devices. -->
+        <provider android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.testdocuments"
+            android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/test_documents" />
+        </provider>
     </application>
 </manifest>

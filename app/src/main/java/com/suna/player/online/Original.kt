@@ -1,6 +1,7 @@
 package com.suna.player.online
 
 import com.suna.player.data.StreamResult
+import java.io.BufferedInputStream
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
@@ -26,6 +27,44 @@ internal fun audioType(mime: String?): OriginalType? = when (mime?.substringBefo
     else -> null
 }
 
+internal fun originalExtension(name: String): String? {
+    val suffix = name.substringAfterLast('.', "").lowercase()
+    return OriginalType.entries.firstOrNull { it.extension == suffix }?.extension
+}
+
+internal fun downloadType(mime: String?, extension: String?): OriginalType? {
+    val type = mime?.substringBefore(';')?.trim()?.lowercase()
+    return if (type == "application/octet-stream") OriginalType.entries.find { it.extension == extension }
+    else audioType(type)
+}
+
+/** Reject a mismatched container or a web error page before opening the destination. */
+internal fun BufferedInputStream.checkContainer(type: OriginalType) {
+    val bytes = ByteArray(16)
+    mark(bytes.size)
+    var count = 0
+    while (count < bytes.size) {
+        val read = read(bytes, count, bytes.size - count)
+        if (read <= 0) throw DownloadUnavailable()
+        count += read
+    }
+    reset()
+    fun tag(text: String, offset: Int = 0) = text.indices.all { bytes[offset + it].toInt() == text[it].code }
+    val header = bytes[1].toInt() and 0xff
+    val sync = bytes[0].toInt() == -1 && header and 0xe0 == 0xe0
+    val recognized = when (type) {
+        OriginalType.Wave -> (tag("RIFF") || tag("RF64")) && tag("WAVE", 8)
+        OriginalType.Flac -> tag("fLaC") && bytes[4].toInt() and 0x7f == 0 &&
+            bytes[5].toInt() == 0 && bytes[6].toInt() == 0 && bytes[7].toInt() == 34
+        OriginalType.Aiff -> tag("FORM") && (tag("AIFF", 8) || tag("AIFC", 8))
+        OriginalType.M4a -> tag("ftyp", 4)
+        OriginalType.Mp3 -> tag("ID3") || sync && header and 6 != 0 && header and 0x18 != 8
+        OriginalType.Aac -> tag("ID3") || sync && header and 0x16 == 0x10
+        OriginalType.Ogg, OriginalType.Opus -> tag("OggS")
+    }
+    if (!recognized) throw DownloadUnavailable()
+}
+
 internal data class Original(val track: StreamResult, val type: OriginalType, val bytes: Long) {
     val filename: String
         get() {
@@ -44,13 +83,13 @@ internal class OriginalTooLarge : IOException()
 private suspend fun Audius.publicOriginal(uri: String): StreamResult =
     details(listOf(uri)).singleOrNull()?.takeIf { it.downloadable } ?: throw DownloadUnavailable()
 
-private fun HttpsURLConnection.originalType(): OriginalType {
+private fun HttpsURLConnection.originalType(track: StreamResult): OriginalType {
     instanceFollowRedirects = true
     setRequestProperty("Accept-Encoding", "identity")
     if (responseCode != 200) throw CatalogError(responseCode)
     if (url.protocol != "https" || contentLengthLong == 0L) throw DownloadUnavailable()
     if (contentLengthLong > MAX_ORIGINAL) throw OriginalTooLarge()
-    return audioType(contentType) ?: throw DownloadUnavailable()
+    return downloadType(contentType, track.originalExtension) ?: throw DownloadUnavailable()
 }
 
 /** Offer only the artist's original-file endpoint. Never fall back to copying a playback stream. */
@@ -58,7 +97,7 @@ internal suspend fun Audius.inspectOriginal(uri: String): Original {
     val track = publicOriginal(uri)
     return http.request(downloadEndpoint(uri)) { conn, _ ->
         conn.requestMethod = "HEAD"
-        Original(track, conn.originalType(), conn.contentLengthLong)
+        Original(track, conn.originalType(track), conn.contentLengthLong)
     }
 }
 
@@ -68,12 +107,14 @@ internal suspend fun Audius.saveOriginal(
     progress: (Long) -> Unit,
 ) {
     val uri = original.track.item.uri
-    publicOriginal(uri) // Access may have changed while the system picker was open.
+    val current = publicOriginal(uri) // Recheck while the system picker was open.
     http.request(downloadEndpoint(uri)) { conn, active ->
-        if (conn.originalType() != original.type) throw DownloadUnavailable()
+        if (conn.originalType(current) != original.type) throw DownloadUnavailable()
         val total = conn.contentLengthLong
         if (original.bytes > 0 && total > 0 && original.bytes != total) throw DownloadUnavailable()
-        conn.inputStream.use { input ->
+        conn.inputStream.buffered().use { input ->
+            if (!active()) throw IOException()
+            input.checkContainer(original.type)
             if (!active()) throw IOException()
             destination { output ->
                 copyOriginal(input, output, if (total > 0) total else original.bytes, active, progress)

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Save artist-enabled Audius downloads directly to **Music/Suna** on Android 10 and later, or choose a folder with Android’s file picker. Find device copies in **Library → Downloads**.
+- See the saved file’s actual audio details, including source bit depth for supported FLAC and PCM WAV recordings.
+
 - Return to an online search tab to pick up where you left off. Suna remembers recent results, loaded pages and scroll position in memory for five minutes. Tap **Refresh** for a fresh search.
 
 - Large playlist removals now succeed or roll back together. [Backup restore](docs/ARCHITECTURE.md#portable-library-backup) skips ambiguous recordings and rejects damaged UTF-8 before writing changes.

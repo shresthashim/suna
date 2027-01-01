@@ -5,6 +5,19 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class CatalogTest {
+    @Test fun ownDownloadsNeverRevealOtherMediaStoreRowsAfterPermissionChanges() {
+        val song = sample.copy(source = "store:external_primary:false", uri = "content://media/a/1")
+        val video = song.copy(source = "store:external_primary:true", video = true, uri = "content://media/v/1")
+        val tree = song.copy(source = "content://folder", uri = "content://folder/song")
+        val allowed = Grants(setOf(song.source, video.source, tree.source), selectedAudio = setOf(song.uri))
+        assertTrue(allowed.allows(song))
+        assertFalse(allowed.allows(song.copy(uri = "content://media/a/2")))
+        assertFalse(allowed.without(song.source).allows(song))
+        assertFalse(allowed.copy(selectedAudio = emptySet()).allows(song))
+        assertTrue(allowed.allows(video))
+        assertTrue(allowed.allows(tree))
+    }
+
     @Test fun grantsDistinguishWholeLibraryAndSelectedVideoAccess() {
         assertEquals(Access(true, true, false), accessForGrants(listOf(true)))
         assertFalse(accessForGrants(listOf(false)).any)
