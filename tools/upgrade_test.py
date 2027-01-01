@@ -56,7 +56,8 @@ def wait_for(label, tap=False, retry_skip=False):
                 retries += 1
                 print("Welcome still visible on 1.1.0, tapping Skip for now again")
                 adb("shell", "input", "tap", *skip)
-            visible = [name for name in ("Skip for now", "Home", "Playlists", "Create playlist",
+            visible = [name for name in ("Skip for now", "Home", "Search", "Online", "Beyond your library",
+                                         "Playlists", "Create playlist",
                                          "EditText", "Create", "Playlist options", MARKER)
                        if center(xml, name)]
         time.sleep(0.6)
@@ -72,6 +73,19 @@ def verify_install(version, code):
     if "Status: ok" not in adb("shell", "am", "start", "-W", "-n", PACKAGE + "/.MainActivity"):
         raise SystemExit("Suna did not start")
     return uid.group(1)
+
+
+def verify_offline_start():
+    """The signed update must still ask for consent before contacting a provider."""
+    wait_for("Search", tap=True)
+    wait_for("Online", tap=True)
+    wait_for("Beyond your library")
+    # A positive control distinguishes an idle service from a broken process listing.
+    names = {line.split()[-1] for line in adb("shell", "ps", "-A").splitlines() if line.strip()}
+    if PACKAGE not in names or PACKAGE + ":youtube_resolver" in names:
+        raise SystemExit("Expected only the player to be running before online consent")
+    adb("shell", "input", "keyevent", "KEYCODE_BACK")
+    print("Confirmed the online welcome screen with the optional resolver stopped")
 
 
 def main():
@@ -99,6 +113,7 @@ def main():
     adb("install", "-r", folder / "candidate.apk")
     if uid != verify_install(version, code):
         raise SystemExit("Android changed the installed UID")
+    verify_offline_start()
     wait_for("Playlists", tap=True)
     wait_for(MARKER, tap=True)
     wait_for("Playlist options")
