@@ -64,6 +64,48 @@ class WebmAudioTest {
     private val fixture = AudioFixture()
     private val track = youtubeResult(fixture.id, "Amber light", "Mira", "", 2, null)!!.item
 
+    @Test fun unsupportedRangesRestartOnceBeforeOpeningOneDestination() = runBlocking {
+        for (code in listOf(200, 416, 503)) {
+            val source = AudioFixture(parallel = true).apply { rangeStatus = code }
+            val client = source.client
+            val file = client.inspect(source.uri)
+            val output = ByteArrayOutputStream()
+            var writes = 0
+            client.save(file, { copy -> writes++; copy(output) }) {}
+            assertEquals(1, writes)
+            assertEquals(3, source.players)
+            assertTrue(source.parts.get() in 1..2)
+            assertEquals(1, source.opens - source.parts.get())
+            verifyOpus(output.toByteArray())
+        }
+    }
+
+    @Test fun noRetryOnRefusalOptOutOrADestinationErrorDuringParallelSave() = runBlocking {
+        for (code in listOf(403, 429, 206)) {
+            val source = AudioFixture(parallel = true).apply { rangeStatus = code }
+            val file = source.client.inspect(source.uri)
+            var writes = 0
+            val failure = runCatching {
+                source.client.save(file, { copy ->
+                    writes++
+                    copy(ByteArrayOutputStream())
+                    throw IOException("Storage failure")
+                }) {}
+            }.exceptionOrNull()
+            assertTrue(failure is IOException)
+            assertEquals(if (code == 206) 1 else 0, writes)
+            assertEquals(2, source.players)
+            assertEquals(source.parts.get(), source.opens)
+        }
+        val source = AudioFixture(parallel = true)
+        val file = source.client.inspect(source.uri)
+        val failure = runCatching {
+            source.client.save(file, { error("Unexpected destination") }) { source.enabled = false }
+        }.exceptionOrNull()
+        assertTrue(failure is IOException)
+        assertEquals(2, source.players)
+    }
+
     @Test fun chooseOpusAndRetryOnlyBeforeTheFirstWrite() = runBlocking {
         val client = fixture.client
         val file = client.inspect(fixture.uri)
