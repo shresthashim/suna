@@ -48,6 +48,17 @@ gh workflow run device.yml --ref main -f suite=tests -f api=26
 
 For a fresh startup and playback profile, [select profile collection on API 34](../docs/PERFORMANCE.md#collect-profiles-on-github).
 
-The API 34 job first saves and plays a silent WAV without granting library access. It then runs the entire suite. It saves the synthetic Compose search, download offer and receipt screens in `suna-test-screens` for two days. Capture is off by default and only includes the named test content.
+Choose API 26, 28, 29, 34 or 37. On API 29 and later, the job first saves and plays a silent WAV without granting library access. It then runs the entire suite. API 34 also saves the synthetic Compose search, download offer and receipt screens in `suna-test-screens` for two days. Capture is off by default and only includes the named test content.
 
 To test a reviewed topic branch, replace `main` with its pushed branch name. Inspect each job in [Actions](https://github.com/shresthashim/suna/actions) and include links to the relevant runs in the pull request.
+
+### Verify a signed update
+
+Choose a tag or branch whose commit is embedded in the APK. Set `ASSET_ID` to the numeric release asset ID and `APK_SHA256` to the SHA-256 of the locally verified signed file. Select API 26 for the legacy signer and 28 or higher for the successor.
+
+```sh
+gh workflow run device.yml --ref "$RELEASE_REF" -f suite=upgrade -f api=34 \
+  -f candidate_id="$ASSET_ID" -f candidate_sha256="$APK_SHA256"
+```
+
+The read-only job verifies the pinned 1.0.0 download and the candidate’s [signature, version and source revision](../docs/RELEASE.md#verify-a-github-download) before launching the emulator. It creates a playlist on 1.0.0, updates in place and opens the same playlist after the update. No signing material is uploaded.
