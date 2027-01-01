@@ -43,14 +43,16 @@ class DownloadTest {
     private val app get() = ApplicationProvider.getApplicationContext<Suna>()
 
     // The default suite uses four seconds of silence and never fetches a recording.
-    private val wave = ByteBuffer.allocate(44 + 4 * 48_000 * 4).order(ByteOrder.LITTLE_ENDIAN).apply {
-        put("RIFF".toByteArray()).putInt(capacity() - 8).put("WAVEfmt ".toByteArray()).putInt(16)
-        putShort(1).putShort(2).putInt(48_000).putInt(192_000).putShort(4).putShort(16)
-        put("data".toByteArray()).putInt(capacity() - 44)
-    }.array()
+    private val wave by lazy {
+        ByteBuffer.allocate(44 + 4 * 48_000 * 4).order(ByteOrder.LITTLE_ENDIAN).apply {
+            put("RIFF".toByteArray()).putInt(capacity() - 8).put("WAVEfmt ".toByteArray()).putInt(16)
+            putShort(1).putShort(2).putInt(48_000).putInt(192_000).putShort(4).putShort(16)
+            put("data".toByteArray()).putInt(capacity() - 44)
+        }.array()
+    }
     private val song = streamResult("sunafile", "Amber light", "Mira", "", 4, null)!!.copy(downloadable = true)
-    private val original = Original(song, OriginalType.Wave, wave.size.toLong())
-    private val transfer = transferOf(wave)
+    private val original by lazy { Original(song, OriginalType.Wave, wave.size.toLong()) }
+    private val transfer by lazy { transferOf(wave) }
 
     private fun transferOf(data: ByteArray): OriginalTransfer = { file, destination, progress ->
         val input = data.inputStream().buffered()

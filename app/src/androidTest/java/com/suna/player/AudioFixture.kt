@@ -24,11 +24,16 @@ internal class AudioFixture(
 ) {
     val id = "onlineSong1"
     val uri = "youtube:$id"
-    val opus = audioSample("transfer/opus.webm")
+    val opus by lazy { audioSample("transfer/opus.webm") }
     // A legal, empty MP4 free-space box puts the small fixture above the real parallel threshold.
-    val aac = audioSample("codecs/aac.m4a") + if (largeM4a)
-        ByteBuffer.allocate(MIN_RANGE_BYTES.toInt()).apply { putInt(capacity()); put("free".toByteArray()) }.array()
-        else byteArrayOf()
+    val aac by lazy {
+        val bytes = audioSample("codecs/aac.m4a")
+        if (!largeM4a) bytes else ByteBuffer.allocate(bytes.size + MIN_RANGE_BYTES.toInt()).apply {
+            put(bytes)
+            putInt(remaining())
+            put("free".toByteArray())
+        }.array()
+    }
     val adts by lazy { audioSample("codecs/adts.aac") }
     private val base = "https://media.googlevideo.com/videoplayback?item="
     private val playlist = "https://manifest.googlevideo.com/api/manifest/hls_playlist"
