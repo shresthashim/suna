@@ -11,7 +11,7 @@ fi
 on_failure() {
   # Limit diagnostics to exceptions on this disposable image. Keep the full device log private.
   adb logcat -d -b crash -b system -b main -v brief AndroidRuntime:E SystemServer:E \
-    Watchdog:E libc:F ActivityManager:E Zygote:E '*:S' | tail -50 || true
+    Watchdog:E libc:F ActivityManager:E Zygote:E mapper.ranchu:F '*:S' | tail -50 || true
 }
 trap on_failure ERR
 
