@@ -1,0 +1,103 @@
+{
+  "android": "10",
+  "api": 29,
+  "pageBytes": 4096,
+  "tests": 78,
+  "samples": {
+    "aac.m4a": {
+      "audio": true,
+      "picture": false,
+      "pcm16Stage": true
+    },
+    "adts.aac": {
+      "audio": true,
+      "picture": false,
+      "pcm16Stage": true
+    },
+    "apple.m4a": {
+      "audio": false,
+      "picture": false
+    },
+    "avc.mp4": {
+      "audio": true,
+      "picture": true,
+      "pcm16Stage": true
+    },
+    "divx.avi": {
+      "audio": true,
+      "picture": true,
+      "pcm16Stage": true
+    },
+    "high-resolution.flac": {
+      "audio": true,
+      "picture": false,
+      "pcm16Stage": false
+    },
+    "linear.wav": {
+      "audio": true,
+      "picture": false,
+      "pcm16Stage": true
+    },
+    "lossless.flac": {
+      "audio": true,
+      "picture": false,
+      "pcm16Stage": true
+    },
+    "matroska.mkv": {
+      "audio": true,
+      "picture": true,
+      "pcm16Stage": true
+    },
+    "mpeg.mp3": {
+      "audio": true,
+      "picture": false,
+      "pcm16Stage": true
+    },
+    "opus.opus": {
+      "audio": true,
+      "picture": false,
+      "pcm16Stage": true
+    },
+    "program.mpg": {
+      "audio": false,
+      "picture": false
+    },
+    "quicktime.mov": {
+      "audio": true,
+      "picture": true,
+      "pcm16Stage": true
+    },
+    "vorbis.ogg": {
+      "audio": true,
+      "picture": false,
+      "pcm16Stage": true
+    },
+    "webm.webm": {
+      "audio": true,
+      "picture": true,
+      "pcm16Stage": true
+    },
+    "windows.wma": {
+      "audio": false,
+      "picture": false
+    }
+  },
+  "watch": {
+    "firstFrameMs": 700,
+    "progressMs": 1203,
+    "elapsedMs": 1188,
+    "rebuffers": 0,
+    "underruns": 0
+  },
+  "queue2000Ms": 1499,
+  "overlap": {
+    "wav": {
+      "mixedFrames": 44100,
+      "thirdItemMs": 9099
+    },
+    "mp3": {
+      "mixedFrames": 44102,
+      "thirdItemMs": 9140
+    }
+  }
+}

@@ -10,6 +10,43 @@ Start with the [Android playback checks](COMPATIBILITY.md) for comparable result
 - [Mixed playlists](#mixed-playlist-editing) · [Shuffle and Play next](#play-next-during-shuffle) · [Power and interruptions](#power-interruptions-and-output)
 - [Large collections](PERFORMANCE.md#runtime-pass) · [Startup measurements](PERFORMANCE.md) · [Release checks](RELEASE.md)
 
+## Parallel downloads on Android
+
+On 1 January 2027, [the 1.2.1 download code](https://github.com/shresthashim/suna/commit/592d16336e64439a82acbcf39d5be907e69600b8) passed 78 tests on each of five x86_64 emulators. The [build](https://github.com/shresthashim/suna/actions/runs/53151937182) passed 162 JVM tests, 47 repository checks, lint, APK and bundle verification.
+
+| Android · API | Tests | Audio samples | First video frame | Queue of 2,000 | Data |
+| --- | ---: | ---: | ---: | ---: | --- |
+| 8.0 · 26 | [78/78](https://github.com/shresthashim/suna/actions/runs/53151948032) | 11/16 | 207 ms | 637 ms | [JSON](measurements/connected/api26-1.2.1.json) |
+| 9 · 28 | [78/78](https://github.com/shresthashim/suna/actions/runs/53151959040) | 13/16 | 703 ms | 736 ms | [JSON](measurements/connected/api28-1.2.1.json) |
+| 10 · 29 | [78/78](https://github.com/shresthashim/suna/actions/runs/53151951995) | 13/16 | 700 ms | 1,499 ms | [JSON](measurements/connected/api29-1.2.1.json) |
+| 14 · 34 | [78/78](https://github.com/shresthashim/suna/actions/runs/53151944246) | 13/16 | 678 ms | 1,358 ms | [JSON](measurements/connected/api34-1.2.1.json) |
+| 17 · 37 | [78/78](https://github.com/shresthashim/suna/actions/runs/53151964348) | 13/16 | 766 ms | 453 ms | [JSON](measurements/connected/api37-1.2.1.json) |
+
+The return from Listen to Watch had zero rebuffers and zero audio underruns in all five runs. The table shows individual emulator observations. The [sample counts](COMPATIBILITY.md#decode-results) reflect device codec support.
+
+- Eight [JVM tests](../app/src/test/java/com/suna/player/AudioRangesTest.kt) covered concurrent reads, the second half finishing first, mismatched source versions, invalid boundaries, short and oversized responses, blocked reads, cancellation, file cleanup and destination errors.
+- [Android transfer tests](../app/src/androidTest/java/com/suna/player/WebmAudioTest.kt) exercised ignored ranges, media host errors and a rejected fallback. They required a single destination write on success and no retry after sign-in, rate limiting, opt-out or a storage failure. The Opus check compares every encoded audio packet.
+- The [save and playback tests](../app/src/androidTest/java/com/suna/player/DownloadTest.kt) used small synthetic responses with the range threshold lowered for the fixture. Android 10, 14 and 17 also saved and played three files on clean installations without library access. A separate [Android 14 Audius test](https://github.com/shresthashim/suna/actions/runs/53151969191) checked the public CC0 WAV against its expected bytes and started playback with online music off.
+
+### Download speed and audio quality
+
+A Linux JVM harness called the app’s Kotlin client on a single network. The same 1.2.1 debug code saved the [Blender Foundation trailer](https://www.youtube.com/watch?v=GJVwbyAY4Sk) as a 535,702-byte M4A with the range reader enabled and disabled. Each measurement starts at Save, includes resolving the recording again and ends when the file is closed. The initial format lookup is separate. Run order alternated to reduce the effect of which request went first.
+
+| Run | First method | One request | Two ranges |
+| --- | --- | ---: | ---: |
+| 1 | Two ranges | 17.678 s | 0.681 s |
+| 2 | One request | 16.686 s | 0.643 s |
+| 3 | Two ranges | 16.804 s | 0.730 s |
+| **Median** | | **16.804 s** | **0.681 s** |
+
+Including format lookup, the medians were 18.518 s and 2.219 s. All six files matched byte for byte. FFmpeg decoded the M4A as 33.04 seconds of stereo AAC at 44.1 kHz. These are observations for one file on one network. They cannot predict speed on a mobile connection.
+
+Other observations used the same JVM client and Android compatibility stubs for Media3. Only synthetic fixtures are in the repository.
+
+- The two-part M4A transfer for Kevin MacLeod’s [Monkeys Spinning Monkeys](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400011) took 0.841 s. Its 2,025,774 bytes decoded to 125.04 seconds of stereo AAC. A separate single request returned HTTP 403, so this song has no paired timing.
+- Before [the fallback adjustment](https://github.com/shresthashim/suna/commit/592d16336e64439a82acbcf39d5be907e69600b8), a two-part [Big Buck Bunny](https://peach.blender.org/about/) transfer saved a 10,206,682-byte WebM as 10,061,508 bytes of Ogg Opus in 1.629 s. FFmpeg decoded 31,730 packets at 48 kHz. In subsequent Opus checks, the host declined the partial requests and the single full request. The client stopped with no destination writes and no temporary file left.
+- The [hosted YouTube Music check](https://github.com/shresthashim/suna/actions/runs/53151395073) on Android 14 received a sign-in request before the transfer. The live YouTube path on a physical phone remains unverified for this version.
+
 ## Suna 1.2.0 on GitHub
 
 [Stable APK](https://github.com/shresthashim/suna/releases/download/v1.2.0/suna.apk) · [Source `705f6b0`](https://github.com/shresthashim/suna/commit/705f6b088424474204857f8fa1d32d114c1e9405) · [Release notes](https://github.com/shresthashim/suna/releases/tag/v1.2.0)
