@@ -2,7 +2,7 @@
   "android": "14",
   "api": 34,
   "pageBytes": 4096,
-  "tests": 78,
+  "tests": 79,
   "samples": {
     "aac.m4a": {
       "audio": true,
@@ -83,21 +83,21 @@
     }
   },
   "watch": {
-    "firstFrameMs": 678,
-    "progressMs": 1398,
-    "elapsedMs": 1404,
+    "firstFrameMs": 551,
+    "progressMs": 1155,
+    "elapsedMs": 1155,
     "rebuffers": 0,
     "underruns": 0
   },
-  "queue2000Ms": 1358,
+  "queue2000Ms": 1159,
   "overlap": {
     "wav": {
       "mixedFrames": 44100,
-      "thirdItemMs": 9109
+      "thirdItemMs": 9092
     },
     "mp3": {
       "mixedFrames": 44102,
-      "thirdItemMs": 9122
+      "thirdItemMs": 9117
     }
   }
 }

@@ -12,20 +12,21 @@ Start with the [Android playback checks](COMPATIBILITY.md) for comparable result
 
 ## Parallel downloads on Android
 
-On 1 January 2027, [the 1.2.1 download code](https://github.com/shresthashim/suna/commit/592d16336e64439a82acbcf39d5be907e69600b8) passed 78 tests on each of five x86_64 emulators. The [build](https://github.com/shresthashim/suna/actions/runs/53151937182) passed 162 JVM tests, 47 repository checks, lint, APK and bundle verification.
+On 1 January 2027, [the 1.2.1 download code](https://github.com/shresthashim/suna/commit/e547ac2df0eac64d52c50d272c6e2d5ec065845e) passed 79 tests on each of five x86_64 emulators. The [build](https://github.com/shresthashim/suna/actions/runs/53151937182) passed 162 JVM tests, 47 repository checks, lint, APK and bundle verification.
 
 | Android · API | Tests | Audio samples | First video frame | Queue of 2,000 | Data |
 | --- | ---: | ---: | ---: | ---: | --- |
-| 8.0 · 26 | [78/78](https://github.com/shresthashim/suna/actions/runs/53151948032) | 11/16 | 207 ms | 637 ms | [JSON](measurements/connected/api26-1.2.1.json) |
-| 9 · 28 | [78/78](https://github.com/shresthashim/suna/actions/runs/53151959040) | 13/16 | 703 ms | 736 ms | [JSON](measurements/connected/api28-1.2.1.json) |
-| 10 · 29 | [78/78](https://github.com/shresthashim/suna/actions/runs/53151951995) | 13/16 | 700 ms | 1,499 ms | [JSON](measurements/connected/api29-1.2.1.json) |
-| 14 · 34 | [78/78](https://github.com/shresthashim/suna/actions/runs/53151944246) | 13/16 | 678 ms | 1,358 ms | [JSON](measurements/connected/api34-1.2.1.json) |
-| 17 · 37 | [78/78](https://github.com/shresthashim/suna/actions/runs/53151964348) | 13/16 | 766 ms | 453 ms | [JSON](measurements/connected/api37-1.2.1.json) |
+| 8.0 · 26 | [79/79](https://github.com/shresthashim/suna/actions/runs/53153828662) | 11/16 | 353 ms | 831 ms | [JSON](measurements/connected/api26-1.2.1.json) |
+| 9 · 28 | [79/79](https://github.com/shresthashim/suna/actions/runs/53153824130) | 13/16 | 1,206 ms | 937 ms | [JSON](measurements/connected/api28-1.2.1.json) |
+| 10 · 29 | [79/79](https://github.com/shresthashim/suna/actions/runs/53153817538) | 13/16 | 486 ms | 800 ms | [JSON](measurements/connected/api29-1.2.1.json) |
+| 14 · 34 | [79/79](https://github.com/shresthashim/suna/actions/runs/53153808304) | 13/16 | 551 ms | 1,159 ms | [JSON](measurements/connected/api34-1.2.1.json) |
+| 17 · 37 | [79/79](https://github.com/shresthashim/suna/actions/runs/53153812929) | 13/16 | 800 ms | 532 ms | [JSON](measurements/connected/api37-1.2.1.json) |
 
 The return from Listen to Watch had zero rebuffers and zero audio underruns in all five runs. The table shows individual emulator observations. The [sample counts](COMPATIBILITY.md#decode-results) reflect device codec support.
 
-- Eight [JVM tests](../app/src/test/java/com/suna/player/AudioRangesTest.kt) covered concurrent reads, the second half finishing first, mismatched source versions, invalid boundaries, short and oversized responses, blocked reads, cancellation, file cleanup and destination errors.
-- [Android transfer tests](../app/src/androidTest/java/com/suna/player/WebmAudioTest.kt) exercised ignored ranges, media host errors and a rejected fallback. They required a single destination write on success and no retry after sign-in, rate limiting, opt-out or a storage failure. The Opus check compares every encoded audio packet.
+- Eight [JVM tests](../app/src/test/java/com/suna/player/AudioRangesTest.kt) covered concurrent reads, the second half finishing first, mismatched source versions, invalid boundaries, short and oversized responses, blocked reads, cancellation, file cleanup and destination errors. Running the group 100 times on the JVM produced 800 passes.
+- [Android transfer tests](../app/src/androidTest/java/com/suna/player/WebmAudioTest.kt) exercised ignored ranges, media host errors and a rejected fallback. When the two halves reported different entity tags, the progress counter reset once and only the fresh full response reached the writer. They required a single destination write on success and no retry after sign-in, rate limiting, opt-out or a storage failure. The Opus check compares every encoded audio packet.
+- A separate JVM harness limited the Java heap to 64 MiB. It generated 262,144, 16,777,217 and 268,435,456 bytes on demand and checked the assembled data against an independent sequential read. Each run delivered one matching stream, reported the exact byte count and left no staging file. This checked buffering up to the 256 MiB cap without a media decoder or network service.
 - The [save and playback tests](../app/src/androidTest/java/com/suna/player/DownloadTest.kt) used small synthetic responses with the range threshold lowered for the fixture. Android 10, 14 and 17 also saved and played three files on clean installations without library access. A separate [Android 14 Audius test](https://github.com/shresthashim/suna/actions/runs/53151969191) checked the public CC0 WAV against its expected bytes and started playback with online music off.
 
 ### Download speed and audio quality
