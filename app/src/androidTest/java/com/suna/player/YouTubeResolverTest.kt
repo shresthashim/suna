@@ -5,6 +5,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suna.player.data.youtubeId
 import com.suna.player.online.*
 import com.suna.resolver.YouTubeResolver
+import java.io.ByteArrayOutputStream
 import java.io.IOException
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
@@ -76,6 +77,49 @@ class YouTubeResolverTest {
         assertEquals(listOf(id, id), queried)
         val rows = JSONArray().put(backup()).put(backup()).put(JSONObject().put("id", "invalid"))
         assertEquals(uri, backupSongs(rows.toString())?.songs?.single()?.item?.uri)
+    }
+
+    @Test fun saveFiniteAacAudioWhenTheProviderOffersOnlySegments() = runBlocking {
+        val origin = "https://manifest.googlevideo.com/api/manifest/hls_playlist"
+        val part = "https://media.googlevideo.com/videoplayback/id/song"
+        val audio = audioSample("codecs/adts.aac")
+        val master = """
+            #EXTM3U
+            #EXT-X-MEDIA:TYPE=AUDIO,DEFAULT=YES,GROUP-ID="234",URI="$origin/audio"
+        """.trimIndent()
+        val list = """
+            #EXTM3U
+            #EXT-X-TARGETDURATION:3
+            #EXTINF:2.4,
+            $part/0
+            #EXTINF:2.4,
+            $part/1
+            #EXT-X-ENDLIST
+        """.trimIndent()
+        val reads = mutableListOf<String>()
+        val http = Http({ true }) { url ->
+            val address = url.toString()
+            reads += address
+            val playlist = "application/vnd.apple.mpegurl"
+            when (address) {
+                "$origin/master" -> AudioFixture.Response(url, 200, playlist, master.toByteArray())
+                "$origin/audio" -> AudioFixture.Response(url, 200, playlist, list.toByteArray())
+                "$part/0", "$part/1" -> AudioFixture.Response(url, 200, "audio/aac", audio)
+                else -> error("Unexpected address")
+            }
+        }
+        track.put("lengthSeconds", "5")
+        val response = player().apply { getJSONObject("streamingData").put("hlsManifestUrl", "$origin/master") }
+        val client = YouTubeAudio({ response }, { error("Unexpected retry") }, http) { true }
+        val file = client.inspect(uri)
+        assertEquals(OriginalType.Aac, file.type)
+        assertEquals(listOf("$origin/master", "$origin/audio"), reads)
+        val output = ByteArrayOutputStream()
+        val sizes = mutableListOf<Long>()
+        client.save(file, { copy -> copy(output) }) { sizes += it }
+        assertEquals(listOf("$part/0", "$part/1"), reads.takeLast(2))
+        assertEquals(listOf(audio.size.toLong(), 2L * audio.size), sizes)
+        assertArrayEquals(audio + audio, output.toByteArray())
     }
 
     @Test fun offlineLocalLivePrivateAndMismatchedRecordingsNeverReachFallback() = runBlocking {

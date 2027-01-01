@@ -58,7 +58,7 @@ internal class AudioFixture {
                 .put("bytes", opus.size).put("bitrate", 128_000))).toString()
     }, transport) { enabled }
 
-    private class Response(url: URL, val status: Int, val mime: String, val bytes: ByteArray) :
+    class Response(url: URL, val status: Int, val mime: String, val bytes: ByteArray) :
         HttpsURLConnection(url) {
         override fun getResponseCode() = status
         override fun getContentType() = mime
