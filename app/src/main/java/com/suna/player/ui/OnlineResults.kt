@@ -12,8 +12,7 @@ import com.suna.player.design.*
 import com.suna.player.design.Dimensions.edge
 import com.suna.player.online.*
 
-internal fun LazyListScope.onlineResults(model: Model, request: Discovery) {
-    val search = model.online
+internal fun LazyListScope.onlineResults(model: Model, search: OnlineSearch, request: Discovery) {
     val page = search.page
     val source = request.provider.label
     val mix = page.selected
@@ -87,7 +86,7 @@ internal fun LazyListScope.onlineResults(model: Model, request: Discovery) {
             Small("Loading from $source…", Modifier.padding(horizontal = edge))
         }
         search.error != null -> item {
-            RowAction("Try again", R.drawable.ic_refresh, search.error) { search.load(more = page.more) }
+            RowAction("Try again", R.drawable.ic_refresh, search.error) { search.retry() }
         }
         empty -> item {
             val message = when {

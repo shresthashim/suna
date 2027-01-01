@@ -1,5 +1,6 @@
 package com.suna.player.ui
 
+import android.os.SystemClock
 import androidx.compose.runtime.*
 import com.suna.player.data.*
 import com.suna.player.online.*
@@ -8,7 +9,11 @@ import kotlinx.coroutines.*
 /** User-initiated requests only. A single owner prevents stale responses replacing newer results. */
 internal class OnlineSearch(
     private val client: MusicServices, private val catalog: Catalog, private val scope: CoroutineScope,
+    private val discover: DiscoverPage = client::discover,
 ) {
+    private val enabled = { catalog.settings.values.value?.get(Pref.online) == true }
+    private val cache = SearchCache(scope, enabled, SystemClock::elapsedRealtime, discover)
+
     var provider by mutableStateOf(Provider.YouTube)
         private set
     var query by mutableStateOf("")
@@ -17,8 +22,9 @@ internal class OnlineSearch(
         private set
     var request by mutableStateOf<Discovery?>(null)
         private set
-    var page by mutableStateOf(OnlinePage())
-        private set
+    private var results by mutableStateOf(SearchResults(OnlinePage()))
+    val page get() = results.page
+    val position get() = results.position
     var loading by mutableStateOf(false)
         private set
     var error by mutableStateOf<String?>(null)
@@ -27,15 +33,15 @@ internal class OnlineSearch(
         private set
     private var job: Job? = null
     private var details: Job? = null
-    private var offset = 0
+    private var retryMore = false
     private var previous: Snapshot? = null
-    private data class Snapshot(val request: Discovery, val page: OnlinePage, val offset: Int)
+    private data class Snapshot(val request: Discovery, val results: SearchResults)
 
     fun edit(text: String) {
         cancel()
         previous = null
         request = null
-        page = OnlinePage()
+        results = SearchResults(OnlinePage())
         error = null
         query = text.lineSequence().firstOrNull().orEmpty().take(320)
     }
@@ -49,8 +55,13 @@ internal class OnlineSearch(
         edit(previousText)
     }
 
-    fun disable() {
+    fun clearSearch() {
+        cache.clear()
         reset()
+    }
+
+    fun disable() {
+        clearSearch()
         provider = Provider.YouTube
     }
 
@@ -59,8 +70,8 @@ internal class OnlineSearch(
         if (category == value) return
         val submitted = request is Discovery.Search
         category = value
-        edit(query)
-        if (submitted) submit()
+        if (submitted) open(Discovery.Search(query, value, provider))
+        else edit(query)
     }
 
     fun reset() {
@@ -69,12 +80,17 @@ internal class OnlineSearch(
     }
 
     fun cancel() {
+        cache.stopRequests()
+        detach()
+    }
+
+    private fun detach() {
         details?.cancel()
         details = null
         refreshing = false
         job?.cancel()
         job = null
-        if (loading && offset == 0) request = null
+        if (loading && page.songs.isEmpty() && page.lists.isEmpty()) request = null
         loading = false
     }
 
@@ -85,8 +101,7 @@ internal class OnlineSearch(
         if (prior != null) {
             provider = prior.request.provider
             request = prior.request
-            page = prior.page
-            offset = prior.offset
+            results = prior.results
             (request as? Discovery.Search)?.let {
                 category = it.scope
                 query = it.text
@@ -107,12 +122,15 @@ internal class OnlineSearch(
     }
 
     fun open(target: Discovery) {
+        if (!enabled()) return
         val current = request
+        if (current == target && loading) return
         if (current != null && current != target && !loading && error == null &&
             target !is Discovery.Search && target !is Discovery.Trending) {
-            previous = Snapshot(current, page, offset)
+            previous = Snapshot(current, results)
         } else if (target is Discovery.Search || target is Discovery.Trending) previous = null
-        cancel()
+        if (target is Discovery.Search && target.provider == provider && target.text == query) detach()
+        else cancel()
         provider = target.provider
         category = (target as? Discovery.Search)?.scope ?: Scope.Songs
         request = target
@@ -122,38 +140,52 @@ internal class OnlineSearch(
                 else "https://audius.co" + target.path
             else -> ""
         }
-        page = OnlinePage()
-        offset = 0
+        error = null
+        if (target is Discovery.Search) {
+            val hit = cache.cached(target)
+            if (hit != null) {
+                results = hit
+                val pending = cache.pendingOffset(target) ?: return
+                load(more = pending > 0, refresh = pending == 0)
+                return
+            }
+        }
+        results = SearchResults(OnlinePage())
         load()
     }
 
-    fun load(more: Boolean = false) {
+    fun retry() = load(more = retryMore, refresh = !retryMore)
+
+    fun load(more: Boolean = false, refresh: Boolean = false) {
         val target = request ?: return
-        if (loading || (more && !page.more)) return
+        if (!enabled() || loading || (more && !page.more)) return
         val source = target.provider.label
-        val token = if (more) page.continuation else null
-        val next = if (more) offset + RESULT_LIMIT else 0
+        val prior = results.takeIf { more }
         loading = true
+        retryMore = more
         error = null
         job = scope.launch {
             try {
-                val found = withTimeoutOrNull(20_000) { client.discover(target, next, token) }
-                ensureActive()
-                if (found == null) error = "$source took too long to respond."
+                val found = if (target is Discovery.Search) cache.load(target, prior, refresh)
                 else {
-                    catalog.rememberDetails(found.songs)
-                    val different = token == null || found.continuation != token
-                    page = (if (more) page.append(found) else found)
-                        .copy(more = different && found.more && next < 480)
-                    offset = next
+                    val offset = prior?.let { it.offset + RESULT_LIMIT } ?: 0
+                    val next = withTimeoutOrNull(20_000) {
+                        discover(target, offset, prior?.page?.continuation)
+                    } ?: throw SearchTimeout()
+                    prior?.append(next) ?: SearchResults(next)
                 }
+                ensureActive()
+                if (!enabled() || request != target) return@launch
+                catalog.rememberDetails(found.page.songs)
+                results = found
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (isActive) error = when ((e as? CatalogError)?.status) {
-                    404, 403 -> "This selection is private or no longer available."
-                    429 -> "$source is busy. Try again in a little while."
-                    in 500..599 -> "$source is temporarily unavailable."
+                if (isActive) error = when {
+                    e is SearchTimeout -> "$source took too long to respond."
+                    e is CatalogError && e.status in setOf(404, 403) -> "This selection is private or no longer available."
+                    e is CatalogError && e.status == 429 -> "$source is busy. Try again in a little while."
+                    e is CatalogError && e.status in 500..599 -> "$source is temporarily unavailable."
                     else -> "Couldn’t reach $source. Check your connection and try again."
                 }
             } finally {

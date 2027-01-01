@@ -38,12 +38,16 @@ import androidx.compose.foundation.rememberScrollState
 import com.suna.player.online.*
 
 @Composable
-fun OnlineScreen() {
+internal fun OnlineScreen(search: OnlineSearch = ui.online) {
     val model = ui
-    val search = model.online
     DisposableEffect(search) { onDispose { search.cancel() } }
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         Header("Online music", model::back) {
+            if (model.options[Pref.online] && search.request is Discovery.Search) {
+                Action(R.drawable.ic_refresh, "Refresh search results", enabled = !search.loading) {
+                    search.load(refresh = true)
+                }
+            }
             Action(R.drawable.ic_lock, "Privacy settings") { model.go(Page.Data) }
         }
         if (!model.options[Pref.online]) {
@@ -52,14 +56,21 @@ fun OnlineScreen() {
         }
         val provider = search.provider
         val focus = LocalFocusManager.current
-        val state = rememberLazyListState()
+        // Keep each result list's place in memory only, alongside its loaded pages.
+        val position = search.position
+        val state = remember(position) { LazyListState(position.index, position.offset) }
+        DisposableEffect(state) {
+            onDispose {
+                position.index = state.firstVisibleItemIndex
+                position.offset = state.firstVisibleItemScrollOffset
+            }
+        }
         val typed = search.query.isNotBlank()
         val request = search.request
         fun submit() {
             focus.clearFocus()
             if (typed) search.submit()
         }
-        LaunchedEffect(provider, request, search.query) { state.scrollToItem(0) }
         LazyColumn(Modifier.widthIn(max = 800.dp).fillMaxSize(), state,
             contentPadding = PaddingValues(bottom = 40.dp)) {
             item {
@@ -75,7 +86,7 @@ fun OnlineScreen() {
                     placeholder = { Text("Artist, title or link") },
                     trailingIcon = {
                         Row {
-                            if (search.query.isNotEmpty()) Action(R.drawable.ic_close, "Clear online search") { search.reset() }
+                            if (search.query.isNotEmpty()) Action(R.drawable.ic_close, "Clear online search", click = search::clearSearch)
                             Action(R.drawable.ic_search, "Search online", active = typed, enabled = typed) { submit() }
                         }
                     },
@@ -94,7 +105,7 @@ fun OnlineScreen() {
                 }
             }
             when {
-                request != null -> onlineResults(model, request)
+                request != null -> onlineResults(model, search, request)
                 search.error != null -> item { RowAction("Check your search", R.drawable.ic_info, search.error) }
                 typed -> item {
                     val prompt = when {
@@ -105,7 +116,7 @@ fun OnlineScreen() {
                     RowAction(prompt,
                         R.drawable.ic_radio, "Play available songs inside Suna") { submit() }
                 }
-                search.category == Scope.Songs -> onlineLibrary(model) { focus.clearFocus() }
+                search.category == Scope.Songs -> onlineLibrary(model, search) { focus.clearFocus() }
                 search.category == Scope.Playlists -> item {
                     RowAction("Discover playlists", R.drawable.ic_lists,
                         "Search by name or paste a public playlist link. Review songs before saving.")
@@ -230,8 +241,7 @@ internal fun ProviderLinks(modifier: Modifier = Modifier) {
     }
 }
 
-private fun LazyListScope.onlineLibrary(model: Model, clearFocus: () -> Unit) {
-    val search = model.online
+private fun LazyListScope.onlineLibrary(model: Model, search: OnlineSearch, clearFocus: () -> Unit) {
     item {
         Box(Modifier.padding(horizontal = edge, vertical = 8.dp)) {
             val youtube = search.provider == Provider.YouTube
