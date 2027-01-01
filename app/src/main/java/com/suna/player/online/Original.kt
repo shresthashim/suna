@@ -132,7 +132,7 @@ internal fun copyOriginal(
     if (expected > MAX_ORIGINAL) throw OriginalTooLarge()
     val buffer = ByteArray(32 * 1024)
     var done = 0L
-    var next = 0L
+    var lastUpdate = 0L
     while (active()) {
         val count = input.read(buffer)
         if (count < 0) break
@@ -140,9 +140,10 @@ internal fun copyOriginal(
         if (!active() || (expected > 0 && done + count > expected)) throw IOException()
         output.write(buffer, 0, count)
         done += count
-        if (done >= next) {
+        val now = System.nanoTime()
+        if (lastUpdate == 0L || now - lastUpdate >= 160_000_000L) {
             progress(done)
-            next = done + 256 * 1024
+            lastUpdate = now
         }
     }
     if (!active() || done == 0L || (expected > 0 && done != expected)) throw IOException()

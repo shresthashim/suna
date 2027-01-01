@@ -53,7 +53,7 @@ class YouTubeAudioTest {
         assertSame(error, caught)
         var ran = false
         val work = launch {
-            withMusicFallback({ awaitCancellation() }, { ran = true; "unexpected" })
+            withMusicFallback<String>({ awaitCancellation() }, { ran = true; "unexpected" })
         }
         yield()
         work.cancelAndJoin()
