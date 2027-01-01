@@ -75,11 +75,13 @@ Enable **Search → Online** to listen without granting access to local media. S
 | Paste a public link | Open supported song, artist, album and playlist links in the matching catalog. |
 | Browse a chart or choose Song radio | Explore global charts, weekly Audius genres or songs related to the one you chose. Play, shuffle, queue or save the selection. |
 | Find a public playlist | Check the available count, review the order and save a personal copy of the track references. Add local music or video later. |
-| Find downloads on Audius | Tap the download arrow to save an artist-enabled file. Choose a folder or save directly to Music/Suna on Android 10 and later. Check the file quality and play the device copy offline from Library → Downloads. |
-| Find a download from an online song | Use **Find a download on Audius** and check the matches. Only the online title and artist are used. You choose the recording before anything is saved. |
+| Download a YouTube Music song | Tap the arrow beside the recording or **⋯ → Download audio**. Check the format and choose **Save to Music** on Android 10 and later, or pick a folder. |
+| Save an Audius original | Open the **Audius** tab. Its **Downloads** filter and download arrow show recordings the artist makes available. |
+| Listen with online music off | Open **Library → Downloads** for files in `Music/Suna`. Other locations are accessible through Android’s Files app. |
+| Reach the last song action | Scroll the actions below the song header. Pull down on the handle to close the menu from any scroll position. |
 | Share song link | Choose an Android app and send the public YouTube Music or Audius page. The stream address stays private. |
 | Open Lyrics on a stream | Request a close LRCLIB match, or load local text. Imported words take priority. |
-| Try another player or service | Open a song in YouTube Music or use **Try Audius** to look up the title and artist there. |
+| Try another player or service | Open a song in YouTube Music or choose **Try Audius** after a playback error to look up its title and artist. |
 
 ## Release and compatibility
 

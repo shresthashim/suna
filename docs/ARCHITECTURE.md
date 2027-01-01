@@ -1,11 +1,12 @@
 # Application architecture
 
-Suna ships one Android application. The player and its Android integrations live in `:app`. Rules that can run on a plain JVM live in `:core`. A separate `:benchmark` APK drives the app for measurements.
+Suna ships one Android application. The player and its Android integrations live in `:app`. Rules that can run on a plain JVM live in `:core`. The `:resolver` Android library hosts the optional YouTube fallback. A separate `:benchmark` APK drives the app for measurements.
 
 ```mermaid
 flowchart LR
     bench[":benchmark"] -. "drives the profile and benchmark variants" .-> app[":app"]
     app -->|depends on| core[":core"]
+    app -->|private process| resolver[":resolver"]
 ```
 
 ## Where to make a change
@@ -17,6 +18,7 @@ flowchart LR
 | Library and playlists | [Catalog](../app/src/main/java/com/suna/player/data/Catalog.kt) | Combines settings with database results into [library snapshots](../app/src/main/java/com/suna/player/data/Library.kt). [Room entities](../app/src/main/java/com/suna/player/data/SunaDatabase.kt) describe storage. [LibraryDao](../app/src/main/java/com/suna/player/data/LibraryDao.kt) owns queries and transactions. |
 | Playback and queue | [PlaybackService](../app/src/main/java/com/suna/player/playback/PlaybackService.kt) | Owns the Media3 session and [Engine](../app/src/main/java/com/suna/player/playback/Engine.kt). Screens and widgets observe the same [transport and clock](../app/src/main/java/com/suna/player/playback/Transport.kt). |
 | Online providers | [MusicServices](../app/src/main/java/com/suna/player/online/MusicServices.kt) | Checks the online setting. Follow the [data sharing rules](ONLINE.md#what-leaves-the-phone) for every new request. |
+| YouTube fallback | [Resolver client](../resolver/src/main/java/com/suna/resolver/YouTubeResolver.kt) | Binds the private service only for a retry. Accepts a YouTube ID or an explicit online query. |
 | Presentation | [Screens](../app/src/main/java/com/suna/player/ui), [design](../app/src/main/java/com/suna/player/design), [launcher](../app/src/main/java/com/suna/player/launcher) | Compose, shared visual components and Android launcher surfaces. |
 
 [Suna](../app/src/main/java/com/suna/player/Suna.kt) wires application-scoped dependencies. Keep Android framework types, provider access, file permissions and lifecycle work in `:app`. The module boundary keeps `:core` free of Android, Room and Media3 dependencies even where the Kotlin packages share a name.
@@ -64,11 +66,15 @@ The local index and its permissions exclude provider records. `Catalog` resolves
 
 [MusicServices](../app/src/main/java/com/suna/player/online/MusicServices.kt) dispatches each explicit action to one provider. YouTube Music opens first. Audius is a separate tab. A pasted HTTPS link is reduced to a public ID or path. The sign-in and unavailable states let the listener open a song externally or request an Audius search with the online recording’s title and artist. A query never crosses services on a tab change.
 
-[Source selection](../app/src/main/java/com/suna/player/playback/SunaSources.kt) passes local content URIs through unchanged. `online/Routes` builds Audius HTTPS endpoints from validated IDs and rejects gated, unlisted and malformed results. [MusicPlayback](../app/src/main/java/com/suna/player/online/MusicPlayback.kt) checks playability and selects the public audio rendition of a finite HLS playlist. It validates HTTPS hosts, segment paths, lengths and durations. The Media3 HLS loader sees only internal segment IDs. An in-memory cache holds up to three short-lived playlists. Access checks cover loads, seeks and transitions. A sign-in or service rejection stops playback without automatic retries. An unavailable recording follows the bounded queue recovery path.
+[Source selection](../app/src/main/java/com/suna/player/playback/SunaSources.kt) passes local content URIs through unchanged. `online/Routes` builds Audius HTTPS endpoints from validated IDs and rejects gated, unlisted and malformed results. [MusicPlayback](../app/src/main/java/com/suna/player/online/MusicPlayback.kt) checks playability and selects the public audio rendition of a finite HLS playlist. It validates HTTPS hosts, segment paths, lengths and durations. The Media3 HLS loader sees only internal segment IDs. An in-memory cache holds up to three short-lived playlists. Access checks cover loads, seeks and transitions. Explicit sign-in requests and access denials end the attempt. An unavailable recording follows the bounded queue recovery path.
 
 Disabling access cancels discovery and playback requests, clears session state and removes online queue items without deleting saved playlist entries.
 
 Search covers use the bounded in-memory image cache. A restored queue stays paused without contacting a service. Playback of a restored stream can resolve metadata for that item. The lyric lookup uses the online recording’s title and primary artist only after an explicit request. Local sidecars and embedded words win. The player and widget share the existing playback clock.
+
+[YouTubeAudio](../app/src/main/java/com/suna/player/online/YouTubeAudio.kt) selects audio for the requested recording ID. A direct M4A is copied to the destination. For a finite AAC playlist, [AdtsWriter](../app/src/main/java/com/suna/player/online/AdtsWriter.kt) removes the timed ID3 prefix and checks frame lengths and stream configuration before each write. The transfer resolves a fresh source after confirmation. Temporary URLs never enter saved state, the library or the playback queue.
+
+A technical failure can start one retry through the [private service](../resolver/src/main/java/com/suna/resolver/ResolverService.kt). The [Python adapter](../resolver/src/main/python/suna_resolver.py) returns a bounded list of candidate formats or public song labels. Kotlin checks the ID and destination hosts again. The process owns no files or playback session. Cancellation unbinds the service and stops a pending socket read. An empty successful search remains empty.
 
 An Audius download has separate checks for stream access, public download availability, membership conditions, file format and size. [Original](../app/src/main/java/com/suna/player/online/Original.kt) checks access again at transfer time. For a generic binary response only a known audio suffix can suggest a format. A bounded signature check precedes writing, and the exact input bytes are retained.
 
