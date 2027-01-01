@@ -23,6 +23,8 @@ Suna plays public streams. If a song appears in search but won’t play, here ar
 
 ## Save a file for offline listening
 
+Already listening online? Open **⋯ → Find a download on Audius** to search for a downloadable version. Compare the artist and recording before you save. Opening the menu alone sends no search. [See the download screens](GALLERY.md#search-and-save-to-your-phone).
+
 1. Open **Search → Online → Audius → Downloads**. Enter a title or artist. Look for the download arrow beside a track. You can also use **⋯ → Download original**.
 2. Check the format and size. On Android 10 and later, **Save to Music** puts the file in `Music/Suna` on your phone. On any supported version, **Choose location** opens Android’s file picker.
 3. Keep Suna open during the transfer. You can cancel from the progress dialog. Each file can be up to 256 MiB.
@@ -48,7 +50,7 @@ Android grants the app-wide `INTERNET` permission at installation. Suna checks i
 | Play, seek, advance a queue or control a stream from a widget | The song’s service and media hosts receive the ID and audio requests. YouTube playback uses an anonymous session in memory. A missing title can be requested when playback starts. |
 | Find other versions | The original service receives its own song title without version labels or personal edits. |
 | Refresh saved titles | Each service receives only its own requested recording IDs. |
-| Try Audius | Audius receives the original YouTube title and artist when available. |
+| Try Audius or Find a download on Audius | Audius receives the online title and artist when available. Download searches omit common version labels. Personal edits stay on the device. |
 | Download original | Audius and its media hosts receive the request. The destination and local folder name stay on the phone. |
 | Look up lyrics | LRCLIB receives the streaming title and primary artist. Local filenames, tags and edits are excluded. |
 | Share a song or open it in YouTube Music | Android passes the public song link to another app. |

@@ -163,8 +163,10 @@ class DownloadTest {
         if (fresh) assertFalse(app.access().audio)
         val model = screen.runOnUiThread { ViewModelProvider(screen.activity)[Model::class.java] }
         val activity = screen.activity
+        val source = youtubeResult("onlineSong1", "Amber light (Official Audio)", "Mira", "Morning", 4, null)!!.item
+        val calls = mutableListOf<Discovery>()
         val search = OnlineSearch(app.music, app.catalog, activity.lifecycleScope) { target, _, _ ->
-            assertEquals(Discovery.Search("Amber", Scope.Downloads), target)
+            calls += target
             OnlinePage(songs = listOf(song))
         }
         val download = OnlineDownload(model, activity.lifecycleScope, { original }, transfer)
@@ -180,6 +182,7 @@ class DownloadTest {
                         Surface(Modifier.fillMaxSize()) {
                             Box(Modifier.systemBarsPadding()) {
                                 OnlineScreen(search, download)
+                                if (model.panel != null) Panels(search)
                                 DownloadProgress(download)
                             }
                         }
@@ -187,7 +190,14 @@ class DownloadTest {
                 }
             }
             screen.waitUntil(8_000) { model.options[Pref.online] }
-            screen.runOnUiThread { search.open(Discovery.Search("Amber", Scope.Downloads)) }
+            screen.runOnUiThread { model.track(source) }
+            screen.onNodeWithText("Find a download on Audius").performScrollTo().assertIsDisplayed()
+            screen.runOnIdle { assertTrue(calls.isEmpty()) }
+            screen.onNodeWithText("Find a download on Audius").performClick()
+            screen.runOnIdle {
+                assertEquals(listOf(Discovery.Search("Amber light Mira", Scope.Downloads)), calls)
+                assertNull(download.offer)
+            }
             screen.onNodeWithContentDescription("Download Amber light").assertIsDisplayed().performClick()
             screen.onNodeWithText("Download original").assertIsDisplayed()
             screen.onNode(isDialog()).captureFixture("download-offer")

@@ -8,6 +8,14 @@ Start with the [Android playback checks](COMPATIBILITY.md) for comparable result
 - [Mixed playlists](#mixed-playlist-editing) · [Shuffle and Play next](#play-next-during-shuffle) · [Power and interruptions](#power-interruptions-and-output)
 - [Large collections](PERFORMANCE.md#runtime-pass) · [Startup measurements](PERFORMANCE.md) · [Release checks](RELEASE.md)
 
+## Online search and device downloads
+
+On 1 January 2027 the [search change](https://github.com/shresthashim/suna/pull/63) passed 59 tests on both [API 26](https://github.com/shresthashim/suna/actions/runs/53093793255) and [API 34](https://github.com/shresthashim/suna/actions/runs/53093789998). A counting test catalog saw two requests for Songs → Albums → Songs, then one for Refresh. Switching services by itself sent no query. Clearing the search forced a new request.
+
+The [download change](https://github.com/shresthashim/suna/pull/64) passed 63 tests on [Android 8.0](https://github.com/shresthashim/suna/actions/runs/53095180174) and [Android 14](https://github.com/shresthashim/suna/actions/runs/53095176942). A separate Android 14 fresh install saved a silent WAV before any test granted audio permission. The test read back all 768,044 bytes, inspected the [saved-file dialog](screenshots/download-saved.png), switched online music off and played the local URI through the app’s Media3 session. Repeated saves used distinct filenames. An interrupted transfer left no pending row. The document path used a private test provider and preserved a nonempty destination.
+
+These checks used a simulated catalog. A separate public metadata and HTTP header check found both audio-specific and generic binary responses on Audius. No live music file was needed for the regression tests.
+
 ## Optimized builds and profiles
 
 On 1 January 2027, [verification of the profile refresh](https://github.com/shresthashim/suna/actions/runs/53086114116) passed 108 JVM tests, 36 tooling tests, debug and release lint, and the download page checks in Chrome. The runner built the debug APKs, the benchmark drivers and the unsigned release APK and App Bundle. The Room schemas and all 146 release dependency coordinates matched the repository. The published 1.0.0 APK is unchanged.

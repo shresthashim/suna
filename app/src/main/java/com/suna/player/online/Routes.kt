@@ -4,6 +4,10 @@ import com.suna.player.data.idPattern
 import com.suna.player.data.trackId
 import com.suna.player.data.youtubeId
 import com.suna.player.data.Provider
+import com.suna.player.data.Item
+import com.suna.player.data.needsDetails
+import com.suna.player.data.online
+import com.suna.player.data.versionTitle
 import java.net.URI
 import java.net.URLEncoder
 
@@ -15,6 +19,14 @@ internal const val APP = "app_name=Suna"
 internal enum class Scope(val label: String) {
     Songs("Songs"), Playlists("Playlists"), Downloads("Downloads"), Artists("Artists"),
     Albums("Albums"), Videos("Video audio")
+}
+
+/** Only public provider labels may be used for a listener-requested search on a second service. */
+internal fun Item.downloadSearch(): Discovery.Search? {
+    if (!online || needsDetails || media.title.isBlank()) return null
+    val title = versionTitle(media.title)
+    val term = (title + " " + media.artist).trim().take(120).trimEnd()
+    return Discovery.Search(term, Scope.Downloads, Provider.Audius)
 }
 
 internal sealed interface Discovery {
