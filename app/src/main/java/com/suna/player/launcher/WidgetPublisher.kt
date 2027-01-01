@@ -61,7 +61,8 @@ class WidgetPublisher(private val app: Suna) {
         safely {
             val pins = pins()
             if (pins.isEmpty()) return@safely
-            val saved = app.catalog.dao.hasQueue()
+            val pending = app.playbackWriter.awaitPending()
+            val saved = pending?.queue?.isNotEmpty() ?: app.catalog.dao.hasQueue()
             val empty = WidgetState(null, false, saved)
             lock.withLock {
                 if (app.engine.value == null) publish(pins - WidgetStyle.QuickMix, empty, Art(null))

@@ -68,7 +68,7 @@ class Engine(private val app: Suna) : Player.Listener {
     private val _clock = MutableStateFlow(Clock())
     val clock = _clock.asStateFlow()
     private val state get() = transport.value
-    private val snapshots = PlaybackWriter(app.scope, catalog)
+    private val snapshots = app.playbackWriter
     private var settings = Options()
     private val surfaces = mutableSetOf<Any>()
     private val meters = mutableSetOf<Any>()
@@ -182,8 +182,8 @@ class Engine(private val app: Suna) : Player.Listener {
     }
 
     private suspend fun restore() {
+        val (saved, rows) = snapshots.readPlayback(dao::savedPlayback) ?: return
         val options = app.settings.read()
-        val (saved, rows) = dao.savedPlayback() ?: return
         val (items, order) = withContext(Dispatchers.IO) {
             val library = catalog.snapshot(options)
             val available = rows.mapNotNull { row -> library.byId[row.uri]?.let { row to it } }
@@ -376,8 +376,10 @@ class Engine(private val app: Suna) : Player.Listener {
             val order = if (shuffle) withContext(Dispatchers.Default) { newOrder(items, smart) } else null
             val at = order?.first() ?: index
             val first = items[at]
-            val startAt = start ?: if (settings[Pref.remember] && (first.video || first.duration >= 600_000))
-                resumeAt(dao.position(first.uri) ?: 0, first.duration) else 0
+            val startAt = start ?: if (settings[Pref.remember] && (first.video || first.duration >= 600_000)) {
+                val pending = snapshots.awaitPending()?.positions?.firstOrNull { it.uri == first.uri }
+                resumeAt(pending?.position ?: dao.position(first.uri) ?: 0, first.duration)
+            } else 0
             val playlist = prepareItems(items)
             initialized = true
             _transport.value = state.copy(listen = listen, error = null, loopA = null, loopB = null)
@@ -741,7 +743,6 @@ class Engine(private val app: Suna) : Player.Listener {
         app.unregisterReceiver(powerChanges)
         audio.unregisterAudioDeviceCallback(devices)
         spatial.close()
-        snapshots.close()
         scope.cancel()
         player.removeListener(this)
         player.release()
