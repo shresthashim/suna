@@ -4,10 +4,13 @@ import android.net.Uri
 import android.os.Build
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.suna.player.R
@@ -75,6 +78,11 @@ internal class OnlineDownload(
     fun chooseFormat(format: DownloadFormat) {
         val current = offer ?: return
         if (format in current.choices) offer = current.choose(format)
+    }
+
+    fun useRanges(enabled: Boolean) {
+        val current = offer ?: return
+        if (current.canUseRanges) offer = current.copy(parallel = enabled)
     }
 
     fun chooseLocation() {
@@ -193,6 +201,18 @@ private fun DownloadOffer(file: Original, download: OnlineDownload) {
                 }
                 val rate = if (file.bitrate > 0) "  ·  " + ((file.bitrate + 500) / 1000) + " kbps" else ""
                 Text(format + rate + "  ·  " + size, color = colors.primary)
+                if (file.canUseRanges) {
+                    Spacer(Modifier.height(12.dp))
+                    Row(Modifier.fillMaxWidth().toggleable(file.parallel, role = Role.Switch,
+                        onValueChange = download::useRanges), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                            Text("Parallel download", style = type.titleSmall)
+                            Text("Two requests may be faster on some networks.",
+                                style = type.bodySmall, color = colors.onSurfaceVariant)
+                        }
+                        Switch(checked = file.parallel, onCheckedChange = null)
+                    }
+                }
                 Spacer(Modifier.height(12.dp))
                 Text(if (direct) "Save to $MUSIC_DOWNLOADS on this device or choose another folder."
                     else "Choose a local folder on this device.")

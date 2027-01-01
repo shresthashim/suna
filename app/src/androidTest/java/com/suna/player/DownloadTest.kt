@@ -303,8 +303,8 @@ class DownloadTest {
                 assertArrayEquals(wave, bytes)
                 screen.onNodeWithText("PCM · 16-bit · 48 kHz · Stereo").assertIsDisplayed()
             }
-            assertEquals(if (youtube) 2 else 0, source.opens)
-            assertEquals(source.opens, source.parts.get())
+            assertEquals(if (youtube) 1 else 0, source.fullRequests)
+            assertEquals(0, source.parts.get())
             if (receipt.inMusic) {
                 screen.waitUntil(15_000) { model.library.byId.containsKey(receipt.file.uri) }
                 screen.onNodeWithText("Play now").assertIsDisplayed()

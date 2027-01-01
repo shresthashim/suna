@@ -14,9 +14,11 @@ import kotlinx.coroutines.*
 
 internal class RangeUnavailable : IOException()
 
+internal const val MIN_RANGE_BYTES = 256 * 1024L
+
 /** Fetch two halves of one immutable recording. Never expose either part to a document provider. */
 internal class AudioRanges(
-    private val minimumBytes: Long = 256 * 1024L,
+    private val minimumBytes: Long = MIN_RANGE_BYTES,
     private val directory: () -> File,
 ) {
     suspend fun transfer(
