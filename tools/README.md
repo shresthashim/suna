@@ -14,6 +14,8 @@ The Python suite checks test-report parsing, release verification, local Markdow
 
 | Tool | Input and result |
 | --- | --- |
+| [verify_wrapper.py](verify_wrapper.py) | Before running Gradle, checks the wrapper JAR, launchers and distribution settings against the reviewed pins. |
+| [upgrade_test.py](upgrade_test.py) | On a fresh Actions emulator, installs Suna 1.0.0, creates a playlist, updates the APK in place and reopens the playlist. |
 | [junit_report.py](junit_report.py) | Reads the Gradle XML for both JVM suites. Prints a Markdown table and rejects missing, duplicate, failed or skipped results. |
 | [device_report.py](device_report.py) | Checks a [connected or direct run](../docs/COMPATIBILITY.md#run-the-apks-directly) against the running test device and prints a JSON summary. Keep raw device logs private. |
 | [import_profiles.py --check](import_profiles.py) | Checks the two [startup and baseline profiles](../docs/PERFORMANCE.md#collect-profiles-on-github) without changing them. Add `--apk` to verify class and method matches. |
