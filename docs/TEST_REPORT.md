@@ -2,6 +2,7 @@
 
 Start with the [Android playback checks](COMPATIBILITY.md) for comparable results across versions. The dated checkpoints below record what changed and which checks ran at each stage. Test totals grew as new cases were added.
 
+- [Download recovery on Android](#download-recovery-on-android) · [Live file requests](#live-file-requests-and-aac)
 - [Suna 1.2.1 on GitHub](#suna-121-on-github) · [Signed updates](#signed-updates-from-120) · [Mobile links](#mobile-downloads-for-suna-121) · [Android playback](#parallel-downloads-on-android) · [Download speed and audio quality](#download-speed-and-audio-quality)
 - [Suna 1.2.0 on GitHub](#suna-120-on-github) · [Signed updates](#signed-updates-from-110) · [Mobile links](#mobile-downloads-for-suna-120) · [YouTube Music downloads](#saving-youtube-music-audio) · [Source audio checks](#source-quality-and-live-transfers)
 - [Suna 1.1.0 on GitHub](#suna-110-on-github) · [Signed updates](#android-playback-and-upgrades) · [Live download](#public-audius-transfer-on-android-14) · [Mobile links](#mobile-downloads-for-suna-110)
@@ -10,6 +11,49 @@ Start with the [Android playback checks](COMPATIBILITY.md) for comparable result
 - [Permissions and recovery](#permissions-document-selection-and-storage-recovery) · [Limited access](#guidance-for-limited-libraries) · [SD cards](#removable-storage) · [Changing media IDs](#reconnecting-a-card-on-android-81)
 - [Mixed playlists](#mixed-playlist-editing) · [Shuffle and Play next](#play-next-during-shuffle) · [Power and interruptions](#power-interruptions-and-output)
 - [Large collections](PERFORMANCE.md#runtime-pass) · [Startup measurements](PERFORMANCE.md) · [Release checks](RELEASE.md)
+
+## Download recovery on Android
+
+The [build check](https://github.com/shresthashim/suna/actions/runs/53160752739) passed 168 JVM tests, lint, profile matching, website checks and package inspection. The five x86_64 emulator runs below used the same Android code and test fixtures.
+
+The [download tests](../app/src/androidTest/java/com/suna/player/DownloadTest.kt) give the real client synthetic Opus, M4A and AAC sources. Both direct formats start with one full request, even when the range reader is available. A separate test switches on **Parallel download**, requires two ranges and checks the resulting M4A byte for byte. A deliberately stale 90-second search label cannot override the two-second recording supplied by the player.
+
+Two tests reproduce a file refusal after confirmation. One returns HTTP 403 for Opus and one for M4A. Before a second confirmation, the app must show the same song, remove the declined format, select AAC, leave the original destination empty and make zero playlist or segment requests. Both tests compare the saved AAC bytes and start playback with online music off. On Android 10 and later the tests also run on a fresh install without granting library access. Android 8 and 9 use separate documents for the failed and successful saves.
+
+The [playlist tests](../app/src/androidTest/java/com/suna/player/YouTubeRecordingTest.kt) reject a different recording, a foreign host, an encrypted or incomplete playlist and a length mismatch. The [failure tests](../app/src/test/java/com/suna/player/DownloadFailureTest.kt) distinguish a declined file from a sign-in requirement, a rate limit and a storage error. Denied segments, truncated frames, mismatched duration and cancellation leave the test document empty.
+
+| Android · API | Tests | Samples with audio | First video frame | 2,000-item queue | Measurements |
+| --- | --- | --- | --- | --- | --- |
+| 8.0 · 26 | [86/86](https://github.com/shresthashim/suna/actions/runs/53161882146) | 11/16 | 265 ms | 506 ms | [JSON](measurements/connected/api26-1.2.2.json) |
+| 9 · 28 | [86/86](https://github.com/shresthashim/suna/actions/runs/53161885783) | 13/16 | 523 ms | 385 ms | [JSON](measurements/connected/api28-1.2.2.json) |
+| 10 · 29 | [86/86](https://github.com/shresthashim/suna/actions/runs/53162805485) | 13/16 | 273 ms | 498 ms | [JSON](measurements/connected/api29-1.2.2.json) |
+| 14 · 34 | [86/86](https://github.com/shresthashim/suna/actions/runs/53161878723) | 13/16 | 312 ms | 791 ms | [JSON](measurements/connected/api34-1.2.2.json) |
+| 17 · 37 | [86/86](https://github.com/shresthashim/suna/actions/runs/53161889433) | 13/16 | 507 ms | 395 ms | [JSON](measurements/connected/api37-1.2.2.json) |
+
+The first [Android 10 run](https://github.com/shresthashim/suna/actions/runs/53160741885) passed the fresh download checks, then exhausted its 16 MiB heap during a 10,000-row library test and later during the 2,000-item queue test. The first [Android 14 run](https://github.com/shresthashim/suna/actions/runs/53160717879) passed the downloads but timed out on the codec test. The [test fixture update](https://github.com/shresthashim/suna/commit/3dbfbb56d27e172530d71e6f09dae33baca78177) limits allocations, releases the original library rows before the database read and adds information about any codec timeout. The library and queue sizes and the eight-second codec deadline stayed the same. The local debug APK had the same digest before and after the test change.
+
+On the [second Android 10 run](https://github.com/shresthashim/suna/actions/runs/53161874567) the library test passed, but the queue ran out of heap later in the suite. The [split run](https://github.com/shresthashim/suna/actions/runs/53162805485) kept the emulator and memory limit. It ran the library and recovery classes in a fresh process, cleared test state, then ran the remaining cases. The [report checker](../tools/device_report.py) compares both logs with the test source and rejects omissions, failures and duplicate cases. This leaves sustained memory use across one long instrumentation session unverified on API 29.
+
+Two separate Android 14 jobs contacted live services. The [Audius check](https://github.com/shresthashim/suna/actions/runs/53161133428) verified the public CC0 WAV and started offline playback. The [YouTube request](https://github.com/shresthashim/suna/actions/runs/53161129250) stopped at sign-in before format selection. The hosted YouTube check did not pass. The successful live YouTube transfers below used Linux. A physical phone was unavailable.
+
+### Live file requests and AAC
+
+On 1 January 2027, a Linux JVM harness exercised the app’s Kotlin clients with Creative Commons recordings. It used compatibility stubs for Android classes required by Media3. FFmpeg checked the outputs independently. Times here include the initial format lookup, confirmation and transfer. They cover separate sessions on one network. They do not predict phone performance or establish why the media host declined a request.
+
+| Recording and client | Result |
+| --- | --- |
+| Kevin MacLeod’s [Monkeys Spinning Monkeys](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400011) · 1.2.1 | Both Opus and M4A appeared in the picker. The server declined the partial and full requests for each. Both ended with HTTP 403 and zero destination writes. |
+| Same recording · 1.2.0 transfer code | One request per file. The 2,025,774-byte M4A took 66.279 s. The 2,103,144-byte Opus took 65.142 s. Both decoded for 125 s. |
+| Same recording · 1.2.2 | Each direct request received HTTP 403 even without ranges. AAC completed in 4.368 s. Its 18 segments produced 2,037,845 bytes, matching the separate AAC check with the earlier writer. FFmpeg decoded 5,383 stereo frames at 44.1 kHz. |
+| Repeat on 1.2.2 · same recording | Both direct files saved with a single request each in a later session. M4A took 63.223 s and matched all 2,025,774 bytes of the 1.2.0 copy. Opus took 65.157 s and produced 2,103,144 bytes. |
+| [Blender Foundation trailer](https://www.youtube.com/watch?v=GJVwbyAY4Sk) · 1.2.2 | The default M4A took 17.602 s and the optional parallel transfer took 0.755 s. All 535,702 bytes matched. Seven AAC segments produced a playable 529,936-byte file in 1.912 s. |
+| [Big Buck Bunny](https://peach.blender.org/about/) · 1.2.2 | One request read 10,206,682 bytes in 325.659 s including lookup. The resulting 10,061,508-byte Opus decoded through 31,730 packets at 48 kHz stereo, about 634.57 s. |
+
+FFprobe compared all 6,251 Opus packets from the 1.2.0 and 1.2.2 copies. Their payloads, timestamps and durations matched, as did the decoded audio. The 128 Ogg pages differed only in the stream serial number and the corresponding checksums.
+
+The speed switch is off by default. The single-request path avoids partial requests but a provider can still decline the full file. The independently selected AAC recording is another option when available. No temporary addresses, provider credentials or downloaded recordings are included here.
+
+A separate writer test used generated ADTS data with a 32 MiB JVM heap. At 32, 44.1 and 48 kHz, the writer preserved the bytes of all 2,500 segments per run and rejected a duration two seconds too long. Another run wrote 268,296,096 bytes and rejected the next segment, which would have exceeded 256 MiB. This measures the AAC writer in isolation.
 
 ## Suna 1.2.1 on GitHub
 

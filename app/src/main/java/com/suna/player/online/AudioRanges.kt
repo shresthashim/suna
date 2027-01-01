@@ -14,9 +14,11 @@ import kotlinx.coroutines.*
 
 internal class RangeUnavailable : IOException()
 
+internal const val MIN_RANGE_BYTES = 256 * 1024L
+
 /** Fetch two halves of one immutable recording. Never expose either part to a document provider. */
 internal class AudioRanges(
-    private val minimumBytes: Long = 256 * 1024L,
+    private val minimumBytes: Long = MIN_RANGE_BYTES,
     private val directory: () -> File,
 ) {
     suspend fun transfer(
@@ -79,7 +81,7 @@ internal class AudioRanges(
             // A media URL can expire or refuse partial GETs. Recheck public availability
             // before trying a single full GET. A denial from the player or full GET is final.
             200, 400, 403, 416 -> throw RangeUnavailable()
-            else -> throw CatalogError(status)
+            else -> throw AudioFileError(status)
         }
         val size = request.contentLengthLong
         if (request.getHeaderField("Content-Range") != "bytes $bounds/${file.format.bytes}" ||

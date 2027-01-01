@@ -2,6 +2,12 @@
 
 These checks used Android emulators. The playback and benchmark tables use test builds with synthetic media. The separate Audius check used a public CC0 recording. The update checks used the signed GitHub APK.
 
+## Suna 1.2.2
+
+[All 86 cases](TEST_REPORT.md#download-recovery-on-android) passed on Android 8.0, 9, 10, 14 and 17. Each emulator saved and played AAC after simulated Opus and M4A refusals. Android 10 and later also repeated the save on a fresh install without library permission. On Android 10, a separate process on the same emulator ran the library and recovery classes within the 16 MiB heap.
+
+The live Android 14 Audius check passed. The YouTube Music check stopped at sign-in. [Live transfer results](TEST_REPORT.md#live-file-requests-and-aac) document separate checks using the Kotlin client on Linux.
+
 ## Suna 1.2.1
 
 [Five Android runs](TEST_REPORT.md#parallel-downloads-on-android) each passed 79 tests on Android 8.0, 9, 10, 14 and 17. The fixtures covered two-part transfers, a change of source between requests, a single restart, verified Opus packets, storage errors and offline playback. [Live timings](TEST_REPORT.md#download-speed-and-audio-quality) came from the Kotlin client on Linux.

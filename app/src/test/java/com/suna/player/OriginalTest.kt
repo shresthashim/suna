@@ -13,6 +13,25 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class OriginalTest {
+    @Test fun parallelTransferIsAChoiceForOneEligibleYouTubeFileOnly() {
+        val track = youtubeResult("onlineSong1", "Amber light", "Mira", "", 180, null)!!
+        val opus = DownloadFormat(OriginalType.Opus, MIN_RANGE_BYTES, 128000)
+        val small = DownloadFormat(OriginalType.M4a, MIN_RANGE_BYTES - 1, 72000)
+        val aac = DownloadFormat(OriginalType.Aac, -1, 0)
+        val file = Original(track, opus.type, opus.bytes, opus.bitrate, listOf(opus, small, aac))
+        assertTrue(file.canUseRanges)
+        assertFalse(file.parallel)
+        for (other in listOf(small, aac)) {
+            val selected = file.copy(parallel = true).choose(other)
+            assertFalse(selected.canUseRanges)
+            assertFalse(selected.parallel)
+            assertFalse(selected.choose(opus).parallel)
+        }
+        assertFalse(file.copy(bytes = MAX_ORIGINAL + 1).canUseRanges)
+        assertFalse(file.copy(bytes = -1).canUseRanges)
+        assertFalse(file.copy(track = streamResult("song1", "Amber light", "Mira", "", 180, null)!!).canUseRanges)
+    }
+
     @Test fun downloadActionsAlwaysBelongToTheDisplayedRecordingAndCatalog() {
         val youtube = youtubeResult("onlineSong1", "Amber light", "Mira", "", 180, null)!!
         val audius = streamResult("sunafile", "Amber light", "Mira", "", 180, null)!!

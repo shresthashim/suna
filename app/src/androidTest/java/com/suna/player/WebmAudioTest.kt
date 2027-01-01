@@ -64,11 +64,27 @@ class WebmAudioTest {
     private val fixture = AudioFixture()
     private val track = youtubeResult(fixture.id, "Amber light", "Mira", "", 2, null)!!.item
 
+    @Test fun bothFormatsStartWithOneFullRequestEvenWhenTheRangeReaderIsAvailable() = runBlocking {
+        for (type in listOf(OriginalType.Opus, OriginalType.M4a)) {
+            val source = AudioFixture(parallel = true).apply { rangeStatus = 403 }
+            val offer = source.client.inspect(source.uri)
+            val file = offer.choose(offer.choices.single { it.type == type })
+            assertFalse(file.parallel)
+            val output = ByteArrayOutputStream()
+            source.client.save(file, { copy -> copy(output) }) {}
+            assertEquals(0, source.parts.get())
+            assertEquals(1, source.fullRequests)
+            assertEquals(2, source.players)
+            if (type == OriginalType.Opus) verifyOpus(output.toByteArray())
+            else assertArrayEquals(source.aac, output.toByteArray())
+        }
+    }
+
     @Test fun unsupportedRangesRestartOnceBeforeOpeningOneDestination() = runBlocking {
         for (code in listOf(200, 403, 416, 503)) {
             val source = AudioFixture(parallel = true).apply { rangeStatus = code }
             val client = source.client
-            val file = client.inspect(source.uri)
+            val file = client.inspect(source.uri).copy(parallel = true)
             val output = ByteArrayOutputStream()
             var writes = 0
             client.save(file, { copy -> writes++; copy(output) }) {}
@@ -82,7 +98,7 @@ class WebmAudioTest {
 
     @Test fun changedSourceAfterBothReadsResetsProgressAndSavesOnlyTheFreshCopy() = runBlocking {
         val source = AudioFixture(parallel = true).apply { changeVersionBetweenParts = true }
-        val file = source.client.inspect(source.uri)
+        val file = source.client.inspect(source.uri).copy(parallel = true)
         val progress = mutableListOf<Long>()
         val output = ByteArrayOutputStream()
         var writes = 0
@@ -102,7 +118,7 @@ class WebmAudioTest {
 
     @Test fun aDeniedFullRequestAfterRangeFailureCannotLoopOrPublish() = runBlocking {
         val source = AudioFixture(parallel = true).apply { rangeStatus = 403; status = 403 }
-        val file = source.client.inspect(source.uri)
+        val file = source.client.inspect(source.uri).copy(parallel = true)
         val failure = runCatching {
             source.client.save(file, { error("Unexpected destination") }) {}
         }.exceptionOrNull()
@@ -114,7 +130,7 @@ class WebmAudioTest {
     @Test fun noRetryOnAuthRateLimitsOptOutOrADestinationErrorDuringParallelSave() = runBlocking {
         for (code in listOf(401, 429, 206)) {
             val source = AudioFixture(parallel = true).apply { rangeStatus = code }
-            val file = source.client.inspect(source.uri)
+            val file = source.client.inspect(source.uri).copy(parallel = true)
             var writes = 0
             val failure = runCatching {
                 source.client.save(file, { copy ->
@@ -129,7 +145,7 @@ class WebmAudioTest {
             assertEquals(0, source.fullRequests)
         }
         val source = AudioFixture(parallel = true)
-        val file = source.client.inspect(source.uri)
+        val file = source.client.inspect(source.uri).copy(parallel = true)
         val failure = runCatching {
             source.client.save(file, { error("Unexpected destination") }) { source.enabled = false }
         }.exceptionOrNull()

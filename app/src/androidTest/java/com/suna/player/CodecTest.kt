@@ -87,13 +87,16 @@ class CodecTest {
         player.addAnalyticsListener(output)
         try {
             play(listOf(item), 0, listen = false, start = 0)
-            withTimeout(8_000) {
+            val completed = withTimeoutOrNull(8_000) {
                 while (player.currentMediaItem?.mediaId != item.uri) delay(25)
                 while (player.playerError == null && player.playWhenReady && player.playbackState != Player.STATE_ENDED) {
                     if (player.currentPosition >= 420 && sound && (picture || !item.video)) break
                     delay(40)
                 }
+                true
             }
+            assertNotNull("Timed out on $name at ${player.currentPosition} ms, state=${player.playbackState}, " +
+                "sound=$sound, picture=$picture", completed)
             val tags = tags.value
             val error = player.playerError?.errorCodeName ?: transport.value.error
             val soundOutput = sound && player.currentTracks.isTypeSelected(C.TRACK_TYPE_AUDIO)

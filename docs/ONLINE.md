@@ -26,16 +26,24 @@ Suna plays public streams. If a song appears in search but won’t play, here ar
 ### YouTube Music
 
 1. Open **Search → Online** and search for a song. Tap the download arrow next to the recording or choose **⋯ → Download audio**. The menu keeps the song title in view while you scroll. Drag the handle down to close it.
-2. Check the title and artist. If two formats are available, choose **Opus** or **M4A**. Suna shows the bitrate and size when the service provides them. Switching formats changes the estimate without starting a download.
+2. Check the title and artist. Choose **Opus**, **M4A** or **AAC** from the formats shown. Suna displays the bitrate and size when supplied. Switching formats updates the estimate without starting a download.
 3. On Android 10 and later, tap **Save to Music** for `Music/Suna`. Use **Choose location** on any supported version to open the Android file picker.
 4. Keep Suna open during the transfer. Cancel from the progress dialog if needed. The limit is 256 MiB per file. For long recordings, Suna offers the highest bitrate in each format that fits.
 5. Review the saved file and tap **Play now** when it appears in your library. Files in `Music/Suna` appear under **Library → Downloads** and play even with online music off. [See the screens](GALLERY.md#search-and-save-to-your-phone).
 
-Suna keeps the supplied audio quality. It prefers Opus at 96 kbps or higher when available and saves the unchanged packets in an `.opus` file. Choose **M4A** for compatibility with more players. A direct M4A keeps its original bytes. For segmented AAC, Suna joins complete frames in an `.aac` file. Changing the file format cannot restore missing detail.
+Suna keeps the supplied audio quality. It prefers Opus at 96 kbps or higher when available and saves the unchanged packets in an `.opus` file. Choose **M4A** for compatibility with more players. A direct M4A keeps its original bytes. **AAC** uses a separate audio playlist for the same recording. Suna checks the playlist, joins complete audio frames into an `.aac` file and checks the duration. The final size appears after saving.
 
-Suna can fetch two parts of an Opus or M4A recording at once to reduce the wait. You get one song, with the same audio quality. Suna uses private temporary storage and releases it when the transfer finishes or you cancel. If space is tight, it downloads in one pass.
+### If a file is declined after Save
 
-The progress indicator can restart once if a server cannot deliver matching parts or reports a temporary error. A restart can use extra data. Suna checks the same recording and format again before it saves anything. Opening the song menu never submits a search. [See the transfer tests](TEST_REPORT.md#download-speed-and-audio-quality).
+The service can list a format, then decline the file request (403). If **Try another format** appears, check the new selection. Try **AAC** when offered, then tap **Save to Music** again or choose a new location. You can also pick AAC from the start. Some recordings have no alternative.
+
+Suna waits for your confirmation and keeps the same song. A sign-in requirement or a rate limit ends the attempt. Changing folders won’t resolve a declined request. [See the recovery screen](GALLERY.md#search-and-save-to-your-phone).
+
+### Download speed
+
+Opus and M4A start with a single request. For files with a known size of at least 256 KiB, **Parallel download** can fetch two parts at once. This switch applies only to the current save. Leave it off if you’ve seen failures. Suna releases private temporary storage when the transfer finishes or you cancel. If space is tight, it uses one request.
+
+The progress indicator can restart once if a server cannot deliver matching parts or reports a temporary error. A restart can use extra data. Suna checks the same recording and format again before it saves anything. Opening the song menu never submits a search. [Compare single and parallel transfers](TEST_REPORT.md#live-file-requests-and-aac).
 
 ### Audius
 
@@ -63,7 +71,7 @@ Android grants the app-wide `INTERNET` permission at installation. Suna checks i
 | Play, seek, advance a queue or control a stream from a widget | The song’s service and media hosts receive the ID and audio requests. YouTube playback uses an anonymous session in memory. A missing title can be requested when playback starts. |
 | Find other versions | The original service receives its own song title without version labels or personal edits. |
 | Refresh saved titles | Each service receives only its own requested recording IDs. |
-| Download audio | YouTube and its media hosts receive the recording ID and audio requests. Suna may request two byte ranges at once. A retry uses the same ID. The destination stays on your phone. |
+| Download audio | YouTube and its media hosts receive the recording ID and audio requests. Parallel download requests two parts at once. AAC requests a playlist and its audio segments. A retry uses the same ID. The destination stays on your phone. |
 | Try Audius after a playback error | Audius receives the online recording’s title and artist when available. Local edits stay on your device. |
 | Download original | Audius and its media hosts receive the request. The destination and local folder name stay on the phone. |
 | Look up lyrics | LRCLIB receives the streaming title and primary artist. Local filenames, tags and edits are excluded. |

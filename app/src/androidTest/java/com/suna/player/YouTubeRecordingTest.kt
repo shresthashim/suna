@@ -56,6 +56,24 @@ class YouTubeRecordingTest {
         assertTrue(runCatching { audio.inspect(uri) }.exceptionOrNull() is OriginalTooLarge)
     }
 
+    @Test fun anAdvertisedPlaylistNeedsNoProbeForDirectFilesAndCannotChangeTheRecording() = runBlocking {
+        val response = player(format(128000))
+        val streams = response.getJSONObject("streamingData")
+        val client = YouTubeAudio({ response }, Http({ true }) { error("Unexpected request") }) { true }
+        streams.put("hlsManifestUrl", "https://outside.example/api/manifest/hls_playlist/id/test")
+        assertEquals(listOf(OriginalType.M4a), client.inspect(uri).choices.map { it.type })
+        streams.put("hlsManifestUrl", "https://manifest.googlevideo.com/api/manifest/hls_playlist/id/test")
+        val offer = client.inspect(uri)
+        assertEquals(OriginalType.M4a, offer.type)
+        assertEquals(listOf(OriginalType.M4a, OriginalType.Aac), offer.choices.map { it.type })
+        val file = offer.choose(offer.choices.last())
+        assertEquals("Mira - Amber light.aac", file.filename)
+        assertFalse(file.toString().contains("googlevideo"))
+        track.put("videoId", "otherSong01")
+        val failure = runCatching { client.save(file, { error("Unexpected save") }) {} }.exceptionOrNull()
+        assertTrue(failure is UnavailableMusic)
+    }
+
     @Test fun saveFiniteAacAudioWhenTheProviderOffersOnlySegments() = runBlocking {
         val origin = "https://manifest.googlevideo.com/api/manifest/hls_playlist"
         val part = "https://media.googlevideo.com/videoplayback/id/song"
@@ -97,6 +115,25 @@ class YouTubeRecordingTest {
         assertEquals(listOf("$part/0", "$part/1"), reads.takeLast(2))
         assertEquals(listOf(audio.size.toLong(), 2L * audio.size), sizes)
         assertArrayEquals(audio + audio, output.toByteArray())
+    }
+
+    @Test fun playlistMustStillBeFinitePublicAndCompleteBeforeOpeningTheFile() = runBlocking {
+        val source = AudioFixture(withPlaylist = true)
+        val offer = source.client.inspect(source.uri)
+        val file = offer.choose(offer.choices.single { it.type == OriginalType.Aac })
+        val valid = source.mediaList
+        for (bad in listOf(
+            valid.substringBefore("#EXT-X-ENDLIST"),
+            valid.replace("#EXTINF:", "#EXT-X-KEY:METHOD=AES-128\n#EXTINF:"),
+            valid.replace("media.googlevideo.com", "wrong.example"),
+            valid.replace("2.438,", "12.0,").replace("DURATION:3", "DURATION:12"),
+        )) {
+            source.mediaList = bad
+            val error = runCatching { source.client.save(file, { error("Unexpected file") }) {} }.exceptionOrNull()
+            assertTrue(error is UnavailableMusic)
+        }
+        assertEquals(0, source.segments.get())
+        assertEquals(0, source.opens)
     }
 
     @Test fun offlineLocalLivePrivateAndMismatchedRecordingsNeverReachTheTransfer() = runBlocking {

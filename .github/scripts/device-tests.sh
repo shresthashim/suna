@@ -20,6 +20,7 @@ adb install app/build/outputs/apk/debug/app-debug.apk
 adb install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 report="$RUNNER_TEMP/instrumentation.txt"
 options=()
+evidence=()
 if [[ "$API_LEVEL" == 34 ]]; then
   options+=(-e sunaFixtures true)
 fi
@@ -29,11 +30,13 @@ if (( API_LEVEL >= 29 )); then
   fixture=()
   youtube='com.suna.player.DownloadTest#saveSelectedYouTubeRecordingFromTheMenuAndPlayItOffline'
   opus='com.suna.player.DownloadTest#saveOpusFromTheFormatPickerAndPlayItOffline'
+  recovery='com.suna.player.DownloadTest#confirmAacAfterDeniedOpusAndPlayItOffline'
+  m4a_recovery='com.suna.player.DownloadTest#confirmAacAfterDeniedM4aAndPlayItOffline'
   audius='com.suna.player.DownloadTest#saveFromOnlineResultsThenPlayTheLocalFileWithOnlineMusicOff'
   case "$SUITE" in
     youtube) cases=$youtube; fixture=(-e sunaYouTubeFixture true); expected="OK (1 test)" ;;
     download) cases=$audius; fixture=(-e sunaPublicFixture true); expected="OK (1 test)" ;;
-    tests) cases="$opus,$youtube,$audius"; expected="OK (3 tests)" ;;
+    tests) cases="$opus,$youtube,$recovery,$m4a_recovery,$audius"; expected="OK (5 tests)" ;;
     *) exit 1 ;;
   esac
   adb shell am instrument -w -r --no-window-animation -e sunaFreshInstall true "${fixture[@]}" \
@@ -72,6 +75,25 @@ if (( API_LEVEL >= 29 )); then
     adb logcat -G 16M
   fi
 fi
+if [[ "$API_LEVEL" == 29 ]]; then
+  # This AOSP image limits apps to a 16 MiB heap. Exercise the 10k library and 2k queue
+  # in a fresh process, without retaining Compose instrumentation from earlier cases.
+  stress="$RUNNER_TEMP/stress.txt"
+  stress_log="$RUNNER_TEMP/stress-log.txt"
+  classes='com.suna.player.LargeLibraryTest,com.suna.player.RecoveryTest'
+  adb shell am instrument -w -r --no-window-animation -e class "$classes" \
+    com.suna.player.test/androidx.test.runner.AndroidJUnitRunner > "$stress"
+  if ! grep -Fxq 'INSTRUMENTATION_CODE: -1' "$stress" || ! grep -Eq '^OK \([0-9]+ tests\)$' "$stress"; then
+    grep -B 5 -A 26 '^INSTRUMENTATION_STATUS: stack=' "$stress" || true
+    tail -20 "$stress"
+    exit 1
+  fi
+  adb logcat -d -v threadtime -s TestRunner:I SunaQueue:I > "$stress_log"
+  adb shell am force-stop com.suna.player
+  adb shell pm clear com.suna.player | grep -Fx Success
+  options+=(-e notClass "$classes")
+  evidence+=(--stress "$stress" "$stress_log")
+fi
 if ! adb shell am instrument -w -r --no-window-animation \
   "${options[@]}" \
   com.suna.player.test/androidx.test.runner.AndroidJUnitRunner > "$report"; then
@@ -81,7 +103,7 @@ if ! adb shell am instrument -w -r --no-window-animation \
   on_failure
   exit 1
 fi
-if ! python3 tools/device_report.py --instrumentation "$report" > "$RUNNER_TEMP/results.json"; then
+if ! python3 tools/device_report.py --instrumentation "$report" "${evidence[@]}" > "$RUNNER_TEMP/results.json"; then
   grep -B 5 -A 26 '^INSTRUMENTATION_STATUS: stack=' "$report" || true
   tail -30 "$report"
   exit 1
@@ -97,7 +119,8 @@ cat "$RUNNER_TEMP/results.json"
 if [[ "$API_LEVEL" == 34 ]]; then
   # Only the named synthetic screens. Never collect a device recording or filesystem dump.
   mkdir -p "$RUNNER_TEMP/fixtures"
-  for screen in online-search download-offer download-saved track-menu youtube-offer youtube-saved; do
+  for screen in online-search download-offer download-saved track-menu youtube-offer youtube-saved \
+      m4a-offer parallel-offer recover-opus-retry recover-m4a-retry recover-m4a-saved; do
     adb exec-out run-as com.suna.player cat "files/$screen.png" > "$RUNNER_TEMP/fixtures/$screen.png"
     file "$RUNNER_TEMP/fixtures/$screen.png" | grep -F 'PNG image data'
   done

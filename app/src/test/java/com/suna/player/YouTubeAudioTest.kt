@@ -32,6 +32,19 @@ class YouTubeAudioTest {
         assertArrayEquals(frame + frame + frame + frame, sink.toByteArray())
     }
 
+    @Test fun completeFramesStillHaveToCoverTheDeclaredAudioDuration() {
+        val writer = AdtsWriter(ByteArrayOutputStream())
+        assertThrows(DownloadUnavailable::class.java) { writer.finish(100) }
+        repeat(44) { writer.append(frame) }
+        writer.finish(1022)
+        assertThrows(DownloadUnavailable::class.java) { writer.finish(4100) }
+        assertThrows(DownloadUnavailable::class.java) { writer.finish(480) }
+        // A frame can contain more than one 1024-sample block.
+        val multiple = frame.clone().apply { this[6] = -3 }
+        repeat(44) { writer.append(multiple) }
+        writer.finish(3065)
+    }
+
     @Test fun partialFramesDiscontinuitiesAndCorruptTimestampsCannotPublish() {
         val sink = ByteArrayOutputStream()
         val writer = AdtsWriter(sink)

@@ -60,7 +60,9 @@ internal fun playerRecording(id: String, response: JSONObject): Recording {
             else -> null
         }
     }.bestFormats()
-    val manifest = streams.optString("hlsManifestUrl").takeIf(String::isNotEmpty)
+    val manifest = streams.optString("hlsManifestUrl").takeIf(String::isNotEmpty)?.let {
+        try { mediaAddress(it, true) } catch (_: UnavailableMusic) { null }
+    }
     if (files.isEmpty() && manifest == null && formats.any { it.has("drmFamilies") || it.has("licenseInfos") })
         throw UnavailableMusic()
     return Recording(track, files, manifest, (streams.optLong("expiresInSeconds", 1800) - 90).coerceIn(0, 3600))

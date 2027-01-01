@@ -3,8 +3,10 @@ package com.suna.player
 import androidx.test.platform.app.InstrumentationRegistry
 import com.suna.player.online.AudioRanges
 import com.suna.player.online.Http
+import com.suna.player.online.MIN_RANGE_BYTES
 import com.suna.player.online.YouTubeAudio
 import java.net.URL
+import java.nio.ByteBuffer
 import java.security.cert.Certificate
 import java.util.concurrent.atomic.AtomicInteger
 import javax.net.ssl.HttpsURLConnection
@@ -15,12 +17,32 @@ internal fun audioSample(path: String) =
     InstrumentationRegistry.getInstrumentation().context.assets.open(path).use { it.readBytes() }
 
 /** Use the real format selector and HTTP reader with synthetic content. No socket is opened. */
-internal class AudioFixture(parallel: Boolean = false) {
+internal class AudioFixture(
+    parallel: Boolean = false,
+    private val withPlaylist: Boolean = false,
+    largeM4a: Boolean = false,
+) {
     val id = "onlineSong1"
     val uri = "youtube:$id"
-    val opus = audioSample("transfer/opus.webm")
-    val aac = audioSample("codecs/aac.m4a")
+    val opus by lazy { audioSample("transfer/opus.webm") }
+    // A legal, empty MP4 free-space box puts the small fixture above the real parallel threshold.
+    val aac by lazy {
+        val bytes = audioSample("codecs/aac.m4a")
+        if (!largeM4a) bytes else ByteBuffer.allocate(bytes.size + MIN_RANGE_BYTES.toInt()).apply {
+            put(bytes)
+            putInt(remaining())
+            put("free".toByteArray())
+        }.array()
+    }
+    val adts by lazy { audioSample("codecs/adts.aac") }
     private val base = "https://media.googlevideo.com/videoplayback?item="
+    private val playlist = "https://manifest.googlevideo.com/api/manifest/hls_playlist"
+    private val segment = "https://media.googlevideo.com/videoplayback/id/audio"
+    var mediaList = "#EXTM3U\n#EXT-X-TARGETDURATION:3\n#EXTINF:2.438,\n$segment/0\n#EXT-X-ENDLIST"
+    var segmentStatus = 200
+    var segmentData: ByteArray? = null
+    val manifests = AtomicInteger()
+    val segments = AtomicInteger()
     private val details = JSONObject().put("videoId", id).put("lengthSeconds", "2")
         .put("title", "Amber light").put("author", "Mira")
 
@@ -40,6 +62,19 @@ internal class AudioFixture(parallel: Boolean = false) {
     var players = 0
 
     private val transport = Http({ enabled }) { url ->
+        if (withPlaylist && url.toString().startsWith("$playlist/")) {
+            manifests.incrementAndGet()
+            val text = when (url.toString()) {
+                "$playlist/master" -> "#EXTM3U\n#EXT-X-MEDIA:TYPE=AUDIO,DEFAULT=YES,URI=\"$playlist/audio\""
+                "$playlist/audio" -> mediaList
+                else -> error("Unknown playlist")
+            }
+            return@Http Response(url, 200, "application/vnd.apple.mpegurl", text.toByteArray())
+        }
+        if (withPlaylist && url.toString() == "$segment/0") {
+            segments.incrementAndGet()
+            return@Http Response(url, segmentStatus, "audio/aac", segmentData ?: adts)
+        }
         val response = nextStatus ?: status
         nextStatus = null
         val (mime, data) = when (url.query) {
@@ -81,9 +116,12 @@ internal class AudioFixture(parallel: Boolean = false) {
         players++
         JSONObject().put("playabilityStatus", JSONObject().put("status", "OK"))
             .put("videoDetails", details)
-            .put("streamingData", JSONObject().put("adaptiveFormats", JSONArray()
-                .put(format("mp4", "mp4a.40.2", aac.size, 72_000))
-                .put(format("webm", "opus", opus.size, 128_000))))
+            .put("streamingData", JSONObject().apply {
+                put("adaptiveFormats", JSONArray()
+                    .put(format("mp4", "mp4a.40.2", aac.size, 72_000))
+                    .put(format("webm", "opus", opus.size, 128_000)))
+                if (withPlaylist) put("hlsManifestUrl", "$playlist/master")
+            })
     }, transport, ranges) { enabled }
 
     open class Response(url: URL, val status: Int, val mime: String, val bytes: ByteArray) :

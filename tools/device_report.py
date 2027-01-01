@@ -60,10 +60,9 @@ def direct_cases(report):
     return cases
 
 
-def complete_run(report, log):
+def runner_blocks(report, log):
     cases = direct_cases(report) if isinstance(report, str) else gradle_cases(report)
-    methods = expected_cases()
-    check(methods and len(cases) == len(methods) and set(cases) == methods, "Incomplete or duplicate test cases")
+    check(cases and len(cases) == len(set(cases)), "Empty or duplicate test cases")
     # Only read the last invocation, even if an earlier run was complete.
     _, marker, run = log.rpartition("TestRunner: run started: ")
     check(marker and run.startswith(f"{len(cases)} tests"), "Missing or partial runner log")
@@ -75,6 +74,19 @@ def complete_run(report, log):
     blocks = re.findall(r"TestRunner: started: (\S+)\s+(.*?)TestRunner: finished: \1(?=\s|$)", run, re.S)
     check(sorted(key for key, _ in blocks) == sorted(cases), "Incomplete or interleaved case logs")
     return dict(blocks)
+
+
+def complete_run(report, log, stress=None):
+    blocks = runner_blocks(report, log)
+    methods = expected_cases()
+    if stress is not None:
+        isolated = runner_blocks(*stress)
+        required = {case for case in methods if case.endswith(("(com.suna.player.LargeLibraryTest)",
+                                                               "(com.suna.player.RecoveryTest)"))}
+        check(isolated.keys() == required and not blocks.keys() & required, "Wrong stress suite or repeated cases")
+        blocks.update(isolated)
+    check(methods and blocks.keys() == methods, "Incomplete or duplicate test cases")
+    return blocks
 
 
 def measurements(blocks):
@@ -107,12 +119,13 @@ def measurements(blocks):
     }
 
 
-def device_report(report, log, api, version, page):
+def device_report(report, log, api, version, page, stress=None):
     check(re.fullmatch(r"\d{2,3}", api) and re.fullmatch(r"\d+(?:\.\d+)*", version), "Unexpected Android version")
     if page.startswith("KernelPageSize:"):
         page = str(1024 * int(one(r"KernelPageSize:\s+(\d+) kB", page)))
     check(page in {"4096", "16384", "65536"}, "Unknown page size")
-    blocks = complete_run(report, log)
+    check(stress is None or api == "29" and isinstance(report, str), "Unexpected split run")
+    blocks = complete_run(report, log, stress)
     return {"android": version, "api": int(api), "pageBytes": int(page), "tests": len(blocks),
             **measurements(blocks)}
 
@@ -124,6 +137,8 @@ def adb(*args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--instrumentation", type=Path, help="Raw am instrument -w -r output instead of Gradle XML")
+    parser.add_argument("--stress", nargs=2, type=Path, metavar=("REPORT", "LOG"),
+                        help="Separate API 29 library and recovery run from the same emulator job")
     args = parser.parse_args()
     if args.instrumentation:
         report = args.instrumentation.read_text()
@@ -139,6 +154,7 @@ def main():
         report, log, adb("shell", "getprop", "ro.build.version.sdk"),
         adb("shell", "getprop", "ro.build.version.release"),
         adb("shell", "getconf PAGE_SIZE 2>/dev/null || grep -m1 KernelPageSize /proc/self/smaps"),
+        stress=tuple(p.read_text() for p in args.stress) if args.stress else None,
     ), indent=2))
 
 

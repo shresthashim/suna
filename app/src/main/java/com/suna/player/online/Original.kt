@@ -70,12 +70,17 @@ internal data class DownloadFormat(val type: OriginalType, val bytes: Long, val 
 internal data class Original(
     val track: StreamResult, val type: OriginalType, val bytes: Long, val bitrate: Int = 0,
     val choices: List<DownloadFormat> = emptyList(),
+    val parallel: Boolean = false,
 ) {
     // WebM and Ogg carry the same Opus packets but their headers and page sizes differ.
     val repackOpus get() = type == OriginalType.Opus && com.suna.player.data.youtubeId(track.item.uri) != null
+    val canUseRanges get() = bytes in MIN_RANGE_BYTES..MAX_ORIGINAL &&
+        (type == OriginalType.Opus || type == OriginalType.M4a) && com.suna.player.data.youtubeId(track.item.uri) != null
+
     fun choose(format: DownloadFormat): Original {
         require(format in choices)
-        return copy(type = format.type, bytes = format.bytes, bitrate = format.bitrate)
+        val selected = copy(type = format.type, bytes = format.bytes, bitrate = format.bitrate)
+        return if (parallel && !selected.canUseRanges) selected.copy(parallel = false) else selected
     }
 
     val filename: String

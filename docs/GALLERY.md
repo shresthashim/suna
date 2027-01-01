@@ -10,9 +10,15 @@ The [Android 14 tests](https://github.com/shresthashim/suna/actions/runs/5313470
 | :---: | :---: |
 | ![YouTube Music results with orange download arrows](screenshots/online-results.png) | ![The Download audio action directly under the song title and handle](screenshots/track-menu.png) |
 
-| [Choose Opus or M4A](screenshots/youtube-offer.png) | [Play the local copy](screenshots/youtube-saved.png) |
+| [Choose Opus, M4A or AAC](screenshots/youtube-offer.png) | [Play the local copy](screenshots/youtube-saved.png) |
 | :---: | :---: |
 | ![Opus selected at 128 kbps with Save to Music and Choose location](screenshots/youtube-offer.png) | ![The saved Opus file shows 48 kHz stereo audio and Play now](screenshots/youtube-saved.png) |
+
+The [Suna 1.2.2 Android 14 run](https://github.com/shresthashim/suna/actions/runs/53161878723) captured the YouTube Music format picker and receipts. **Parallel download** starts off. If the service declines the file, [try AAC](ONLINE.md#if-a-file-is-declined-after-save) when offered and confirm the new save.
+
+| [Check the transfer setting](screenshots/m4a-offer.png) | [Choose another format](screenshots/recover-opus-retry.png) | [Play the AAC file](screenshots/recover-m4a-saved.png) |
+| :---: | :---: | :---: |
+| ![M4A selected with Parallel download off](screenshots/m4a-offer.png) | ![Try another format with AAC selected after an Opus refusal](screenshots/recover-opus-retry.png) | ![Saved AAC file in Music/Suna with Play now available](screenshots/recover-m4a-saved.png) |
 
 Inside the **Audius** tab, the **Downloads** filter shows artist-enabled originals. Both catalogs can save to [Music/Suna](ONLINE.md#save-a-file-for-offline-listening).
 

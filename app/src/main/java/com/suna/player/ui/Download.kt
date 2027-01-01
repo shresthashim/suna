@@ -4,10 +4,13 @@ import android.net.Uri
 import android.os.Build
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.suna.player.R
@@ -35,6 +38,8 @@ internal class OnlineDownload(
         private set
     var offer by mutableStateOf<Original?>(null)
         private set
+    var reason by mutableStateOf<String?>(null)
+        private set
     var saving by mutableStateOf<Original?>(null)
         private set
     var saved by mutableStateOf<SavedOriginal?>(null)
@@ -45,6 +50,7 @@ internal class OnlineDownload(
         pending = null
         checking = false
         offer = null
+        reason = null
         saving = null
         saved = null
     }
@@ -59,13 +65,16 @@ internal class OnlineDownload(
                 ensureActive()
                 if (found.track.item.uri != item.uri || !found.track.downloadable) throw DownloadUnavailable()
                 if (model.app.onlineEnabled) {
-                    offer = if (item.provider == Provider.YouTube && !item.needsDetails)
-                        found.copy(track = found.track.copy(item = item)) else found
+                    // Keep the listener's labels but use the recording's own length for packet checks.
+                    offer = if (item.provider == Provider.YouTube && !item.needsDetails) {
+                        val labeled = item.copy(media = item.media.copy(duration = found.track.item.duration))
+                        found.copy(track = found.track.copy(item = labeled))
+                    } else found
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (isActive) report(e)
+                if (isActive && model.app.onlineEnabled) model.catalog.report(downloadMessage(item.provider, e))
             } finally {
                 if (isActive) checking = false
             }
@@ -75,6 +84,11 @@ internal class OnlineDownload(
     fun chooseFormat(format: DownloadFormat) {
         val current = offer ?: return
         if (format in current.choices) offer = current.choose(format)
+    }
+
+    fun useRanges(enabled: Boolean) {
+        val current = offer ?: return
+        if (current.canUseRanges) offer = current.copy(parallel = enabled)
     }
 
     fun chooseLocation() {
@@ -105,6 +119,7 @@ internal class OnlineDownload(
 
     private fun start(original: Original, uri: Uri?) {
         saving = original
+        reason = null
         _written.value = 0L
         job = scope.launch {
             try {
@@ -117,22 +132,21 @@ internal class OnlineDownload(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (isActive) report(e)
+                if (isActive && model.app.onlineEnabled) {
+                    val message = downloadMessage(original.track.item.provider, e, original.type)
+                    val alternative = original.alternativeAfter(e)
+                    if (alternative == null) model.catalog.report(message)
+                    else {
+                        reason = message
+                        offer = alternative
+                    }
+                }
             } finally {
                 if (isActive) saving = null
             }
         }
     }
 
-    private fun report(error: Exception) {
-        model.catalog.report(when {
-            error is OriginalTooLarge -> "The audio file exceeds 256 MiB."
-            error is UnavailableMusic -> "This recording isn’t available to download right now."
-            error is DownloadUnavailable || error is CatalogError && error.status in setOf(401, 403, 404) ->
-                "This track has no public download in a supported audio format."
-            else -> "Couldn’t save the audio. Check your connection and storage space."
-        })
-    }
 }
 
 @Composable
@@ -164,19 +178,27 @@ internal fun DownloadProgress(download: OnlineDownload) {
 private fun DownloadOffer(file: Original, download: OnlineDownload) {
     val youtube = file.track.item.provider == Provider.YouTube
     val direct = Build.VERSION.SDK_INT >= 29
+    val reason = download.reason
     AlertDialog(onDismissRequest = download::cancel,
         icon = { Glyph(R.drawable.ic_download, tint = colors.primary) },
-        title = { Text(if (youtube) "Download audio" else "Download original") },
+        title = { Text(when {
+            reason != null -> "Try another format"
+            youtube -> "Download audio"
+            else -> "Download original"
+        }) },
         text = {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
                 Line(file.track.item.title, max = 2)
                 Small(file.track.item.artist, max = 2)
                 Spacer(Modifier.height(12.dp))
+                if (reason != null) {
+                    Text(reason, style = type.bodyMedium)
+                    Spacer(Modifier.height(8.dp))
+                }
                 if (file.choices.size > 1) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         file.choices.forEach { choice ->
-                            val label = if (choice.type == OriginalType.Opus) "Opus" else "M4A"
-                            Pill(label, choice.type == file.type) { download.chooseFormat(choice) }
+                            Pill(choice.type.label, choice.type == file.type) { download.chooseFormat(choice) }
                         }
                     }
                     Spacer(Modifier.height(8.dp))
@@ -186,13 +208,25 @@ private fun DownloadOffer(file: Original, download: OnlineDownload) {
                     file.repackOpus -> "≈ " + fileSize(file.bytes)
                     else -> fileSize(file.bytes)
                 }
-                val format = when {
-                    file.repackOpus -> "Opus"
-                    youtube && file.type == OriginalType.M4a -> "M4A (AAC)"
-                    else -> file.type.extension.uppercase()
-                }
+                val format = if (youtube && file.type == OriginalType.M4a) "M4A (AAC)" else file.type.label
                 val rate = if (file.bitrate > 0) "  ·  " + ((file.bitrate + 500) / 1000) + " kbps" else ""
                 Text(format + rate + "  ·  " + size, color = colors.primary)
+                if (youtube && file.type == OriginalType.Aac) {
+                    Text("Suna checks the full track before saving it as an .aac file.",
+                        style = type.bodyMedium, color = colors.onSurfaceVariant)
+                }
+                if (file.canUseRanges) {
+                    Spacer(Modifier.height(12.dp))
+                    Row(Modifier.fillMaxWidth().toggleable(file.parallel, role = Role.Switch,
+                        onValueChange = download::useRanges), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                            Text("Parallel download", style = type.titleSmall)
+                            Text("Two requests may be faster on some networks.",
+                                style = type.bodySmall, color = colors.onSurfaceVariant)
+                        }
+                        Switch(checked = file.parallel, onCheckedChange = null)
+                    }
+                }
                 Spacer(Modifier.height(12.dp))
                 Text(if (direct) "Save to $MUSIC_DOWNLOADS on this device or choose another folder."
                     else "Choose a local folder on this device.")

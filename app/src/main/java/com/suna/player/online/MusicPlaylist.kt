@@ -3,6 +3,7 @@ package com.suna.player.online
 import com.suna.player.data.videoIdPattern
 import java.io.IOException
 import java.net.URI
+import kotlin.math.roundToLong
 
 internal enum class MusicIssue(val explanation: String) {
     Recording("This song isn’t available to stream."),
@@ -22,7 +23,7 @@ internal fun checkPlayability(status: String?) {
 }
 
 internal data class Segment(val id: String, val index: Int)
-internal class AudioPlaylist(val text: ByteArray, val segments: List<String>)
+internal class AudioPlaylist(val text: ByteArray, val segments: List<String>, val durationMs: Long)
 private val segmentKey = Regex("""sunapart://music/([a-zA-Z0-9_-]{11})/(\d{1,5})\.aac""")
 private val uriAttribute = Regex("(?:^|[:,])URI=\"([^\"]+)\"")
 private val durationLine = Regex("""#EXTINF:([0-9]+(?:\.[0-9]+)?),.*""")
@@ -106,5 +107,5 @@ internal fun audioPlaylist(id: String, body: String, expectedSeconds: Long): Aud
     }
     if (urls.isEmpty() || pending != 0.0 || expectedSeconds <= 0 ||
         kotlin.math.abs(length - expectedSeconds) > 3) throw UnavailableMusic()
-    return AudioPlaylist(output.appendLine("#EXT-X-ENDLIST").toString().toByteArray(), urls)
+    return AudioPlaylist(output.appendLine("#EXT-X-ENDLIST").toString().toByteArray(), urls, (length * 1000).roundToLong())
 }

@@ -318,3 +318,8 @@
 - Replaced stale [Android profiles](PERFORMANCE.md#suna-121-playback-profiles) and added an APK match check to the verification workflow.
 - Published [1.2.1](https://github.com/shresthashim/suna/releases/tag/v1.2.1) after [signed upgrades from 1.2.0](TEST_REPORT.md#signed-updates-from-120) passed on all five versions. Checked the [public downloads](TEST_REPORT.md#mobile-downloads-for-suna-121) against the signed file.
 - Published [the website and installation guides](https://github.com/shresthashim/suna/pull/75). [All seven mobile download links](TEST_REPORT.md#mobile-downloads-for-suna-121) delivered the same signed APK. Both QR codes, the five previous release pages and the live site passed their checks.
+
+## 2027-01-01 · Suna 1.2.2
+
+- Reproduced file refusals after **Save to Music**. [The download update](https://github.com/shresthashim/suna/pull/77) restores the single-request default, keeps parallel saves optional and asks before switching to AAC for the same recording.
+- Checked [live transfers](TEST_REPORT.md#live-file-requests-and-aac) and [86 Android cases](TEST_REPORT.md#download-recovery-on-android) on five emulator versions. The Android 14 Audius check passed. The live YouTube request on the emulator required sign-in. Added [format and recovery screenshots](GALLERY.md#search-and-save-to-your-phone).
