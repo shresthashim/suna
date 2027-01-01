@@ -27,7 +27,7 @@ internal class YouTubeAudio(
     }
 
     private suspend fun Recording.audio(id: String): AudioPlaylist {
-        val url = manifest?.let { mediaAddress(it, true) } ?: throw UnavailableMusic(MusicIssue.Service)
+        val url = manifest ?: throw UnavailableMusic(MusicIssue.Service)
         val variant = audioVariant(http.bytes(url, 500_000, playlistTypes).toString(Charsets.UTF_8))
         val body = http.bytes(variant, 3_500_000, playlistTypes).toString(Charsets.UTF_8)
         return audioPlaylist(id, body, track.item.duration / 1000)
@@ -42,7 +42,11 @@ internal class YouTubeAudio(
             val choices = recording.files.map { it.format }.filter { it.bytes <= MAX_ORIGINAL }
             if (recording.files.isNotEmpty()) {
                 val best = choices.firstOrNull() ?: throw OriginalTooLarge()
-                Original(track, best.type, best.bytes, best.bitrate, choices)
+                // Keep normal direct saves to one media request. For AAC we verify the full,
+                // unencrypted playlist on selection at Save, before touching the destination.
+                val formats = if (recording.manifest == null) choices
+                    else choices + DownloadFormat(OriginalType.Aac, -1L, 0)
+                Original(track, best.type, best.bytes, best.bitrate, formats)
             } else {
                 // Confirm an audio-only VOD before asking the user for a destination.
                 recording.audio(id)
@@ -100,6 +104,7 @@ internal class YouTubeAudio(
                             if (!enabled()) throw IOException()
                             progress(writer.append(bytes))
                         }
+                        writer.finish(list.durationMs)
                     }
                 }
             }

@@ -56,6 +56,24 @@ class YouTubeRecordingTest {
         assertTrue(runCatching { audio.inspect(uri) }.exceptionOrNull() is OriginalTooLarge)
     }
 
+    @Test fun anAdvertisedPlaylistNeedsNoProbeForDirectFilesAndCannotChangeTheRecording() = runBlocking {
+        val response = player(format(128000))
+        val streams = response.getJSONObject("streamingData")
+        val client = YouTubeAudio({ response }, Http({ true }) { error("Unexpected request") }) { true }
+        streams.put("hlsManifestUrl", "https://outside.example/api/manifest/hls_playlist/id/test")
+        assertEquals(listOf(OriginalType.M4a), client.inspect(uri).choices.map { it.type })
+        streams.put("hlsManifestUrl", "https://manifest.googlevideo.com/api/manifest/hls_playlist/id/test")
+        val offer = client.inspect(uri)
+        assertEquals(OriginalType.M4a, offer.type)
+        assertEquals(listOf(OriginalType.M4a, OriginalType.Aac), offer.choices.map { it.type })
+        val file = offer.choose(offer.choices.last())
+        assertEquals("Mira - Amber light.aac", file.filename)
+        assertFalse(file.toString().contains("googlevideo"))
+        track.put("videoId", "otherSong01")
+        val failure = runCatching { client.save(file, { error("Unexpected save") }) {} }.exceptionOrNull()
+        assertTrue(failure is UnavailableMusic)
+    }
+
     @Test fun saveFiniteAacAudioWhenTheProviderOffersOnlySegments() = runBlocking {
         val origin = "https://manifest.googlevideo.com/api/manifest/hls_playlist"
         val part = "https://media.googlevideo.com/videoplayback/id/song"
