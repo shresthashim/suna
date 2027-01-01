@@ -15,6 +15,7 @@ class AudioQualityTest {
 
     private fun streamInfo(bits: Int = 24) = ByteBuffer.allocate(42).apply {
         put("fLaC".toByteArray()).putInt(Int.MIN_VALUE + 34)
+        putShort(4096).putShort(4096)
         putInt(18, (96_000 shl 12) or (1 shl 9) or ((bits - 1) shl 4))
     }.array()
 
@@ -46,6 +47,25 @@ class AudioQualityTest {
         assertEquals(0, flac.copy(rate = 44_100).withSourceDepth(streamInfo().inputStream()).bitDepth)
         assertEquals(0, flac.withSourceDepth(streamInfo(3).inputStream()).bitDepth)
         assertEquals(0, flac.withSourceDepth(streamInfo().also { it[4] = 1 }.inputStream()).bitDepth)
+    }
+
+    @Test fun recognizesNativeFlacWhenAndroidExposesDecodedPcm() {
+        val header = streamInfo().also { it[4] = 0 } // another metadata block follows
+        val input = (header + ByteArray(1000)).inputStream()
+        val source = stereo.withSourceDepth(input)
+        assertEquals(flac.copy(bitDepth = 24), source)
+        assertEquals("FLAC", source.codec)
+        assertEquals(listOf("24-bit", "96 kHz", "Stereo"), source.audioDetails())
+        assertEquals(1000, input.available())
+        for (invalid in listOf(
+            header.copyOf(41),
+            header.clone().also { it[0] = 0 },
+            header.clone().also { it[7] = 35 },
+            header.clone().also { it[8] = 0 }, // block size below 16
+            header.clone().also { it[10] = 1 }, // maximum below minimum
+            header.clone().also { it[18] = 0 }, // sample rate mismatch
+            header.clone().also { it[20] = 0 }, // mono header for a stereo track
+        )) assertSame(stereo, stereo.withSourceDepth(invalid.inputStream()))
     }
 
     @Test fun readsPcmPrecisionInsteadOfTheWidthOfAnExtensibleContainer() {

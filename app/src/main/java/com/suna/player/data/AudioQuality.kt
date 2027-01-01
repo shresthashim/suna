@@ -18,35 +18,45 @@ internal fun StreamInfo.audioDetails(): List<String> = buildList {
 
 private val pcmGuid = byteArrayOf(1, 0, 0, 0, 0, 0, 16, 0, -128, 0, 0, -86, 0, 56, -101, 113)
 
-/** Parse a bounded file prefix only when the container agrees with Android's track metadata. */
-internal fun StreamInfo.withSourceDepth(input: InputStream): StreamInfo {
-    if (rate <= 0 || channels <= 0) return this
-    val limit = when (mime) {
-        "audio/flac" -> 42 // magic, metadata header and the 34-byte STREAMINFO block
-        "audio/raw" -> 64 * 1024
-        else -> return this
-    }
-    val bytes = ByteArray(limit)
-    var size = 0
-    while (size < limit) {
-        val read = input.read(bytes, size, limit - size)
+private fun InputStream.fillPrefix(bytes: ByteArray, start: Int = 0): Int {
+    var size = start
+    while (size < bytes.size) {
+        val read = read(bytes, size, bytes.size - size)
         if (read <= 0) break
         size += read
     }
-    val prefix = ByteBuffer.wrap(bytes, 0, size)
-    val bits = if (mime == "audio/flac") flacDepth(prefix) else waveDepth(prefix)
+    return size
+}
+
+/** Parse a bounded file prefix only when the container agrees with Android's track metadata. */
+internal fun StreamInfo.withSourceDepth(input: InputStream): StreamInfo {
+    if (rate <= 0 || channels <= 0 || (mime != "audio/flac" && mime != "audio/raw")) return this
+    // Android's FLAC extractor can expose decoded PCM as audio/raw. Identify the source
+    // with its native marker and STREAMINFO, even when the extractor has already decoded it.
+    val header = ByteArray(42)
+    val size = input.fillPrefix(header)
+    val prefix = ByteBuffer.wrap(header, 0, size)
+    val flac = flacDepth(prefix)
+    if (flac > 0) return copy(mime = "audio/flac", bitDepth = flac)
+    if (mime != "audio/raw" || size < 12 || prefix.getInt(0) != 0x52494646 ||
+        prefix.getInt(8) != 0x57415645) return this
+    val wave = header.copyOf(64 * 1024)
+    val end = if (size < header.size) size else input.fillPrefix(wave, size)
+    val bits = waveDepth(ByteBuffer.wrap(wave, 0, end))
     return if (bits > 0) copy(bitDepth = bits) else this
 }
 
 private fun StreamInfo.flacDepth(data: ByteBuffer): Int {
-    if (data.remaining() < 42 || data.int != 0x664c6143 || data.int and Int.MAX_VALUE != 34) return 0
+    if (data.limit() < 42 || data.getInt(0) != 0x664c6143 || data.getInt(4) and Int.MAX_VALUE != 34) return 0
+    val minBlock = data.getShort(8).toInt() and 0xffff
+    val maxBlock = data.getShort(10).toInt() and 0xffff
+    if (minBlock < 16 || minBlock > maxBlock) return 0
     val format = data.getInt(18)
     if (format ushr 12 != rate || (format ushr 9 and 7) + 1 != channels) return 0
     return ((format ushr 4 and 31) + 1).takeIf { it in 4..32 } ?: 0
 }
 
 private fun StreamInfo.waveDepth(data: ByteBuffer): Int {
-    if (data.remaining() < 12 || data.getInt(0) != 0x52494646 || data.getInt(8) != 0x57415645) return 0
     data.order(ByteOrder.LITTLE_ENDIAN)
     fun u16(offset: Int) = data.getShort(offset).toInt() and 0xffff
     var cursor = 12

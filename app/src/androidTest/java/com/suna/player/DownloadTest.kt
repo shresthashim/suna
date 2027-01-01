@@ -50,15 +50,17 @@ class DownloadTest {
     }.array()
     private val song = streamResult("sunafile", "Amber light", "Mira", "", 4, null)!!.copy(downloadable = true)
     private val original = Original(song, OriginalType.Wave, wave.size.toLong())
-    private val transfer: OriginalTransfer = { file, destination, progress ->
-        val input = wave.inputStream().buffered()
+    private val transfer = transferOf(wave)
+
+    private fun transferOf(data: ByteArray): OriginalTransfer = { file, destination, progress ->
+        val input = data.inputStream().buffered()
         input.checkContainer(file.type)
         destination { out -> copyOriginal(input, out, file.bytes, { true }, progress) }
     }
 
-    private fun newDocument(): Pair<File, Uri> {
+    private fun newDocument(suffix: String = ".wav"): Pair<File, Uri> {
         val root = File(app.cacheDir, "download-checks").also { it.mkdirs() }
-        val file = File.createTempFile("Suna", ".wav", root)
+        val file = File.createTempFile("Suna", suffix, root)
         return file to FileProvider.getUriForFile(app, app.packageName + ".testdocuments", file)
     }
 
@@ -71,9 +73,10 @@ class DownloadTest {
     @Test fun pickerPreservesTheOriginalAndRejectsEveryNonemptyDestination() {
         val (file, uri) = newDocument()
         try {
-            val result = runBlocking { app.saveToDevice(original, uri, { true }, transfer) {} }
+            val result = runBlocking { app.saveToDevice(original.copy(bytes = -1), uri, { true }, transfer) {} }
             assertFalse(result.inMusic)
             assertEquals(file.name, result.file.file)
+            assertEquals(wave.size.toLong(), result.file.size)
             assertEquals(16, result.audio?.bitDepth)
             assertEquals(48_000, result.audio?.rate)
             assertArrayEquals(wave, file.readBytes())
@@ -81,6 +84,24 @@ class DownloadTest {
                 runBlocking { app.saveToDevice(original, uri, { true }, transfer) {} }
             }
             assertArrayEquals(wave, file.readBytes())
+        } finally {
+            file.delete()
+        }
+    }
+
+    @Test fun savedFlacRetainsTheOriginalSamplesAndReportsSourcePrecision() {
+        val bytes = InstrumentationRegistry.getInstrumentation().context.assets
+            .open("codecs/high-resolution.flac").use { it.readBytes() }
+        val source = Original(song, OriginalType.Flac, bytes.size.toLong())
+        val (file, uri) = newDocument(".flac")
+        try {
+            val result = runBlocking { app.saveToDevice(source, uri, { true }, transferOf(bytes)) {} }
+            assertArrayEquals(bytes, file.readBytes())
+            // Android 8.0 images without a FLAC extractor can still save the original.
+            if (Build.VERSION.SDK_INT == 26 && result.audio == null) return
+            val info = checkNotNull(result.audio)
+            assertEquals("audio/flac", info.mime)
+            assertEquals(listOf("24-bit", "96 kHz", "Mono"), info.audioDetails())
         } finally {
             file.delete()
         }
@@ -267,11 +288,13 @@ class DownloadTest {
     // Separate manual check for a fixed CC0 test recording. No local metadata enters a request.
     private fun checkPublicDownload(model: Model) {
         check(Build.VERSION.SDK_INT >= 29 && !app.access().audio)
+        val expectedBytes = 9_216_078L
         val file = runBlocking {
             withTimeout(60_000) {
                 val source = app.audius.inspectOriginal("audius:ygxPzlr")
                 assertEquals(OriginalType.Wave, source.type)
-                assertEquals(9_216_078L, source.bytes)
+                // Some Audius servers omit Content-Length on HEAD. Always check the saved file.
+                if (source.bytes != -1L) assertEquals(expectedBytes, source.bytes)
                 app.saveToDevice(source, null, { app.onlineEnabled }, app.audius::saveOriginal) {}
             }
         }
@@ -279,6 +302,7 @@ class DownloadTest {
         try {
             online(false)
             assertTrue(file.inMusic)
+            assertEquals(expectedBytes, file.file.size)
             assertFalse(app.access().audio)
             assertEquals(48_000, file.audio?.rate)
             assertEquals(2, file.audio?.channels)

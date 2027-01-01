@@ -2,14 +2,25 @@
 
 ## Current checks and scope
 
+### Suna 1.1.0 playback profiles
+
+The [Android 14 job](https://github.com/shresthashim/suna/actions/runs/53099051460) collected launch and listening profiles on an x86_64 emulator after the [video listener fix](https://github.com/shresthashim/suna/commit/ca180e6105f6f37c8898ec7f4cf1fe6b83eaf28e). The same player code went into the 1.1.0 profile APK. We checked both pairs against that APK with `profgen print`.
+
+| Rules | Previous matches | 1.1.0 matches |
+| --- | ---: | ---: |
+| [Startup](../app/src/main/baselineProfiles/startup-prof.txt) | 1,570 of 1,584 | 1,678 of 1,678 |
+| [Combined baseline](../app/src/main/baselineProfiles/baseline-prof.txt) | 2,195 of 2,219 | 2,413 of 2,413 |
+
+The combined profile includes the startup rules. A match confirms a class or method is present. Measuring startup improvement requires timed comparisons on the same device.
+
 ### Profile refresh · 1 January 2027
 
 The [Android 14 collector](https://github.com/shresthashim/suna/actions/runs/53014934026) ran the launch and listening journeys on a disposable AOSP x86_64 emulator. The unminified APK used the [same application code](https://github.com/shresthashim/suna/commit/559af1e621cd8e507b28c392f6876240b0c64ff0) as the [54-case device checks](TEST_REPORT.md#read-only-playback-and-library-state).
 
 | Rules | Previous file matched in this APK | Refreshed file matched in this APK |
 | --- | ---: | ---: |
-| [Startup](../app/src/main/baselineProfiles/startup-prof.txt) | 989 of 1,155 | 1,584 of 1,584 |
-| [Combined baseline](../app/src/main/baselineProfiles/baseline-prof.txt) | 1,281 of 1,622 | 2,219 of 2,219 |
+| Startup | 989 of 1,155 | 1,584 of 1,584 |
+| Combined baseline | 1,281 of 1,622 | 2,219 of 2,219 |
 
 Android SDK `profgen print` checked the exact class and method descriptors against the capture APK. The baseline includes startup rules, so the two counts overlap. These counts show which rules apply to this build. Startup speed and battery impact still need measurements on physical hardware.
 
