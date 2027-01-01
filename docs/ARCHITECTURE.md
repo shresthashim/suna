@@ -70,7 +70,11 @@ Disabling access cancels discovery and playback requests, clears session state a
 
 Search covers use the bounded in-memory image cache. A restored queue stays paused without contacting a service. Playback of a restored stream can resolve metadata for that item. The lyric lookup uses the online recording’s title and primary artist only after an explicit request. Local sidecars and embedded words win. The player and widget share the existing playback clock.
 
-An Audius download has separate gates for stream access, public download availability, membership conditions, file format and size. Only an original supplied through the download endpoint can be written to a local file created by the system picker. See [request boundaries](ONLINE.md).
+An Audius download has separate checks for stream access, public download availability, membership conditions, file format and size. [Original](../app/src/main/java/com/suna/player/online/Original.kt) checks access again at transfer time. For a generic binary response only a known audio suffix can suggest a format. A bounded signature check precedes writing, and the exact input bytes are retained.
+
+[OriginalStorage](../app/src/main/java/com/suna/player/data/OriginalStorage.kt) writes to an empty picker document or inserts a pending MediaStore row in `Music/Suna` on Android 10 and later. Only a completed transfer is published. On cancellation the writer owns cleanup, including when the HTTP read outlives its caller. Android can grant [access to files the app owns](https://developer.android.com/training/data-storage/shared/media#own_files) independently of library permission. A fresh query restricts that path to published audio in the destination directory owned by Suna. The same URI selection applies to indexing, restored queues and playback.
+
+The receipt and file details use Android’s track format. [AudioQuality](../app/src/main/java/com/suna/player/data/AudioQuality.kt) checks the [FLAC STREAMINFO block](https://www.rfc-editor.org/rfc/rfc9639.html#section-8.2) or up to 64 KiB of WAV headers, including [valid bits in extended PCM](https://learn.microsoft.com/en-us/windows/win32/api/mmreg/ns-mmreg-waveformatextensible). Bit depth is shown only when the sample rate and channel count agree with Android’s metadata. See [saving a file](ONLINE.md#save-a-file-for-offline-listening).
 
 ## Listening
 

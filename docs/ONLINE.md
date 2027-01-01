@@ -23,11 +23,16 @@ Suna plays public streams. If a song appears in search but won’t play, here ar
 
 ## Save a file for offline listening
 
-Downloads are available for artist-enabled originals on Audius. Choose **Audius → Downloads**, then a song’s **⋯ → Download original**. Suna checks for a public full-track download, displays the file type and size when known and opens Android’s local file picker. Choose **Music** or another folder you’ve shared. Suna rechecks access before transferring the original. The limit is 256 MiB per file. Keep Suna open while saving. Cancel from the progress dialog.
+1. Open **Search → Online → Audius → Downloads**. Enter a title or artist. Look for the download arrow beside a track. You can also use **⋯ → Download original**.
+2. Check the format and size. On Android 10 and later, **Save to Music** puts the file in `Music/Suna` on your phone. On any supported version, **Choose location** opens Android’s file picker.
+3. Keep Suna open during the transfer. You can cancel from the progress dialog. Each file can be up to 256 MiB.
+4. Review the saved filename, size and audio details. Use **Play now** when the file appears in your library. Find it later under **Library → Downloads**, even with online music off.
+
+Suna keeps the artist’s file as supplied. The quality shown after saving comes from the local recording. You may see the codec, sample rate, channels and bitrate. For supported FLAC and PCM WAV recordings, Suna also checks the source bit depth. For example, **FLAC · 24-bit · 96 kHz · Stereo** describes what is in the file. The actual output depends on your phone and audio device.
 
 [Public streaming is free on Audius](https://help.audius.co/product/costs-and-fees). Artists control [download availability](https://help.audius.co/product/editing-your-release). Some releases require a purchase, sign-in or follow on Audius. Downloading a file does not grant redistribution rights.
 
-Android may need a moment to index a saved recording. Use **Library → Refresh** or grant access to its folder in Settings. Choose the device copy for offline playback. A heart or playlist entry saves a reference and still needs the service.
+Android may need a moment to index a saved recording. Use **Library → Refresh** and check your filters. When you choose a different folder, open the file in Android’s Files app or share that folder with Suna in Settings. A heart or playlist entry saves an online reference. Choose the device copy for offline playback.
 
 ## Lyrics
 
