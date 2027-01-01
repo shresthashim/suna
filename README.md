@@ -9,7 +9,7 @@ Suna starts offline. Open a concert video and tap **Listen** to keep the audio p
 [![Download the Suna APK for Android](brand/download-apk.svg)](https://github.com/shresthashim/suna/releases/latest/download/suna.apk)
 
 **[Download APK · 3.6 MB](https://github.com/shresthashim/suna/releases/latest/download/suna.apk)** · Android 8.0+<br>
-[1.2.1 · Stable](https://github.com/shresthashim/suna/releases/latest) · [Install](#install-on-android) · [SHA‑256](https://github.com/shresthashim/suna/releases/latest/download/SHA256SUMS)
+[1.2.2 · Stable](https://github.com/shresthashim/suna/releases/latest) · [Install](#install-on-android) · [SHA‑256](https://github.com/shresthashim/suna/releases/latest/download/SHA256SUMS)
 
 <details>
 <summary><strong>Scan the release QR code</strong></summary>
@@ -41,15 +41,17 @@ Choose **Other versions** to change the current recording without rebuilding you
 ## Save a song to your phone
 
 1. Open **Search → Online → YouTube Music**. Search for a song, then tap the orange arrow beside it or open **⋯ → Download audio**.
-2. Choose **Opus** or **M4A (AAC)** when both are available. Suna shows the source bitrate and size when known. It saves the audio without re-encoding.
+2. Choose **Opus**, **M4A** or **AAC** from the formats shown. Suna shows the source bitrate and size when known. It saves the audio without re-encoding.
 3. On Android 10 and later, tap **Save to Music**. Find the song under **Library → Downloads** in Suna or **Internal storage → Music → Suna** in your file manager. Use **Choose location** on any supported version to pick a different folder.
 4. Keep Suna open until the save finishes, then tap **Play now**. Each file can be up to 256 MiB.
 
-**Faster downloads in 1.2.1.** Suna can fetch two parts of a YouTube Music song at once and check them before saving one file. It switches to a single transfer when needed. There’s nothing to turn on. [See how we measured the difference](docs/TEST_REPORT.md#download-speed-and-audio-quality).
+**If a file is declined after Save**, choose **AAC** when offered and tap **Save to Music** again. Suna keeps the same recording and asks before it changes format. [See the recovery screen](docs/GALLERY.md#search-and-save-to-your-phone).
+
+**New in 1.2.2** · Opus and M4A use one request by default. Turn on **Parallel download** for an eligible file to try two parts at once. Leave it off if saves have been failing. [See the file and timing checks](docs/TEST_REPORT.md#live-file-requests-and-aac).
 
 | [Pick a recording](docs/screenshots/online-results.png) | [Choose a format](docs/screenshots/youtube-offer.png) | [Play it offline](docs/screenshots/youtube-saved.png) |
 | :---: | :---: | :---: |
-| ![Orange download arrows beside YouTube Music songs](docs/screenshots/online-results.png) | ![Opus and M4A choices with the bitrate and estimated size](docs/screenshots/youtube-offer.png) | ![Suna confirms the saved Opus file, sample rate and stereo channels](docs/screenshots/youtube-saved.png) |
+| ![Orange download arrows beside YouTube Music songs](docs/screenshots/online-results.png) | ![Opus, M4A and AAC choices with the bitrate and estimated size](docs/screenshots/youtube-offer.png) | ![Suna confirms the saved Opus file, sample rate and stereo channels](docs/screenshots/youtube-saved.png) |
 
 **Audius originals** are in **Search → Online → Audius → Downloads**. Look for the arrow on a track the artist has made available. Both catalogs use the same save locations. [File formats, audio quality and storage](docs/ONLINE.md#save-a-file-for-offline-listening) · [See the song menu](docs/GALLERY.md#search-and-save-to-your-phone)
 
@@ -141,11 +143,11 @@ Turn off history or clear it in **Settings → Privacy & backup**. To stop savin
 3. Open **Suna**. Tap **Allow media access**, **Choose a folder** or **Skip for now**. You can stream from **Search → Online** without granting access to your files. If you already granted access, tap **Open library**.
 4. Pick a video in **Library → Videos**, tap **Listen** and lock the screen. Return to **Watch** to bring back the picture.
 
-**Updating from 1.2.0 or an earlier GitHub release?** Keep Suna installed. Save a local backup in **Settings → Privacy & backup**, open `suna.apk` and choose **Update**.
+**Updating from 1.2.1 or an earlier GitHub release?** Keep Suna installed. Save a local backup in **Settings → Privacy & backup**, open `suna.apk` and choose **Update**.
 
 Open [**Settings → About Suna → Latest release on GitHub**](docs/screenshots/about.png) to check for a newer APK. This opens the release page only when you ask.
 
-Suna 1.2.1 keeps the GitHub signing key and [upgrade support for both previews](docs/RELEASE.md#updating-from-a-github-preview). If you are coming from 0.1.0, Android adds Internet permission for optional online music. You decide when to turn it on. [Check what a backup includes](docs/ARCHITECTURE.md#portable-library-backup).
+Suna 1.2.2 keeps the GitHub signing key and [upgrade support for both previews](docs/RELEASE.md#updating-from-a-github-preview). If you are coming from 0.1.0, Android adds Internet permission for optional online music. You decide when to turn it on. [Check what a backup includes](docs/ARCHITECTURE.md#portable-library-backup).
 
 <details>
 <summary><strong>Check your download or troubleshoot installation</strong></summary>
