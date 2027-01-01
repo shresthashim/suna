@@ -50,15 +50,17 @@ class DownloadTest {
     }.array()
     private val song = streamResult("sunafile", "Amber light", "Mira", "", 4, null)!!.copy(downloadable = true)
     private val original = Original(song, OriginalType.Wave, wave.size.toLong())
-    private val transfer: OriginalTransfer = { file, destination, progress ->
-        val input = wave.inputStream().buffered()
+    private val transfer = transferOf(wave)
+
+    private fun transferOf(data: ByteArray): OriginalTransfer = { file, destination, progress ->
+        val input = data.inputStream().buffered()
         input.checkContainer(file.type)
         destination { out -> copyOriginal(input, out, file.bytes, { true }, progress) }
     }
 
-    private fun newDocument(): Pair<File, Uri> {
+    private fun newDocument(suffix: String = ".wav"): Pair<File, Uri> {
         val root = File(app.cacheDir, "download-checks").also { it.mkdirs() }
-        val file = File.createTempFile("Suna", ".wav", root)
+        val file = File.createTempFile("Suna", suffix, root)
         return file to FileProvider.getUriForFile(app, app.packageName + ".testdocuments", file)
     }
 
@@ -81,6 +83,24 @@ class DownloadTest {
                 runBlocking { app.saveToDevice(original, uri, { true }, transfer) {} }
             }
             assertArrayEquals(wave, file.readBytes())
+        } finally {
+            file.delete()
+        }
+    }
+
+    @Test fun savedFlacRetainsTheOriginalSamplesAndReportsSourcePrecision() {
+        val bytes = InstrumentationRegistry.getInstrumentation().context.assets
+            .open("codecs/high-resolution.flac").use { it.readBytes() }
+        val source = Original(song, OriginalType.Flac, bytes.size.toLong())
+        val (file, uri) = newDocument(".flac")
+        try {
+            val result = runBlocking { app.saveToDevice(source, uri, { true }, transferOf(bytes)) {} }
+            assertArrayEquals(bytes, file.readBytes())
+            // Android 8.0 images without a FLAC extractor can still save the original.
+            if (Build.VERSION.SDK_INT == 26 && result.audio == null) return
+            val info = checkNotNull(result.audio)
+            assertEquals("audio/flac", info.mime)
+            assertEquals(listOf("24-bit", "96 kHz", "Mono"), info.audioDetails())
         } finally {
             file.delete()
         }
