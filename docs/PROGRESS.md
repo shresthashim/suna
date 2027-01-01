@@ -291,3 +291,9 @@
 - Published [1.1.0](https://github.com/shresthashim/suna/releases/tag/v1.1.0) from [0549832](https://github.com/shresthashim/suna/commit/054983226d31ef4599e1ee8b29ef347aff2661cb) as the latest stable GitHub APK. All six [mobile download links](TEST_REPORT.md#mobile-downloads-for-suna-110) delivered the signed file.
 - Passed 151 JVM tests and 64 Android tests on each of five emulator images. The [signed updates](TEST_REPORT.md#android-playback-and-upgrades) kept an existing playlist on Android 8.0, 9, 10, 14 and 17. [Physical device checks](RELEASE.md) remain open.
 - Verified a 24-bit, 96 kHz FLAC file after saving. Fixed the source label on devices where Android reports decoded PCM. A [live Audius transfer](TEST_REPORT.md#public-audius-transfer-on-android-14) also matched the original file and played from local storage.
+
+## 2027-01-01 · Song options
+
+- Kept the song and drag handle in view above the scrolling actions. Smaller windows let the song scroll too. Playback position updates no longer redraw every visible song row.
+- Passed all 151 JVM tests and 65 instrumented tests on both [Android 8](https://github.com/shresthashim/suna/actions/runs/53128356279) and [Android 14](https://github.com/shresthashim/suna/actions/runs/53128353029). The new test opens the overflow button, scrolls to the final action and dismisses from two positions. The Android 14 capture left about 22% of the screen visible above the sheet. Check motion on a physical device before drawing conclusions about frame times.
+- [Collected fresh launch and playback profiles](https://github.com/shresthashim/suna/actions/runs/53128671899) on Android 14 and checked all 1,693 startup rules and 2,348 combined rules against the matching APK.
