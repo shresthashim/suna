@@ -15,7 +15,7 @@
 - Large playlist removals now succeed or roll back together. [Backup restore](docs/ARCHITECTURE.md#portable-library-backup) skips ambiguous recordings and rejects damaged UTF-8 before writing changes.
 - Fixed a race when restarting playback or refreshing a widget just after a seek. The [queue and position](docs/ARCHITECTURE.md#restarting-the-playback-service) stay together when a file becomes unavailable.
 - Online lyrics now have a second consent check in the catalog. A late result cannot repopulate the lyrics cache after online music is turned off.
-- Refreshed the [startup and playback profiles](docs/PERFORMANCE.md#profile-refresh--1-january-2027) for the current player.
+- Refreshed the [startup and playback profiles](docs/PERFORMANCE.md#suna-110-playback-profiles) for the current player.
 - Contributors can [test the Kotlin core](docs/ENGINEERING_REVIEW.md#coverage-of-the-kotlin-core) with a JDK alone, verify the Gradle wrapper and [run Android, packaging and website checks](tools/README.md#github-actions) on demand.
 
 ## 1.0.0 · 31 December 2026
