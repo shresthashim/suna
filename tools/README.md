@@ -48,7 +48,7 @@ gh workflow run device.yml --ref main -f suite=tests -f api=26
 
 For a fresh startup and playback profile, [select profile collection on API 34](../docs/PERFORMANCE.md#collect-profiles-on-github).
 
-Choose API 26, 28, 29, 34 or 37. On API 29 and later, the job first saves and plays a silent WAV without granting library access. It then runs the entire suite. API 34 also saves the synthetic Compose search, download offer and receipt screens in `suna-test-screens` for two days. Capture is off by default and only includes the named test content.
+Choose API 26, 28, 29, 34 or 37. API 28 uses the stable Google APIs image. The other targets use AOSP, including Android 17 on API 37.2. On API 29 and later, the job first saves and plays a silent WAV without granting library access. It then runs the entire suite. API 34 also saves the synthetic Compose search, download offer and receipt screens in `suna-test-screens` for two days. Capture is off by default and only includes the named test content.
 
 To test a reviewed topic branch, replace `main` with its pushed branch name. Inspect each job in [Actions](https://github.com/shresthashim/suna/actions) and include links to the relevant runs in the pull request.
 

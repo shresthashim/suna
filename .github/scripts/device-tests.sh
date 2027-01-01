@@ -21,9 +21,14 @@ if (( API_LEVEL >= 29 )); then
   fi
   echo 'Saved and played an original on a fresh install without library access.'
 fi
-adb shell am instrument -w -r --no-window-animation \
+if ! adb shell am instrument -w -r --no-window-animation \
   "${options[@]}" \
-  com.suna.player.test/androidx.test.runner.AndroidJUnitRunner > "$report"
+  com.suna.player.test/androidx.test.runner.AndroidJUnitRunner > "$report"; then
+  # A system service can terminate the runner before it prints a JUnit result.
+  echo '::error::Android instrumentation terminated early.'
+  tail -30 "$report"
+  exit 1
+fi
 if ! python3 tools/device_report.py --instrumentation "$report" > "$RUNNER_TEMP/results.json"; then
   grep -B 5 -A 8 '^INSTRUMENTATION_STATUS: stack=' "$report" || true
   tail -30 "$report"

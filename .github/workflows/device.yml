@@ -11,7 +11,7 @@ on:
         default: tests
         options: [tests, profiles, upgrade]
       api:
-        description: AOSP emulator API level
+        description: Android emulator API level
         required: true
         type: choice
         default: '34'
@@ -92,13 +92,18 @@ jobs:
             exit 1
           fi
 
-      - name: Prepare a disposable AOSP image
+      - name: Prepare a disposable Android image
         run: |
           set -euo pipefail
           mkdir -p "$ANDROID_AVD_HOME"
           platform="$API_LEVEL"
-          if [[ "$platform" == 37 ]]; then platform=37.0; fi
-          image="system-images;android-$platform;default;x86_64"
+          target=default
+          case "$platform" in
+            # The API 28 default image is still distributed under the preview license.
+            28) target=google_apis ;;
+            37) platform=37.2 ;;
+          esac
+          image="system-images;android-$platform;$target;x86_64"
           sdkmanager --install "emulator" "$image"
           echo no | avdmanager create avd --name suna-test --package "$image" --device pixel_2
           emulator -list-avds | grep -Fx suna-test
