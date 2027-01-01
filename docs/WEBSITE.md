@@ -2,11 +2,11 @@
 
 [Visit the landing page](https://shresthashim.github.io/suna/) · [Browse the source](../site/) · [Download the Android APK](https://github.com/shresthashim/suna/releases/latest/download/suna.apk)
 
-The first screen introduces YouTube Music and Audius. **How to stream** shows where to enable online music in Suna. The website has no search backend. Its requests stay on the Pages site until a visitor follows an external link.
+The first screen introduces YouTube Music, background playback and offline downloads. The feature tour also covers Audius and the local library. **How to stream** shows where to enable online music in Suna. The website has no search backend. Its requests stay on the Pages site until a visitor follows an external link.
 
 ## Preview locally
 
-The **Save songs offline** feature uses the [saved-file dialog](screenshots/download-saved.png) from an Android 14 test. The example is a silent WAV. The [site copy](../site/assets/download-saved.png) ships with the static page so viewing it never contacts a music provider.
+The **Save songs offline** feature shows the [YouTube Music format chooser](screenshots/youtube-offer.png) from an Android 14 test with synthetic audio. The [site copy](../site/assets/youtube-offer.png) ships with the static page. It shows Opus and M4A without contacting a provider.
 
 Serve the directory over HTTP so the browser can load the SVG symbols and captions from the same origin. There is no build step.
 
@@ -43,7 +43,7 @@ git diff --exit-code origin/main:site "${pages}^{tree}" &&
 gh api repos/shresthashim/suna/pages/builds/latest --jq '{status, commit, error}'
 ```
 
-If the ancestry check fails, review the changes on both branches before publishing. Wait for the reported build commit to match the subtree and run the public browser checks. For an app release, also refresh the version, Android minimum and size in [index.html](../site/index.html). The download URLs follow the latest stable release.
+If the ancestry check fails, review the changes on both branches before publishing. Wait for the reported build commit to match the subtree and run the public browser checks. For an app release, also refresh the version, Android minimum and size in [index.html](../site/index.html). The download URLs follow the latest stable release. The [mobile download checks](TEST_REPORT.md#mobile-downloads-for-suna-120) compare both button downloads with the signed APK.
 
 ## Artwork and media
 

@@ -2,14 +2,14 @@
 
 # Suna Player &nbsp; सुन
 
-**Stream music on Android, even with the screen off.** Open **Search → Online** to enable [YouTube Music and Audius](#listen-beyond-your-library). Mix streams with songs and videos from your phone. When an artist offers a download on Audius, [save the original file for offline listening](#save-a-song-to-your-phone).
+**Stream YouTube Music with the screen off.** [Download a song](#save-a-song-to-your-phone) for the trip home, explore [Audius](#listen-beyond-your-library), or mix streams with music and videos from your phone.
 
 Suna starts offline. Open a concert video and tap **Listen** to keep the audio playing in your pocket. Tap **Watch** to bring the picture back. No ads or Suna account.
 
 [![Download the Suna APK for Android](brand/download-apk.svg)](https://github.com/shresthashim/suna/releases/latest/download/suna.apk)
 
 **[Download APK · 3.6 MB](https://github.com/shresthashim/suna/releases/latest/download/suna.apk)** · Android 8.0+<br>
-[1.1.0 · Stable](https://github.com/shresthashim/suna/releases/latest) · [Install](#install-on-android) · [SHA‑256](https://github.com/shresthashim/suna/releases/latest/download/SHA256SUMS)
+[1.2.0 · Stable](https://github.com/shresthashim/suna/releases/latest) · [Install](#install-on-android) · [SHA‑256](https://github.com/shresthashim/suna/releases/latest/download/SHA256SUMS)
 
 <details>
 <summary><strong>Scan the release QR code</strong></summary>
@@ -20,11 +20,36 @@ Choose [`suna.apk`](https://github.com/shresthashim/suna/releases/latest/downloa
 
 </details>
 
-[Website](https://shresthashim.github.io/suna/) · [Six widgets](#six-home-screen-widgets) · [Gallery](docs/GALLERY.md) · [Build](#build-and-install) · [Tests](docs/TEST_REPORT.md)
+[Website](https://shresthashim.github.io/suna/) · [Online music](#listen-beyond-your-library) · [Six widgets](#six-home-screen-widgets) · [Gallery](docs/GALLERY.md) · [Build](#build-and-install) · [Tests](docs/TEST_REPORT.md)
 
 | Home | Now playing | Library |
 | :---: | :---: | :---: |
 | [![Home with साँझ featured on a record sleeve](docs/screenshots/home.webp)](docs/screenshots/home.webp) | [![Amber Light with artwork colors and playback controls](docs/screenshots/now-playing.webp)](docs/screenshots/now-playing.webp) | [![A grid of music and video covers](docs/screenshots/library.webp)](docs/screenshots/library.webp) |
+
+## Listen beyond your library
+
+Open **Search → Online → Enable online music**. YouTube Music appears first. Audius is one tap away. You can skip local media access on the welcome screen.
+
+Search for a title or artist, paste a public song or playlist link, or browse the global charts. Switch from **Songs** to **Albums** and back. Suna keeps your results, loaded pages and scroll position for five minutes. Tap **Refresh** to search again.
+
+- **Song radio** previews related music before changing your queue.
+- **Playlists** let you review songs before saving a copy. Add local songs and videos to the same list.
+- **Lyrics** lets you ask LRCLIB for a matching recording. Your own LRC files take priority.
+
+Choose **Other versions** to change the current recording without rebuilding your queue. **Share song link** sends the public page to Android’s share sheet.
+
+## Save a song to your phone
+
+1. Open **Search → Online → YouTube Music**. Search for a song, then tap the orange arrow beside it or open **⋯ → Download audio**.
+2. Choose **Opus** or **M4A (AAC)** when both are available. Suna shows the source bitrate and size when known. It saves the audio without re-encoding.
+3. On Android 10 and later, tap **Save to Music**. Find the song under **Library → Downloads** in Suna or **Internal storage → Music → Suna** in your file manager. Use **Choose location** on any supported version to pick a different folder.
+4. Keep Suna open until the save finishes, then tap **Play now**. Each file can be up to 256 MiB.
+
+| [Pick a recording](docs/screenshots/online-results.png) | [Choose a format](docs/screenshots/youtube-offer.png) | [Play it offline](docs/screenshots/youtube-saved.png) |
+| :---: | :---: | :---: |
+| ![Orange download arrows beside YouTube Music songs](docs/screenshots/online-results.png) | ![Opus and M4A choices with the bitrate and estimated size](docs/screenshots/youtube-offer.png) | ![Suna confirms the saved Opus file, sample rate and stereo channels](docs/screenshots/youtube-saved.png) |
+
+**Audius originals** are in **Search → Online → Audius → Downloads**. Look for the arrow on a track the artist has made available. Both catalogs use the same save locations. [File formats, audio quality and storage](docs/ONLINE.md#save-a-file-for-offline-listening) · [See the song menu](docs/GALLERY.md#search-and-save-to-your-phone)
 
 ## From screen to pocket
 
@@ -70,31 +95,11 @@ A filename alone doesn’t tell you the codec. Open **File details** to inspect 
 
 </details>
 
-## Listen beyond your library
+## Rediscover music you own
 
 | Search online | Build a local radio mix | Replay a day |
 | :---: | :---: | :---: |
 | [![YouTube Music, Audius and the global top 100](docs/screenshots/online-search.png)](docs/ONLINE.md) | [![On-device radio suggestions with reasons](docs/screenshots/local-radio.png)](docs/FEATURES.md#rediscover-your-library) | [![Listening calendar with a day selected](docs/screenshots/calendar.png)](docs/GALLERY.md#search-rediscover-and-replay) |
-
-Open **Search → Online → Enable online music**. YouTube Music appears first. Audius is one tap away. You can skip local media access on the welcome screen.
-
-Search for a title or artist, paste a public song or playlist link, or browse the global charts. Switch from **Songs** to **Albums** and back. Suna keeps your results, loaded pages and scroll position for five minutes. Tap **Refresh** to search again.
-
-- **Song radio** previews related music before changing your queue.
-- **Playlists** let you review songs before saving a copy. Add local songs and videos to the same list.
-- **Lyrics** lets you ask LRCLIB for a matching recording. Your own LRC files take priority.
-
-Choose **Other versions** to change the current recording without rebuilding your queue. **Share song link** sends the public page to Android’s share sheet.
-
-## Save a song to your phone
-
-1. Open **Search → Online → Audius → Downloads**. Already listening to a song online? Open **⋯ → Find a download on Audius** and choose a matching recording.
-2. Tap the **download arrow** beside an artist-enabled track. On Android 10 and up, tap **Save to Music** to put the file in `Music/Suna`. On any supported version, tap **Choose location** to pick a folder.
-3. Check the saved file’s quality and tap **Play now** once it appears in your library. Find tracks saved to Music/Suna in **Library → Downloads**, even in airplane mode.
-
-Suna preserves the supplied file. The [download screens](docs/GALLERY.md#search-and-save-to-your-phone) show how to check the codec, sample rate and channels. Suna also reads source bit depth for supported FLAC and PCM WAV recordings. [Online listening guide](docs/ONLINE.md)
-
-## Rediscover music you own
 
 - **Build a mix around one song.** Tap **⋯ → Song radio** on a local track. See why each recording fits, skip a suggestion, then play the mix or save a playlist. Tap **+** in a playlist for suggestions from your own library.
 - **Bring your playlists.** Review M3U, M3U8, CSV or TSV files. Choose between recordings with the same name and see which songs are missing before saving.
@@ -123,7 +128,7 @@ Open **Settings → Home screen widgets** to preview each style. Pin several at 
 
 Suna starts offline. **No Suna ads, account or analytics.** The [Android manifest](app/src/main/AndroidManifest.xml) declares Internet access for optional online features. Local media discovery, device search, listening history and library recommendations run on your phone. Files and personal edits stay there.
 
-Turning off **Settings → Privacy & backup → Online music** stops streams, removes online tracks from the active queue and clears saved online titles. Your playlist entries and favorites stay on your phone. [See which actions contact YouTube Music, Audius and LRCLIB](docs/ONLINE.md#what-leaves-the-phone).
+Turning off **Settings → Privacy & backup → Online music** stops streams, removes online tracks from the active queue and clears saved online titles. Your playlist entries, favorites and downloaded files stay on your phone. [See which actions contact YouTube Music, Audius and LRCLIB](docs/ONLINE.md#what-leaves-the-phone).
 
 Turn off history or clear it in **Settings → Privacy & backup**. To stop saving positions, turn off **Settings → Playback → Resume playback**. The queue stays in order. Backups and playlists can contain filenames, folders and listening details. Pick a local destination in the system file chooser to keep exports on the device.
 
@@ -134,11 +139,11 @@ Turn off history or clear it in **Settings → Privacy & backup**. To stop savin
 3. Open **Suna**. Tap **Allow media access**, **Choose a folder** or **Skip for now**. You can stream from **Search → Online** without granting access to your files. If you already granted access, tap **Open library**.
 4. Pick a video in **Library → Videos**, tap **Listen** and lock the screen. Return to **Watch** to bring back the picture.
 
-**Updating from 1.0.0 or a GitHub preview?** Keep Suna installed. Save a local backup in **Settings → Privacy & backup**, open `suna.apk` and choose **Update**.
+**Updating from 1.1.0, 1.0.0 or a GitHub preview?** Keep Suna installed. Save a local backup in **Settings → Privacy & backup**, open `suna.apk` and choose **Update**.
 
 Open [**Settings → About Suna → Latest release on GitHub**](docs/screenshots/about.png) to check for a newer APK. This opens the release page only when you ask.
 
-Suna 1.1.0 keeps the GitHub signing key and [upgrade support for both previews](docs/RELEASE.md#updating-from-a-github-preview). If you are coming from 0.1.0, Android adds Internet permission for optional online music. You decide when to turn it on. [Check what a backup includes](docs/ARCHITECTURE.md#portable-library-backup).
+Suna 1.2.0 keeps the GitHub signing key and [upgrade support for both previews](docs/RELEASE.md#updating-from-a-github-preview). If you are coming from 0.1.0, Android adds Internet permission for optional online music. You decide when to turn it on. [Check what a backup includes](docs/ARCHITECTURE.md#portable-library-backup).
 
 <details>
 <summary><strong>Check your download or troubleshoot installation</strong></summary>
@@ -147,7 +152,7 @@ Download the [checksum file](https://github.com/shresthashim/suna/releases/lates
 
 - **App not installed** — Check for a different Suna installation, a newer version, limited storage or a device policy. Keep your library backup and existing installation until you know why Android refused the update.
 - **No songs or videos** — Open **Settings → Media library**, check access and filters, and refresh. On recent Android versions, video and music permissions are separate.
-- **A saved song shows an ID** — Enable online music and tap **Refresh saved titles**. YouTube labels can stay on this device for up to 28 days. Audius titles last for the session. Playback still needs a connection.
+- **An online favorite shows an ID** — Enable online music and tap **Refresh saved titles**. YouTube labels can stay on this device for up to 28 days. Audius titles last for the session. Saving an online favorite keeps a link. To listen offline, [download the song](#save-a-song-to-your-phone) and play the file in **Library → Downloads**.
 - **A file won’t play** — Open **File details** to check its tracks. [Compare the tested formats](docs/COMPATIBILITY.md#decode-results). Device decoders vary.
 
 [Release notes](https://github.com/shresthashim/suna/releases/latest) &nbsp; · &nbsp; [Known issues](docs/KNOWN_ISSUES.md) &nbsp; · &nbsp; [Report a problem](https://github.com/shresthashim/suna/issues/new?template=bug-report.yml)
@@ -164,7 +169,7 @@ Download the [checksum file](https://github.com/shresthashim/suna/releases/lates
 
 For a ready-to-install APK, use the [stable GitHub release](https://github.com/shresthashim/suna/releases/latest). The commands below build your own debug APK. See the [release checklist](docs/RELEASE.md) for app signing, update checks and physical device coverage.
 
-Install JDK 21 and the Android SDK. Set `ANDROID_HOME` and put `sdkmanager` and `adb` on your path. The first build downloads the pinned Gradle distribution and dependencies.
+Install JDK 21 and the Android SDK. Set `ANDROID_HOME` and put `sdkmanager` and `adb` on your path. The first build downloads the pinned Gradle distribution and dependencies. Suna handles downloads in Kotlin with Media3. The APK includes everything you need to save and play a song.
 
 ```sh
 git clone https://github.com/shresthashim/suna.git

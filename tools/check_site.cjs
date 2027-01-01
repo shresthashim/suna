@@ -55,7 +55,11 @@ async function checkControls(page) {
       const frame = await current.locator('.receipt').boundingBox();
       assert.ok(frame && frame.width >= 200 && frame.x >= 0 &&
         frame.x + frame.width <= page.viewportSize().width, 'offline screenshot is readable and in bounds');
-      assert.match(await current.innerText(), /Audius/);
+      const message = await current.innerText();
+      assert.match(message, /YouTube Music/);
+      assert.match(message, /Opus or M4A/);
+      assert.match(message, /Library → Downloads/);
+      assert.doesNotMatch(message, /Audius/);
     }
     assert.equal(await label.getAttribute('for'), await page.locator('.choices :checked').getAttribute('id'));
     if (await current.locator('#watch-demo').count()) {
@@ -101,6 +105,8 @@ async function run() {
     await page.goto(site.href, { waitUntil: 'load' });
     await page.evaluate(() => document.fonts.ready);
     await checkLayout(page);
+    assert.doesNotMatch(await page.locator('body').textContent(), /Find a download on Audius|SHA-?256/i);
+    assert.match(await page.locator('.hero p').innerText(), /Stream YouTube Music/);
     for (const width of [1440, 393]) {
       await page.setViewportSize({ width, height: 852 });
       await page.reload();
