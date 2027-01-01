@@ -134,6 +134,41 @@ class DownloadTest {
         }
     }
 
+    @Test fun deniedTruncatedOrCancelledAacCannotLeaveAPartialSong() = runBlocking {
+        val source = AudioFixture(withPlaylist = true)
+        val file = source.client.inspect(source.uri).let { it.choose(it.choices.single { f -> f.type == OriginalType.Aac }) }
+        val (target, uri) = newDocument(".aac")
+        try {
+            suspend fun save(progress: (Long) -> Unit = {}) =
+                app.saveToDevice(file, uri, { source.enabled }, source.client::save, progress)
+
+            source.segmentStatus = 403
+            val error = runCatching { save() }.exceptionOrNull()
+            assertEquals(403, (error as? CatalogError)?.status)
+            assertEquals(0L, target.length())
+            assertEquals(1, source.segments.get())
+
+            source.segmentStatus = 200
+            source.segmentData = source.adts.copyOf(source.adts.size - 1)
+            assertTrue(runCatching { save() }.exceptionOrNull() is DownloadUnavailable)
+            assertEquals(0L, target.length())
+
+            source.segmentData = null
+            source.mediaList = source.mediaList.replace("#EXTINF:2.438,", "#EXTINF:1.0,")
+            assertTrue(runCatching { save() }.exceptionOrNull() is DownloadUnavailable)
+            assertEquals(0L, target.length())
+
+            source.mediaList = source.mediaList.replace("#EXTINF:1.0,", "#EXTINF:2.438,")
+            val pending = async { save { cancel() } }
+            assertTrue(runCatching { pending.await() }.exceptionOrNull() is CancellationException)
+            assertEquals(0L, target.length())
+            assertEquals(0, source.opens)
+        } finally {
+            target.delete()
+        }
+        Unit
+    }
+
     @Test fun interruptedMusicSaveIsRemovedAndRepeatedSavesUseDifferentFiles() {
         if (Build.VERSION.SDK_INT < 29) {
             assertThrows(IOException::class.java) {
@@ -180,28 +215,49 @@ class DownloadTest {
     }
 
     @Test fun saveFromOnlineResultsThenPlayTheLocalFileWithOnlineMusicOff() {
-        exerciseSave(youtube = false)
+        exerciseSave(OriginalType.Wave)
     }
 
     @Test fun saveSelectedYouTubeRecordingFromTheMenuAndPlayItOffline() {
-        exerciseSave(youtube = true)
+        exerciseSave(OriginalType.M4a)
     }
 
     @Test fun saveOpusFromTheFormatPickerAndPlayItOffline() {
-        exerciseSave(youtube = true, opus = true)
+        exerciseSave(OriginalType.Opus)
     }
 
-    private fun exerciseSave(youtube: Boolean, opus: Boolean = false) {
+    @Test fun optIntoParallelM4aAndPlayTheCombinedFileOffline() {
+        exerciseSave(OriginalType.M4a, parallel = true)
+    }
+
+    @Test fun confirmAacAfterDeniedOpusAndPlayItOffline() {
+        exerciseSave(OriginalType.Aac, declined = OriginalType.Opus)
+    }
+
+    @Test fun confirmAacAfterDeniedM4aAndPlayItOffline() {
+        exerciseSave(OriginalType.Aac, declined = OriginalType.M4a)
+    }
+
+    private fun exerciseSave(type: OriginalType, declined: OriginalType? = null, parallel: Boolean = false) {
+        val youtube = type != OriginalType.Wave
+        val first = declined ?: type
         val initial = runBlocking { app.settings.read()[Pref.online] }
         val fresh = InstrumentationRegistry.getArguments().getString("sunaFreshInstall") == "true"
         if (fresh) assertFalse(app.access().audio)
         val model = screen.runOnUiThread { ViewModelProvider(screen.activity)[Model::class.java] }
         val activity = screen.activity
-        val source = AudioFixture(parallel = true)
-        val result = if (youtube) youtubeResult(source.id, "Amber light", "Mira", "", 2, null)!!
+        val source = AudioFixture(parallel = true, withPlaylist = youtube, largeM4a = true)
+        if (declined != null) source.status = 403
+        // Simulate a stale result duration. The player returns the actual two-second clip.
+        val result = if (youtube) youtubeResult(source.id, "Amber light", "Mira", "", 90, null)!!
             .copy(cover = null) else song
-        val type = if (opus) OriginalType.Opus else if (youtube) OriginalType.M4a else OriginalType.Wave
-        val capture = if (opus) "youtube" else if (youtube) "m4a" else "download"
+        val capture = when {
+            declined != null -> "recover-" + declined.extension
+            parallel -> "parallel"
+            type == OriginalType.Opus -> "youtube"
+            youtube -> "m4a"
+            else -> "download"
+        }
         val calls = mutableListOf<Discovery>()
         val search = OnlineSearch(app.music, app.catalog, activity.lifecycleScope) { target, _, _ ->
             calls += target
@@ -213,7 +269,22 @@ class DownloadTest {
             assertEquals(result.item.uri, id)
             original
         }, transfer)
-        val pickerFile = if (Build.VERSION.SDK_INT < 29) newDocument("." + type.extension) else null
+        val documents = mutableListOf<File>()
+        fun confirm(file: Original) {
+            if (Build.VERSION.SDK_INT >= 29) {
+                screen.onNodeWithText("Save to Music").performClick()
+                return
+            }
+            val (target, uri) = newDocument("." + file.type.extension)
+            documents += target
+            screen.onNodeWithText("Choose location").performClick()
+            screen.runOnIdle {
+                val request = checkNotNull(model.picker.pending)
+                assertEquals(file.filename, request.name)
+                model.picker.started(request)
+                download.save(checkNotNull(model.picker.finish()).id, uri)
+            }
+        }
         val link = screen.runOnUiThread { SessionLink(app) }
         var published: Uri? = null
         try {
@@ -268,34 +339,54 @@ class DownloadTest {
                 screen.waitUntil(8_000) { download.offer != null }
                 screen.runOnIdle { assertEquals(1, calls.size) }
                 screen.onNodeWithText("128 kbps", substring = true).assertIsDisplayed()
+                screen.onNodeWithText("AAC").assertIsDisplayed()
                 screen.onNodeWithText("M4A").performClick()
                 screen.onNodeWithText("72 kbps", substring = true).assertIsDisplayed()
-                if (opus) screen.onNodeWithText("Opus").performClick()
+                screen.onNodeWithText("Parallel download").assertIsOff()
+                if (parallel) screen.onNodeWithText("Parallel download").performClick().assertIsOn()
+                if (first == OriginalType.Opus) screen.onNodeWithText("Opus").performClick()
             } else screen.onNodeWithText("Download original").assertIsDisplayed()
             val offered = screen.runOnIdle { checkNotNull(download.offer) }
-            assertEquals(type, offered.type)
+            assertEquals(first, offered.type)
+            assertEquals(parallel, offered.parallel)
+            if (youtube) assertEquals(2_000L, offered.track.item.duration)
             screen.onNode(isDialog()).captureFixture("$capture-offer")
-            if (pickerFile != null) {
-                screen.onNodeWithText("Choose location").performClick()
-                screen.runOnIdle {
-                    val request = checkNotNull(model.picker.pending)
-                    assertEquals(offered.filename, request.name)
-                    model.picker.started(request)
-                    download.save(checkNotNull(model.picker.finish()).id, pickerFile.second)
-                }
-            } else {
-                screen.onNodeWithText("Save to Music").performClick()
+            confirm(offered)
+            if (declined != null) {
+                screen.waitUntil(8_000) { download.reason != null && download.offer != null }
+                screen.onNodeWithText("Try another format").assertIsDisplayed()
+                screen.onNodeWithText("YouTube Music declined the ${declined.label} download (403).").assertIsDisplayed()
+                screen.onNodeWithText(declined.label).assertDoesNotExist()
+                screen.onNodeWithText("AAC").assertIsSelected()
+                screen.onNodeWithText("Parallel download").assertDoesNotExist()
+                val alternative = screen.runOnIdle { checkNotNull(download.offer) }
+                assertEquals(type, alternative.type)
+                assertEquals(offered.track, alternative.track)
+                assertNull(download.saved)
+                assertEquals(1, source.fullRequests)
+                assertEquals(0, source.manifests.get())
+                assertEquals(0, source.segments.get())
+                assertTrue(documents.all { it.length() == 0L })
+                screen.onNode(isDialog()).captureFixture("$capture-retry")
+                confirm(alternative)
             }
             screen.waitUntil(12_000) { download.saved != null }
             val receipt = screen.runOnIdle { checkNotNull(download.saved) }
             val uri = receipt.file.uri.toUri()
             if (receipt.inMusic) published = uri
             val bytes = app.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
-            if (opus) {
+            if (type == OriginalType.Opus) {
                 verifyOpus(bytes)
                 assertEquals(48_000, receipt.audio?.rate)
                 assertEquals("Opus", receipt.audio?.codec)
                 screen.onNodeWithText("Opus", substring = true).assertIsDisplayed()
+            } else if (type == OriginalType.Aac) {
+                assertArrayEquals(source.adts, bytes)
+                assertTrue(receipt.file.file.endsWith(".aac"))
+                assertEquals(2, source.manifests.get())
+                assertEquals(1, source.segments.get())
+                if (documents.isNotEmpty()) assertEquals(0L, documents.first().length())
+                screen.onNodeWithText("AAC", substring = true).assertIsDisplayed()
             } else if (youtube) {
                 assertArrayEquals(source.aac, bytes)
                 screen.onNodeWithText("AAC", substring = true).assertIsDisplayed()
@@ -303,8 +394,9 @@ class DownloadTest {
                 assertArrayEquals(wave, bytes)
                 screen.onNodeWithText("PCM · 16-bit · 48 kHz · Stereo").assertIsDisplayed()
             }
-            assertEquals(if (youtube) 1 else 0, source.fullRequests)
-            assertEquals(0, source.parts.get())
+            assertEquals(if (youtube && !parallel) 1 else 0, source.fullRequests)
+            assertEquals(if (parallel) 2 else 0, source.parts.get())
+            if (type != OriginalType.Aac) assertEquals(0, source.manifests.get())
             if (receipt.inMusic) {
                 screen.waitUntil(15_000) { model.library.byId.containsKey(receipt.file.uri) }
                 screen.onNodeWithText("Play now").assertIsDisplayed()
@@ -335,7 +427,7 @@ class DownloadTest {
                 link.close()
             }
             published?.let { app.contentResolver.delete(it, null, null) }
-            pickerFile?.first?.delete()
+            documents.forEach { it.delete() }
             online(initial)
             app.catalog.scan(change = true)
         }

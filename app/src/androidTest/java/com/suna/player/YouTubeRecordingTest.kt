@@ -117,6 +117,25 @@ class YouTubeRecordingTest {
         assertArrayEquals(audio + audio, output.toByteArray())
     }
 
+    @Test fun playlistMustStillBeFinitePublicAndCompleteBeforeOpeningTheFile() = runBlocking {
+        val source = AudioFixture(withPlaylist = true)
+        val offer = source.client.inspect(source.uri)
+        val file = offer.choose(offer.choices.single { it.type == OriginalType.Aac })
+        val valid = source.mediaList
+        for (bad in listOf(
+            valid.substringBefore("#EXT-X-ENDLIST"),
+            valid.replace("#EXTINF:", "#EXT-X-KEY:METHOD=AES-128\n#EXTINF:"),
+            valid.replace("media.googlevideo.com", "wrong.example"),
+            valid.replace("2.438,", "12.0,").replace("DURATION:3", "DURATION:12"),
+        )) {
+            source.mediaList = bad
+            val error = runCatching { source.client.save(file, { error("Unexpected file") }) {} }.exceptionOrNull()
+            assertTrue(error is UnavailableMusic)
+        }
+        assertEquals(0, source.segments.get())
+        assertEquals(0, source.opens)
+    }
+
     @Test fun offlineLocalLivePrivateAndMismatchedRecordingsNeverReachTheTransfer() = runBlocking {
         var enabled = false
         var calls = 0

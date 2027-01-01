@@ -29,11 +29,13 @@ if (( API_LEVEL >= 29 )); then
   fixture=()
   youtube='com.suna.player.DownloadTest#saveSelectedYouTubeRecordingFromTheMenuAndPlayItOffline'
   opus='com.suna.player.DownloadTest#saveOpusFromTheFormatPickerAndPlayItOffline'
+  recovery='com.suna.player.DownloadTest#confirmAacAfterDeniedOpusAndPlayItOffline'
+  m4a_recovery='com.suna.player.DownloadTest#confirmAacAfterDeniedM4aAndPlayItOffline'
   audius='com.suna.player.DownloadTest#saveFromOnlineResultsThenPlayTheLocalFileWithOnlineMusicOff'
   case "$SUITE" in
     youtube) cases=$youtube; fixture=(-e sunaYouTubeFixture true); expected="OK (1 test)" ;;
     download) cases=$audius; fixture=(-e sunaPublicFixture true); expected="OK (1 test)" ;;
-    tests) cases="$opus,$youtube,$audius"; expected="OK (3 tests)" ;;
+    tests) cases="$opus,$youtube,$recovery,$m4a_recovery,$audius"; expected="OK (5 tests)" ;;
     *) exit 1 ;;
   esac
   adb shell am instrument -w -r --no-window-animation -e sunaFreshInstall true "${fixture[@]}" \
@@ -97,7 +99,8 @@ cat "$RUNNER_TEMP/results.json"
 if [[ "$API_LEVEL" == 34 ]]; then
   # Only the named synthetic screens. Never collect a device recording or filesystem dump.
   mkdir -p "$RUNNER_TEMP/fixtures"
-  for screen in online-search download-offer download-saved track-menu youtube-offer youtube-saved; do
+  for screen in online-search download-offer download-saved track-menu youtube-offer youtube-saved \
+      m4a-offer parallel-offer recover-opus-retry recover-m4a-retry recover-m4a-saved; do
     adb exec-out run-as com.suna.player cat "files/$screen.png" > "$RUNNER_TEMP/fixtures/$screen.png"
     file "$RUNNER_TEMP/fixtures/$screen.png" | grep -F 'PNG image data'
   done
