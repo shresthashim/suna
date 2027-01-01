@@ -43,7 +43,13 @@ Each [upgrade test](../tools/upgrade_test.py) checked the signed draft against i
 
 The [latest release](https://github.com/shresthashim/suna/releases/latest) redirected to 1.2.1. The stable and version-specific APK and checksum URLs returned files identical to the verified draft. The [GitHub verifier](../tools/verify_github.py) checked the downloaded copy again.
 
-The [README](../README.md) and [website](WEBSITE.md) use the same permanent APK link. Their QR codes open the latest release.
+A signed-out Chromium session emulated a 393 × 852 touch screen and tapped four [README](https://github.com/shresthashim/suna) links, both [website](https://shresthashim.github.io/suna/) buttons and the [release page](https://github.com/shresthashim/suna/releases/tag/v1.2.1) download. All seven saved `suna.apk`. Each 3,582,429-byte file matched the signed draft byte for byte.
+
+The QR codes displayed in the README and on the desktop website both decoded to the latest release. The three previous stable pages and two preview pages all linked to 1.2.1. Their tags, release status and original assets stayed intact.
+
+The [Pages deployment](https://github.com/shresthashim/suna/actions/runs/53157898197) published [the site subtree](https://github.com/shresthashim/suna/commit/fab30dbe6bdd85a3bf896a44e6114d187444e0a4) from [the merged source](https://github.com/shresthashim/suna/tree/04b4e2645e5cc6ceeccd9953321943bfb5a13003/site). All 29 public website URLs checked, including the root and index page, matched the repository. Twelve GitHub file checks covered release art, instructions, screenshots, the README, the test report and the QR image.
+
+[Browser checks](WEBSITE.md#check-a-change) passed locally and on the live deployment in Chromium 159, Firefox 162 and WebKit 27.2. They covered 14 viewport sizes between 320 and 1,920 pixels wide, the phone edges, format preview, widget controls, FAQ, video, download buttons and navigation with JavaScript disabled.
 
 ## Parallel downloads on Android
 
