@@ -7,7 +7,7 @@
 | Guide | What it covers |
 | --- | --- |
 | [Features](FEATURES.md) · [Screenshots](GALLERY.md) | Listen and Watch, playlists, discovery, sound controls and six widgets |
-| [Online music](ONLINE.md) | Choosing a provider, downloads, lyrics, privacy and offline behavior |
+| [Online music](ONLINE.md) · [Save a song](ONLINE.md#save-a-file-for-offline-listening) | Search tabs, artist downloads, file quality, lyrics, privacy and offline playback |
 | [Known issues](KNOWN_ISSUES.md) · [Android compatibility](COMPATIBILITY.md) | Storage, permissions, codecs, device coverage and workarounds |
 | [Changelog](../CHANGELOG.md) | Changes in each published version |
 

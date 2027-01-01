@@ -1,10 +1,10 @@
 # Release checklist
 
-**The name and tagline are provisional. Keep store publication on hold pending clearance.** The following is a public-source screening performed on 28–29 December 2026. A 31 December recheck still found both music app listings, the Google Play use and the US tagline record. It cannot establish trademark rights, approval by a store, or absence of similar marks.
+**The name and tagline are provisional. Keep store publication on hold pending clearance.** This public-source screening began on 28–29 December 2026. On 1 January 2027 the UK music app listing and the Google Play use were still visible. Check [WIPO](https://www.wipo.int/en/web/global-brand-database/) and the relevant national registers before making a clearance decision.
 
 ## Name and tagline
 
-- Apple lists two separate uses in music software. [Suna – AI Song & Music Maker](https://apps.apple.com/us/app/suna-ai-song-music-maker/id6538722837) lists Gulnur Demir as developer. [SUNA – Make Your Own Song](https://apps.apple.com/gb/app/suna-make-your-own-song/id6825392087) lists Fazlı Samed Koc. Both names could complicate searches for a music player. A listing establishes an existing use and leaves trademark standing unresolved.
+- Apple lists [SUNA – Make Your Own Song](https://apps.apple.com/gb/app/suna-make-your-own-song/id6825392087). A separate US listing for Suna – AI Song & Music Maker (ID 6538722837) was visible on 31 December but returned HTTP 404 on 1 January. Both uses remain relevant to a name review.
 - [Suna on Google Play](https://play.google.com/store/apps/details?id=com.unaryx.suna) is another use in a different category.
 - [Alibaba's Chinese trademark listing 58896199A](https://tm.aliyun.com/detail/a517_58896199A_9) reports SUNA for class 9 goods including downloadable mobile application software. Confirm current status and scope with the official register before considering that market.
 - The US [JUST LISTEN listing](https://trademarks.justia.com/863/67/just-86367123.html) covers audio goods, including software for adjusting sound and selecting music on mobile devices for speaker systems. [TrademarkElite’s event history](https://www.trademarkelite.com/trademark/trademark-detail/86367123/JUST-LISTEN) reports a first renewal on 20 September 2025. Verify serial 86367123, registration 4965336, directly in [USPTO TSDR](https://tsdr.uspto.gov/#caseNumber=86367123&caseSearchType=US_APPLICATION&caseType=DEFAULT&searchType=statusSearch) before relying on status or scope. A related word or category alone does not settle [likelihood of confusion](https://www.uspto.gov/trademarks/search/likelihood-confusion).
@@ -27,9 +27,9 @@ These are published notices from a limited period. Image-only marks, alternate s
 
 [Latest release](https://github.com/shresthashim/suna/releases/latest) · [Download APK](https://github.com/shresthashim/suna/releases/latest/download/suna.apk) · [SHA-256](https://github.com/shresthashim/suna/releases/latest/download/SHA256SUMS) · [Test results](TEST_REPORT.md#suna-100-on-github)
 
-**Suna 1.0.0** uses package `com.suna.player`, version code **4**, minimum Android 8.0 and target API 37. A GitHub release contains one installable, optimized `suna.apk` and a `SHA256SUMS` file. The app bundle, unsigned builds, test builds, mapping files and signing material stay out of release assets.
+**Suna 1.1.0** uses package `com.suna.player`, version code **5**, minimum Android 8.0 and target API 37. A GitHub release contains one installable, optimized `suna.apk` and a `SHA256SUMS` file. The app bundle, unsigned builds, test builds, mapping files and signing material stay out of release assets.
 
-In 1.0.0, [**Settings → About Suna**](screenshots/about.png) shows your installed version. Tap **Latest release on GitHub** to open the release page in an external app. Android handles APK installation. Suna never downloads updates in the background.
+[**Settings → About Suna**](screenshots/about.png) shows your installed version. Tap **Latest release on GitHub** to open the release page in an external app. Android handles APK installation. Suna never downloads updates in the background.
 
 ### Updating from a GitHub preview
 
@@ -45,11 +45,11 @@ The 0.1.0 and 0.2.0 previews used the same development certificate. Version 1.0.
 ### Verify a GitHub download
 
 1. Download `suna.apk` and `SHA256SUMS` from the same release. Run `sha256sum -c SHA256SUMS` in that folder. The APK hash and the certificate fingerprints above serve different purposes.
-2. Check out the source for that tag. With Android command-line tools available, use the following check for 1.0.0. It checks the non-debuggable manifest, native alignment, source revision, certificate rotation and upgrade capabilities at the same time.
+2. Check out the source for that tag. With Android command-line tools available, use the following check for 1.1.0. It checks the non-debuggable manifest, native alignment, source revision, certificate rotation and upgrade capabilities at the same time.
 
 ```sh
 python3 tools/verify_github.py /path/to/suna.apk \
-  --version 1.0.0 --code 4 --revision "$(git rev-parse 'v1.0.0^{commit}')" \
+  --version 1.1.0 --code 5 --revision "$(git rev-parse 'v1.1.0^{commit}')" \
   --checksums /path/to/SHA256SUMS
 ```
 

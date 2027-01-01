@@ -17,7 +17,7 @@ Switch from **Songs** to **Albums** and back to return to the same list and scro
 
 Suna plays public streams. If a song appears in search but won’t play, here are your options.
 
-- **YouTube needs sign-in** means playback stops. Tap **Open YouTube Music** to use a compatible app or browser, where YouTube’s account, ads and subscription rules apply. Returning to Suna does not transfer a login.
+- Tap **Open YouTube Music** to open the recording in a compatible app or browser.
 - **Try Audius** searches Audius for the online title and artist when known. Check the recording before playing it. The queue stays in place while you browse. There is no automatic search on another service.
 - A queue may skip an unavailable recording. A connection error pauses playback so you can retry after reconnecting. Your device library works without either service.
 
