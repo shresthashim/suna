@@ -6,7 +6,7 @@
 
 The [Android 14 collector](https://github.com/shresthashim/suna/actions/runs/53134706703) reran the launch and listening journeys on x86_64 after [direct downloads](https://github.com/shresthashim/suna/commit/9b42e07ada9d8989628954afe69f31ab3eed5027) changed the playback client. Android SDK `profgen print` found three stale startup rules in the prior files.
 
-The fresh [startup profile](../app/src/main/baselineProfiles/startup-prof.txt) matched all 1,689 rules in the corresponding unminified profile APK. The [baseline profile](../app/src/main/baselineProfiles/baseline-prof.txt) matched all 2,354 rules including startup. These counts establish coverage. Measuring launch time still requires a timed comparison.
+The fresh [startup profile](../app/src/main/baselineProfiles/startup-prof.txt) matched all 1,689 rules in the corresponding unminified profile APK. The [baseline profile](../app/src/main/baselineProfiles/baseline-prof.txt) matched all 2,354 rules including startup. A strict profile dump also succeeded on the [optimized 1.2.0 APK](TEST_REPORT.md#suna-120-on-github). These counts establish coverage. Measuring launch time still requires a timed comparison.
 
 ### Suna 1.1.0 playback profiles
 

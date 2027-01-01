@@ -6,6 +6,8 @@ These checks used Android emulators. The playback and benchmark tables use test 
 
 [Five emulator runs](TEST_REPORT.md#saving-youtube-music-audio) covered Android 8.0, 9, 10, 14 and 17. Each passed all 75 tests, including the song menu, Opus, M4A, segmented AAC and playback of the local file after disabling online music. Android 10, 14 and 17 also saved and played synthetic Opus, M4A and WAV files without access to the rest of the library.
 
+The [signed upgrade checks](TEST_REPORT.md#signed-updates-from-110) installed 1.2.0 over 1.1.0 on all five versions. Android preserved the app UID. Suna reopened an existing playlist and kept online music off.
+
 ## Suna 1.1.0
 
 [Android 8.0, 9, 10, 14 and 17](TEST_REPORT.md#android-playback-and-upgrades) each passed 64 tests and a signed upgrade from Suna 1.0.0. The test table links each APK update, playback run and JSON report. The [Android 14 transfer](TEST_REPORT.md#public-audius-transfer-on-android-14) also checked the original WAV on disk against the source and started playback with online music disabled.
