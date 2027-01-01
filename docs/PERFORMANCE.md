@@ -2,6 +2,10 @@
 
 ## Current checks and scope
 
+### Suna 1.2.2 playback profiles
+
+The [verification build](https://github.com/shresthashim/suna/actions/runs/53160752739) matched all 1,695 startup and 2,348 baseline rules against the profile APK after the download changes. The optimized APK also passed a local strict profile dump. The existing profiles still cover the recorded journeys.
+
 ### Suna 1.2.1 playback profiles
 
 The two-part [YouTube Music transfer](TEST_REPORT.md#download-speed-and-audio-quality) added a cache directory provider to the app’s music client. Checking the previous profiles against the new APK found 20 unmatched rules in each file. Startup rules also appear in the baseline, so the counts overlap.

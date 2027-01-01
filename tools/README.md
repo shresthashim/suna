@@ -48,7 +48,9 @@ gh workflow run device.yml --ref main -f suite=tests -f api=26
 
 For a fresh startup and playback profile, [select profile collection on API 34](../docs/PERFORMANCE.md#collect-profiles-on-github).
 
-Choose API 26, 28, 29, 34 or 37. API 28 uses the stable Google APIs image. The other targets use AOSP, including Android 17 on API 37.0. On API 29 and later, the job first saves and plays synthetic Opus, M4A and WAV recordings without granting library access. It also checks AAC recovery after separate Opus and M4A refusals. It then runs the entire suite. API 34 saves the synthetic Compose search, song menu, download offers, recovery prompts and receipts in `suna-test-screens` for two days. Capture is off by default and only includes the named test content.
+Choose API 26, 28, 29, 34 or 37. API 28 uses the stable Google APIs image. The other targets use AOSP, including Android 17 on API 37.0. On API 29 and later, the job first saves and plays synthetic Opus, M4A and WAV recordings without granting library access. It also checks AAC recovery after separate Opus and M4A refusals. It then runs the entire suite. On API 29, the 10,000-row library and recovery tests run in a fresh process on the same emulator with its 16 MiB heap. The [report checker](device_report.py) requires both logs and every expected test exactly once across the two runs.
+
+API 34 saves the synthetic Compose search, song menu, download offers, recovery prompts and receipts in `suna-test-screens` for two days. Capture is off by default and only includes the named test content.
 
 To test a reviewed topic branch, replace `main` with its pushed branch name. Inspect each job in [Actions](https://github.com/shresthashim/suna/actions) and include links to the relevant runs in the pull request.
 

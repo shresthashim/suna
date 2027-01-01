@@ -37,13 +37,13 @@ Suna keeps the supplied audio quality. It prefers Opus at 96 kbps or higher when
 
 The service can list a format, then decline the file request (403). If **Try another format** appears, check the new selection. Try **AAC** when offered, then tap **Save to Music** again or choose a new location. You can also pick AAC from the start. Some recordings have no alternative.
 
-Suna waits for your confirmation and keeps the same song. A sign-in requirement or a rate limit ends the attempt. Changing folders won’t resolve a declined request.
+Suna waits for your confirmation and keeps the same song. A sign-in requirement or a rate limit ends the attempt. Changing folders won’t resolve a declined request. [See the recovery screen](GALLERY.md#search-and-save-to-your-phone).
 
 ### Download speed
 
 Opus and M4A start with a single request. For files with a known size of at least 256 KiB, **Parallel download** can fetch two parts at once. This switch applies only to the current save. Leave it off if you’ve seen failures. Suna releases private temporary storage when the transfer finishes or you cancel. If space is tight, it uses one request.
 
-The progress indicator can restart once if a server cannot deliver matching parts or reports a temporary error. A restart can use extra data. Suna checks the same recording and format again before it saves anything. Opening the song menu never submits a search. [See the transfer tests](TEST_REPORT.md#download-speed-and-audio-quality).
+The progress indicator can restart once if a server cannot deliver matching parts or reports a temporary error. A restart can use extra data. Suna checks the same recording and format again before it saves anything. Opening the song menu never submits a search. [Compare single and parallel transfers](TEST_REPORT.md#live-file-requests-and-aac).
 
 ### Audius
 
