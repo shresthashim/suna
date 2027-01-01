@@ -58,6 +58,8 @@ sequenceDiagram
 
 ## Online audio
 
+[SearchCache](../app/src/main/java/com/suna/player/online/SearchCache.kt) uses the provider, category and trimmed, case-sensitive text as the key. The main dispatcher owns up to 12 recent searches, 1,200 results and four active requests. Tabs can rejoin pending work. Each entry keeps its loaded pages, next cursor and scroll position for five minutes from the first response, measured with elapsed real time. Refresh replaces the entry only on success. Clearing search or disabling online music cancels pending requests and clears the cache. The cache holds no audio or stream URLs.
+
 The local index and its permissions exclude provider records. `Catalog` resolves references from an independent set derived from queues, playlist membership, favorites, bookmarks, lyrics and history while online music is enabled. `youtube:` and `audius:` identifiers cannot resolve to one another. Metadata for browsing stays in memory. [Room schema 4](../app/schemas/com.suna.player.data.SunaDatabase/4.json) adds an initially empty table for titles, artists, albums and durations of referenced YouTube tracks. The cache drops labels when a reference goes away, the clock moves before the fetch date, 28 days pass or the preference is disabled. Audius labels, cover keys, searches and access decisions remain transient.
 
 [MusicServices](../app/src/main/java/com/suna/player/online/MusicServices.kt) dispatches each explicit action to one provider. YouTube Music opens first. Audius is a separate tab. A pasted HTTPS link is reduced to a public ID or path. The sign-in and unavailable states let the listener open a song externally or request an Audius search with the online recording’s title and artist. A query never crosses services on a tab change.

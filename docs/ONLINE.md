@@ -11,6 +11,8 @@ Suna starts offline. [See the welcome screen](screenshots/online-welcome.png). T
 
 You can paste a public YouTube, YouTube Music or Audius song or playlist URL into Online search. Suna recognizes short YouTube links, supported channel links and Audius album links. An accepted link selects its own service. Only the public identifier or path is used. Tracking parameters are discarded.
 
+Switch from **Songs** to **Albums** and back to return to the same list and scroll position. Suna reuses results for five minutes when the service, category and search text match. **Refresh** checks again immediately. The clear button removes recent results, as does turning online music off. Searches stay in memory and disappear when the app process ends.
+
 ## When playback is unavailable
 
 Suna plays public streams. If a song appears in search but won’t play, here are your options.
