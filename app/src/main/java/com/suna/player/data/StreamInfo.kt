@@ -19,6 +19,7 @@ internal data class StreamInfo(
     val bitrate: Int = 0,
     val durationMs: Long = 0L,
     val language: String? = null,
+    val bitDepth: Int = 0,
 ) {
     val audio get() = mime.startsWith("audio/")
     val video get() = mime.startsWith("video/")
@@ -69,10 +70,21 @@ internal suspend fun Context.inspectStreams(file: Media): List<StreamInfo> = wit
         try {
             val descriptor = contentResolver.openAssetFileDescriptor(uri, "r") ?: return@withContext emptyList()
             descriptor.use { extractor.setDataSource(it) }
-            (0 until extractor.trackCount.coerceAtMost(32)).mapNotNull { index ->
+            val streams = (0 until extractor.trackCount.coerceAtMost(32)).mapNotNull { index ->
                 ensureActive()
                 extractor.getTrackFormat(index).streamInfo()
             }
+            val audio = streams.singleOrNull { it.audio }
+            if (audio == null || audio.mime != "audio/flac" && audio.mime != "audio/raw") return@withContext streams
+            ensureActive()
+            val inspected = try {
+                contentResolver.openInputStream(uri)?.use(audio::withSourceDepth)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
+            if (inspected == null || inspected === audio) streams else streams.map { if (it === audio) inspected else it }
         } finally {
             extractor.release()
         }
