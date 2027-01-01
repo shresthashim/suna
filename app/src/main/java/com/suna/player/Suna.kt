@@ -34,7 +34,7 @@ class Suna : Application() {
     val settings by lazy { Settings(this, scope) }
     internal val onlineEnabled get() = settings.values.value?.get(Pref.online) == true
     internal val music by lazy {
-        MusicServices { onlineEnabled }.also { services ->
+        MusicServices({ cacheDir }) { onlineEnabled }.also { services ->
             scope.launch {
                 settings.values.filterNotNull().map { it[Pref.online] }.distinctUntilChanged().collect {
                     if (!it) services.clear()

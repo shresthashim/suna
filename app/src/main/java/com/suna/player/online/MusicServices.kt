@@ -1,6 +1,7 @@
 package com.suna.player.online
 
 import com.suna.player.data.*
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -8,10 +9,10 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** An explicit choice dispatches a request to one catalog. No search is mirrored to the other. */
-internal class MusicServices(private val enabled: () -> Boolean) {
+internal class MusicServices(cacheDirectory: () -> File, private val enabled: () -> Boolean) {
     val audius = Audius(enabled)
     private val api = MusicApi(audius.http, enabled)
-    private val youtube = YouTubeAudio(api::player, audius.http, enabled)
+    private val youtube = YouTubeAudio(api::player, audius.http, AudioRanges(directory = cacheDirectory), enabled)
     val playback = MusicPlayback(youtube, audius.http, enabled)
     private val art = Dispatchers.IO.limitedParallelism(3)
 
