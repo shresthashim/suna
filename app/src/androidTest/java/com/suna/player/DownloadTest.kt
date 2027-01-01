@@ -187,29 +187,33 @@ class DownloadTest {
         exerciseSave(youtube = true)
     }
 
-    private fun exerciseSave(youtube: Boolean) {
+    @Test fun saveOpusFromTheFormatPickerAndPlayItOffline() {
+        exerciseSave(youtube = true, opus = true)
+    }
+
+    private fun exerciseSave(youtube: Boolean, opus: Boolean = false) {
         val initial = runBlocking { app.settings.read()[Pref.online] }
         val fresh = InstrumentationRegistry.getArguments().getString("sunaFreshInstall") == "true"
         if (fresh) assertFalse(app.access().audio)
         val model = screen.runOnUiThread { ViewModelProvider(screen.activity)[Model::class.java] }
         val activity = screen.activity
-        val audio = if (youtube) InstrumentationRegistry.getInstrumentation().context.assets
-            .open("codecs/aac.m4a").use { it.readBytes() } else wave
-        val result = if (youtube) youtubeResult("onlineSong1", "Amber light", "Mira", "", 2, null)!!
+        val source = AudioFixture()
+        val result = if (youtube) youtubeResult(source.id, "Amber light", "Mira", "", 2, null)!!
             .copy(cover = null) else song
-        val offered = if (youtube) Original(result.copy(downloadable = true), OriginalType.M4a, audio.size.toLong(), 72_000)
-            else original
-        val capture = if (youtube) "youtube" else "download"
+        val type = if (opus) OriginalType.Opus else if (youtube) OriginalType.M4a else OriginalType.Wave
+        val capture = if (opus) "youtube" else if (youtube) "m4a" else "download"
         val calls = mutableListOf<Discovery>()
         val search = OnlineSearch(app.music, app.catalog, activity.lifecycleScope) { target, _, _ ->
             calls += target
             OnlinePage(songs = listOf(result))
         }
-        val download = OnlineDownload(model, activity.lifecycleScope, { id ->
+        val download = if (youtube) {
+            OnlineDownload(model, activity.lifecycleScope, source.client::inspect, source.client::save)
+        } else OnlineDownload(model, activity.lifecycleScope, { id ->
             assertEquals(result.item.uri, id)
-            offered
-        }, transferOf(audio))
-        val pickerFile = if (Build.VERSION.SDK_INT < 29) newDocument("." + offered.type.extension) else null
+            original
+        }, transfer)
+        val pickerFile = if (Build.VERSION.SDK_INT < 29) newDocument("." + type.extension) else null
         val link = screen.runOnUiThread { SessionLink(app) }
         var published: Uri? = null
         try {
@@ -263,8 +267,13 @@ class DownloadTest {
                 screen.onNodeWithText("Download audio").assertIsDisplayed().performClick()
                 screen.waitUntil(8_000) { download.offer != null }
                 screen.runOnIdle { assertEquals(1, calls.size) }
+                screen.onNodeWithText("128 kbps", substring = true).assertIsDisplayed()
+                screen.onNodeWithText("M4A").performClick()
                 screen.onNodeWithText("72 kbps", substring = true).assertIsDisplayed()
+                if (opus) screen.onNodeWithText("Opus").performClick()
             } else screen.onNodeWithText("Download original").assertIsDisplayed()
+            val offered = screen.runOnIdle { checkNotNull(download.offer) }
+            assertEquals(type, offered.type)
             screen.onNode(isDialog()).captureFixture("$capture-offer")
             if (pickerFile != null) {
                 screen.onNodeWithText("Choose location").performClick()
@@ -281,9 +290,21 @@ class DownloadTest {
             val receipt = screen.runOnIdle { checkNotNull(download.saved) }
             val uri = receipt.file.uri.toUri()
             if (receipt.inMusic) published = uri
-            assertArrayEquals(audio, app.contentResolver.openInputStream(uri)!!.use { it.readBytes() })
-            if (youtube) screen.onNodeWithText("AAC", substring = true).assertIsDisplayed()
-            else screen.onNodeWithText("PCM · 16-bit · 48 kHz · Stereo").assertIsDisplayed()
+            val bytes = app.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
+            if (opus) {
+                verifyOpus(bytes)
+                assertEquals(48_000, receipt.audio?.rate)
+                assertEquals("Opus", receipt.audio?.codec)
+                screen.onNodeWithText("Opus", substring = true).assertIsDisplayed()
+            } else if (youtube) {
+                assertArrayEquals(source.aac, bytes)
+                screen.onNodeWithText("AAC", substring = true).assertIsDisplayed()
+            } else {
+                assertArrayEquals(wave, bytes)
+                screen.onNodeWithText("PCM · 16-bit · 48 kHz · Stereo").assertIsDisplayed()
+            }
+            assertEquals(if (youtube) 1 else 0, source.opens)
+            assertEquals(0, source.fallbackCalls)
             if (receipt.inMusic) {
                 screen.waitUntil(15_000) { model.library.byId.containsKey(receipt.file.uri) }
                 screen.onNodeWithText("Play now").assertIsDisplayed()

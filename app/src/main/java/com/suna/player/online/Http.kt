@@ -12,7 +12,9 @@ import kotlinx.coroutines.*
 internal class CatalogError(val status: Int) : IOException()
 
 /** Only protocol clients construct URLs. Cancel the connection even while a read is blocked. */
-internal class Http(private val enabled: () -> Boolean) {
+internal class Http(private val enabled: () -> Boolean, private val open: (URL) -> HttpsURLConnection) {
+    constructor(enabled: () -> Boolean) : this(enabled, { it.openConnection() as HttpsURLConnection })
+
     suspend fun <T> request(
         url: String,
         io: CoroutineDispatcher = Dispatchers.IO,
@@ -23,7 +25,7 @@ internal class Http(private val enabled: () -> Boolean) {
             var connection: HttpsURLConnection? = null
             try {
                 if (!enabled()) throw IOException()
-                val request = URL(url).openConnection() as HttpsURLConnection
+                val request = open(URL(url))
                 connection = request
                 request.connectTimeout = 8_000
                 request.readTimeout = 10_000

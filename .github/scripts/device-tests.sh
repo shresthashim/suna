@@ -28,11 +28,12 @@ if (( API_LEVEL >= 29 )); then
   fresh="$RUNNER_TEMP/owned-download.txt"
   fixture=()
   youtube='com.suna.player.DownloadTest#saveSelectedYouTubeRecordingFromTheMenuAndPlayItOffline'
+  opus='com.suna.player.DownloadTest#saveOpusFromTheFormatPickerAndPlayItOffline'
   audius='com.suna.player.DownloadTest#saveFromOnlineResultsThenPlayTheLocalFileWithOnlineMusicOff'
   case "$SUITE" in
     youtube) cases=$youtube; fixture=(-e sunaYouTubeFixture true); expected="OK (1 test)" ;;
     download) cases=$audius; fixture=(-e sunaPublicFixture true); expected="OK (1 test)" ;;
-    tests) cases="$youtube,$audius"; expected="OK (2 tests)" ;;
+    tests) cases="$opus,$youtube,$audius"; expected="OK (3 tests)" ;;
     *) exit 1 ;;
   esac
   adb shell am instrument -w -r --no-window-animation -e sunaFreshInstall true "${fixture[@]}" \
