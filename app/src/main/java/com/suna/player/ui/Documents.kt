@@ -12,7 +12,6 @@ import com.suna.player.R
 import com.suna.player.data.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
 
 internal data class FileRequest(val action: FileAction, val id: String = "", val name: String = "")
 
@@ -62,19 +61,8 @@ internal fun Model.documentResult(uri: Uri?) {
     }
 }
 
-private fun Model.boundedText(uri: Uri, limit: Int): String {
-    val content = ByteArrayOutputStream()
-    checkNotNull(app.contentResolver.openInputStream(uri)).use { stream ->
-        val buffer = ByteArray(8192)
-        while (true) {
-            val n = stream.read(buffer)
-            if (n < 0) break
-            require(content.size() + n <= limit)
-            content.write(buffer, 0, n)
-        }
-    }
-    return content.toString("UTF-8").removePrefix("\uFEFF")
-}
+private fun Model.boundedText(uri: Uri, limit: Int, strict: Boolean = false): String =
+    checkNotNull(app.contentResolver.openInputStream(uri)).use { it.readDocumentText(limit, strict) }
 
 private fun Model.readDocument(uri: Uri, target: FileRequest) {
     val action = target.action
@@ -92,7 +80,7 @@ private fun Model.readDocument(uri: Uri, target: FileRequest) {
                 }
             }
             FileAction.Restore -> {
-                val backup = boundedText(uri, MAX_BACKUP_BYTES)
+                val backup = boundedText(uri, MAX_BACKUP_BYTES, strict = true)
                 withContext(Dispatchers.Main) {
                     request = Request("Restore library?", "Update matching files in Suna and add playlists. Keep the higher listening total for each day. Media files stay untouched.",
                         button = "Restore") {

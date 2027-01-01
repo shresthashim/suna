@@ -162,6 +162,8 @@ The add screen keeps a draft on the navigation stack in the activity ViewModel. 
 
 Reordering identifies both endpoints by URI and passes the visible set to Room. One transaction maps the new order onto the same ranks, skipping hidden and unavailable members. This changes only the affected span of the playlist. The playing queue is a separate snapshot.
 
+For a bulk removal, [LibraryDao](../app/src/main/java/com/suna/player/data/LibraryDao.kt) sends up to 400 recording IDs per SQL statement and commits all batches in one transaction. Failure in a later batch rolls back the whole selection. Remaining entries keep their original ranks.
+
 [Song radio and suggestions](../app/src/main/java/com/suna/player/data/Recommendations.kt) rank accessible local media on a worker dispatcher. Radio scores shared albums, artists, genres and playlist membership. A shared folder is a fallback when there are no stronger matches. The picker groups the reasons and remaining rows in a single update to avoid moving the first visible row. Listening history controls recency as an input.
 
 [Import review](../app/src/main/java/com/suna/player/data/Transfers.kt) accepts up to 20,000 entries. M3U paths resolve against current device IDs, folders and file names. CSV and TSV headers select title and artist columns. A choice maps a row index to an accessible local URI. Saving re-evaluates eligibility and keeps the first occurrence of each recording. Paths from the file never authorize a read or network request.
@@ -170,7 +172,11 @@ Reordering identifies both endpoints by URI and passes the visible set to Room. 
 
 A version 1 JSON backup contains accessible file identities, personal marks, imported lyrics, bookmark times and ordered playlists. Optional position and day fields allow earlier archives to load. Suna keeps the higher listening total for each day on restore. Recents, grants, covers, settings and recordings stay outside the archive. Backups are plain text. Keep private exports in a trusted location.
 
-The writer enforces a 16 MiB UTF-8 limit. The reader accepts the known fields in any order. It matches a stored URI only when the folder, filename and size still agree, then tries a unique local path and size. It never opens a URI supplied by the archive. The user confirms the restore before a single Room transaction processes all records and verifies the document end. Unmatched files are skipped. Restoring creates new playlists, so repeating a restore can create multiple playlists with the same name.
+[DocumentBuffer](../app/src/main/java/com/suna/player/data/DocumentBuffer.kt) enforces the 16 MiB limit on encoded bytes in both directions. Invalid UTF-8 stops a restore before any data is written. After confirmation, a first pass validates the entire document and keeps only file identities. This allows playlists to precede media without retaining every playlist, bookmark and lyric in memory.
+
+Suna rechecks the current grants. [Matching](../app/src/main/java/com/suna/player/data/BackupMatching.kt) accepts a stored URI only when folder, filename and byte count still agree. For a moved file, those three fields must identify exactly one entry on each side. Two old files cannot compete for one recording. Unmatched entries are skipped and Suna never opens an archive URI.
+
+A second pass reads the same in-memory document and applies the matches in one Room transaction. A failed write rolls back the entire import. Restoring creates new playlists, so repeating a restore can create multiple playlists with the same name.
 
 ## Returning to Watch
 
