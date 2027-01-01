@@ -16,6 +16,18 @@ The [download change](https://github.com/shresthashim/suna/pull/64) passed 63 te
 
 These checks used a simulated catalog. A separate public metadata and HTTP header check found both audio-specific and generic binary responses on Audius. No live music file was needed for the regression tests.
 
+### Public Audius transfer on Android 14
+
+The [separate online check](https://github.com/shresthashim/suna/actions/runs/53114043338) ran on a fresh Android 14 x86_64 emulator without audio library access. It used the production download code in a debug app. The source was a [CC0 test recording from VocalRemover.one Audio Lab](https://audius.co/vocalremoverone/120-bpm-full-vs-drums-only-vs-drumless-48khz-cc0-stem-qa). The test requests that specific file by ID. The search and menu checks above use a controlled catalog.
+
+Suna saved **9,216,078 bytes** through MediaStore. With online music turned off, the test read the device copy, verified its digest against an independent download of the original and started playback from the local URI. Suna and `ffprobe` agreed on **16-bit PCM, 48 kHz, stereo**. The reference was 48 seconds long. The test deleted its own recording after playback began.
+
+| File | SHA-256 |
+| --- | --- |
+| Source WAV and Android copy | `22b9a49942b74ad117f8579bfcf5a89dea9d101e8094fc9633c0e44ae43fe085` |
+
+[Run the check](../tools/README.md#verify-a-public-download) separately from the offline suite. A successful transfer covers that recording at the time of the run. It cannot establish availability or quality for other artists.
+
 ## Optimized builds and profiles
 
 On 1 January 2027, [verification of the profile refresh](https://github.com/shresthashim/suna/actions/runs/53086114116) passed 108 JVM tests, 36 tooling tests, debug and release lint, and the download page checks in Chrome. The runner built the debug APKs, the benchmark drivers and the unsigned release APK and App Bundle. The Room schemas and all 146 release dependency coordinates matched the repository. The published 1.0.0 APK is unchanged.
