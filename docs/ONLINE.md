@@ -33,7 +33,9 @@ Suna plays public streams. If a song appears in search but won’t play, here ar
 
 Suna keeps the supplied audio quality. It prefers Opus at 96 kbps or higher when available and saves the unchanged packets in an `.opus` file. Choose **M4A** for compatibility with more players. A direct M4A keeps its original bytes. For segmented AAC, Suna joins complete frames in an `.aac` file. Changing the file format cannot restore missing detail.
 
-Opening the menu never submits a search. If a server reports a temporary error before the transfer starts, Suna can request the same recording and format once more.
+Suna can fetch two parts of an Opus or M4A recording at once to reduce the wait. You get one song, with the same audio quality. Suna uses private temporary storage and releases it when the transfer finishes or you cancel. If space is tight, it downloads in one pass.
+
+The progress indicator can restart once if a server cannot deliver matching parts or reports a temporary error. A restart can use extra data. Suna checks the same recording and format again before it saves anything. Opening the song menu never submits a search. [See the transfer tests](TEST_REPORT.md#download-speed-and-audio-quality).
 
 ### Audius
 
@@ -61,7 +63,7 @@ Android grants the app-wide `INTERNET` permission at installation. Suna checks i
 | Play, seek, advance a queue or control a stream from a widget | The song’s service and media hosts receive the ID and audio requests. YouTube playback uses an anonymous session in memory. A missing title can be requested when playback starts. |
 | Find other versions | The original service receives its own song title without version labels or personal edits. |
 | Refresh saved titles | Each service receives only its own requested recording IDs. |
-| Download audio | YouTube and its media hosts receive the selected recording ID and audio requests. A technical retry uses the same ID. The destination stays on your phone. |
+| Download audio | YouTube and its media hosts receive the recording ID and audio requests. Suna may request two byte ranges at once. A retry uses the same ID. The destination stays on your phone. |
 | Try Audius after a playback error | Audius receives the online recording’s title and artist when available. Local edits stay on your device. |
 | Download original | Audius and its media hosts receive the request. The destination and local folder name stay on the phone. |
 | Look up lyrics | LRCLIB receives the streaming title and primary artist. Local filenames, tags and edits are excluded. |

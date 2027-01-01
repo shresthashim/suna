@@ -1,4 +1,4 @@
-# Suna 1.2.0 · Feature report
+# Suna 1.2.1 · Feature report
 
 Suna combines local music, video soundtracks, YouTube Music and Audius in one queue. It runs on Android 8.0 and later. The [gallery](GALLERY.md) shows the app on phone and tablet.
 
@@ -75,7 +75,7 @@ Enable **Search → Online** to listen without granting access to local media. S
 | Paste a public link | Open supported song, artist, album and playlist links in the matching catalog. |
 | Browse a chart or choose Song radio | Explore global charts, weekly Audius genres or songs related to the one you chose. Play, shuffle, queue or save the selection. |
 | Find a public playlist | Check the available count, review the order and save a personal copy of the track references. Add local music or video later. |
-| Download a YouTube Music song | Tap the arrow beside the recording or **⋯ → Download audio**. Choose Opus or M4A when both are offered. Use **Save to Music** on Android 10 and later, or pick a folder. |
+| Download a YouTube Music song | Tap the arrow beside the recording or **⋯ → Download audio**. Choose Opus or M4A when both are offered. Suna can [fetch two parts at once](ONLINE.md#save-a-file-for-offline-listening) and save one song. Use **Save to Music** on Android 10 and later, or pick a folder. |
 | Save an Audius original | Open the **Audius** tab. Its **Downloads** filter and download arrow show recordings the artist makes available. |
 | Listen with online music off | Open **Library → Downloads** for files in `Music/Suna`. Other locations are accessible through Android’s Files app. |
 | Reach the last song action | Scroll the actions below the song header. Pull down on the handle to close the menu from any scroll position. |

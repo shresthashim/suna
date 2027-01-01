@@ -41,7 +41,7 @@ body:
     attributes:
       label: Suna version
       description: Look in Settings → About Suna. If installation failed, use the version on the GitHub release page.
-      placeholder: 1.2.0
+      placeholder: 1.2.1
   - type: input
     id: android
     attributes:

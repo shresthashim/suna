@@ -310,3 +310,10 @@
 - [Signed upgrades](TEST_REPORT.md#signed-updates-from-110) passed from 1.1.0 on Android 8.0, 9, 10, 14 and 17. All five runs reopened a saved playlist and displayed the online opt-in screen.
 - Verified the [public APK and checksums](TEST_REPORT.md#mobile-downloads-for-suna-120) against the signed draft. Updated the README, website tour, release links, issue template and [download instructions](ONLINE.md#save-a-file-for-offline-listening).
 - Published the [website update](https://github.com/shresthashim/suna/pull/72) and checked all seven [mobile download links](TEST_REPORT.md#mobile-downloads-for-suna-120) against the signed APK. Both QR codes led to the latest release. Verified the public project description and 20 topics on GitHub.
+
+## 2027-01-01 · Suna 1.2.1
+
+- Merged [parallel YouTube Music downloads](https://github.com/shresthashim/suna/pull/74). Two validated ranges feed a single Opus or M4A writer. A complete transfer remains available when the server or storage cannot support staging.
+- Compared [three pairs of M4A downloads](TEST_REPORT.md#download-speed-and-audio-quality) on the same network. Median save time went from 16.804 s to 0.681 s. All six files matched. The [emulator suites](TEST_REPORT.md#parallel-downloads-on-android) passed 79 tests on five Android versions.
+- Replaced stale [Android profiles](PERFORMANCE.md#suna-121-playback-profiles) and added an APK match check to the verification workflow.
+- Published [1.2.1](https://github.com/shresthashim/suna/releases/tag/v1.2.1) after [signed upgrades from 1.2.0](TEST_REPORT.md#signed-updates-from-120) passed on all five versions. Checked the [public downloads](TEST_REPORT.md#mobile-downloads-for-suna-121) against the signed file.

@@ -8,6 +8,7 @@
 - Widget size, placement and pinning depend on the launcher. The Lyrics widget pauses automatic line changes in Battery Saver. Quick mix shares its source across pins.
 - [Online music](ONLINE.md) needs a connection. If a recording is unavailable, try **Other versions** or **Try Audius**. Check the artist and timing when choosing another recording. Audius titles and expired YouTube labels may need **Refresh saved titles** after a restart.
 - [Downloads](ONLINE.md#save-a-file-for-offline-listening) offer the formats available for that recording. Audius artists choose which originals to make available. Keep Suna open during the transfer. A different folder may need to be shared with Suna before a song appears in the library. Check Android’s Files app if indexing takes a moment. Some formats expose only part of their audio details on older devices.
+- YouTube Music [download times](TEST_REPORT.md#download-speed-and-audio-quality) vary by recording, server and connection. If a two-part download restarts in one pass, progress may reset once and use more data. Low free space can also mean a slower single transfer.
 - An Android 12 emulator logged [window focus timeouts during a locked-screen test](TEST_REPORT.md#optional-online-music-on-android-12). The audio-control retests passed on the updated APK and a [fresh Android 14 installation](TEST_REPORT.md#android-14-verification). Confirm headset and lock-screen controls on a phone.
 
 ## Hardware and production

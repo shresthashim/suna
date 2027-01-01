@@ -2,6 +2,12 @@
 
 These checks used Android emulators. The playback and benchmark tables use test builds with synthetic media. The separate Audius check used a public CC0 recording. The update checks used the signed GitHub APK.
 
+## Suna 1.2.1
+
+[Five Android runs](TEST_REPORT.md#parallel-downloads-on-android) each passed 79 tests on Android 8.0, 9, 10, 14 and 17. The fixtures covered two-part transfers, a change of source between requests, a single restart, verified Opus packets, storage errors and offline playback. [Live timings](TEST_REPORT.md#download-speed-and-audio-quality) came from the Kotlin client on Linux.
+
+The [signed update checks](TEST_REPORT.md#signed-updates-from-120) verified the move from 1.2.0 to 1.2.1 on all five versions. The previous playlist, onboarding state and online opt-in choice survived.
+
 ## Suna 1.2.0
 
 [Five emulator runs](TEST_REPORT.md#saving-youtube-music-audio) covered Android 8.0, 9, 10, 14 and 17. Each passed all 75 tests, including the song menu, Opus, M4A, segmented AAC and playback of the local file after disabling online music. Android 10, 14 and 17 also saved and played synthetic Opus, M4A and WAV files without access to the rest of the library.
