@@ -35,10 +35,12 @@ def center(xml, label):
 def wait_for(label, tap=False):
     deadline = time.monotonic() + 45
     path = "/data/local/tmp/suna-upgrade.xml"
+    snapshots = 0
     while time.monotonic() < deadline:
         adb("shell", "rm", "-f", path)
         result = adb("shell", "uiautomator", "dump", path)
         if "dumped" in result:
+            snapshots += 1
             point = center(adb("exec-out", "cat", path), label)
             if point:
                 if tap:
@@ -46,7 +48,7 @@ def wait_for(label, tap=False):
                 print(f"Found {label}")
                 return
         time.sleep(0.6)
-    raise SystemExit(f"Timed out waiting for Suna control {label}")
+    raise SystemExit(f"Timed out waiting for Suna control {label} after {snapshots} UI snapshots")
 
 
 def verify_install(version, code):
@@ -75,6 +77,9 @@ def main():
     wait_for("Create playlist", tap=True)
     wait_for("EditText", tap=True)
     adb("shell", "input", "text", MARKER)
+    # API 28 may never report an idle accessibility tree with a focused text field.
+    # Move focus, then locate the enabled action by label as on the other images.
+    adb("shell", "input", "keyevent", "KEYCODE_TAB")
     wait_for("Create", tap=True)
     wait_for("Playlist options")
     wait_for(MARKER)
