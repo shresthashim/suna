@@ -8,6 +8,29 @@ Start with the [Android playback checks](COMPATIBILITY.md) for comparable result
 - [Mixed playlists](#mixed-playlist-editing) · [Shuffle and Play next](#play-next-during-shuffle) · [Power and interruptions](#power-interruptions-and-output)
 - [Large collections](PERFORMANCE.md#runtime-pass) · [Startup measurements](PERFORMANCE.md) · [Release checks](RELEASE.md)
 
+## Optimized builds and profiles
+
+On 1 January 2027, [verification of the profile refresh](https://github.com/shresthashim/suna/actions/runs/53086114116) passed 108 JVM tests, 36 tooling tests, debug and release lint, and the download page checks in Chrome. The runner built the debug APKs, the benchmark drivers and the unsigned release APK and App Bundle. The Room schemas and all 146 release dependency coordinates matched the repository. The published 1.0.0 APK is unchanged.
+
+The original runner lacked `profgen print`. The collector now checks Android SDK Command-line Tools 20.0 before starting an emulator. [The Android 14 capture](https://github.com/shresthashim/suna/actions/runs/53014934026) matched every [refreshed rule](PERFORMANCE.md#profile-refresh--1-january-2027) against the unminified APK.
+
+A separate local build ran `:app:assembleBenchmark :benchmark:assembleBenchmark`. The optimized app used `com.suna.player.benchmark` with debugging disabled. Both `baseline.prof` and `baseline.profm` were present and nonempty in the APK. Android’s `profgen dumpProfile --strict` decoded the compiled profile successfully.
+
+## Read-only playback and library state
+
+On 31 December 2026, [the state ownership change](https://github.com/shresthashim/suna/pull/58) passed all 54 instrumentation tests on each of two fresh AOSP x86_64 emulators. The [new privacy test](../app/src/androidTest/java/com/suna/player/OnlineTest.kt) supplied a synthetic lyrics response, switched online music off, verified that the result disappeared and tried to deliver it again. It did not call a live provider.
+
+| Android | Run | Return to Watch | Start in a 2,000-entry queue | Results |
+| --- | --- | ---: | ---: | --- |
+| 8.0 · API 26 | [54/54](https://github.com/shresthashim/suna/actions/runs/53012806716) | 284 ms | 417 ms | [JSON](measurements/connected/api26-state.json) |
+| 14 · API 34 | [54/54](https://github.com/shresthashim/suna/actions/runs/53012830266) | 402 ms | 1,317 ms | [JSON](measurements/connected/api34-state.json) |
+
+The emulator configuration matched the [core checks](#kotlin-core-and-android-regression-checks) below. The 16 decoder samples produced the same audio, picture and PCM results as the original run on each API. Neither Watch check logged a rebuffer or an audio underrun. Each timing is one observation. The [physical hardware checks](RELEASE.md#on-device-checks) remain separate.
+
+On the compiled debug app, `javap` showed nine read-only `StateFlow` getters and one `SharedFlow` for the ten changed streams. The playback clock still checks the private flow’s subscriber count. JDK 21’s `jdeps` resolved the core JAR against `java.base` and the Kotlin standard library alone.
+
+The [first hosted project verification](https://github.com/shresthashim/suna/actions/runs/53012021331) passed on `main` before this change. It covered 108 JVM tests, 31 tooling tests, Android lint, debug and unsigned release packages, the benchmark drivers, schema and inventory checks, and the download page in Chrome.
+
 ## Kotlin core and Android regression checks
 
 On 31 December 2026, [the refactor](https://github.com/shresthashim/suna/pull/55) split pure Kotlin processing, library state and playback timing from the code that talks to Android. These checks cover source changes after the published 1.0.0 APK.

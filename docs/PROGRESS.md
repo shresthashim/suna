@@ -267,3 +267,14 @@
 - Split pure Kotlin matching, lyrics, sound processing and listening time into [the core module](ARCHITECTURE.md#where-to-make-a-change). Separated database queries from library state and playback timing from the service loop.
 - Verified all 108 JVM tests and compared 53 Android tests before and after on both Android 8.0 and 14. [Results and limits](TEST_REPORT.md#kotlin-core-and-android-regression-checks) include device settings and the two summary files.
 - Added the [contributor guide](../CONTRIBUTING.md), [developer tools index](../tools/README.md) and [private reporting instructions](../SECURITY.md).
+
+## 2026-12-31 · Playback and library state
+
+- Screens and widgets now receive read-only streams for playback, media access and transfer progress. [Follow a widget tap](ARCHITECTURE.md#resuming-a-paused-queue-from-a-widget) from the launcher to the shared player.
+- Added a privacy regression that attempts to redeliver lyrics after online music is disabled. [Both hosted devices passed all 54 cases](TEST_REPORT.md#read-only-playback-and-library-state).
+- Added an [on-demand profile collector](PERFORMANCE.md#collect-profiles-on-github) and separated the capture build from the previous startup rules.
+
+## 2027-01-01 · Startup and playback profiles
+
+- Regenerated both profiles from [the Android 14 journeys](https://github.com/shresthashim/suna/actions/runs/53014934026). The [profile comparison](PERFORMANCE.md#profile-refresh--1-january-2027) shows which earlier rules still applied and how the new files were checked.
+- Added a read-only check for a candidate profile pair. The [local procedure](PERFORMANCE.md#reproduce-a-profile) includes the Android SDK version used on GitHub.

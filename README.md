@@ -151,6 +151,8 @@ Download the [checksum file](https://github.com/shresthashim/suna/releases/lates
 
 ## Build and install
 
+[![Verify Suna](https://github.com/shresthashim/suna/actions/workflows/verify.yml/badge.svg?branch=main)](https://github.com/shresthashim/suna/actions/workflows/verify.yml?query=branch%3Amain)
+
 [Contributing guide](CONTRIBUTING.md) · [Module map](docs/ARCHITECTURE.md#where-to-make-a-change) · [Build and device checks](tools/README.md#github-actions)
 
 **Android 8.0+** &nbsp; · &nbsp; `com.suna.player` &nbsp; · &nbsp; Kotlin and Jetpack Compose
@@ -172,7 +174,7 @@ To play videos as audio by default, enable **Settings → Playback → Listen to
 <details>
 <summary><strong>Build checks and unsigned release outputs</strong></summary>
 
-Run `./gradlew :core:test` for a fast check of search, lyrics and audio processing. The full debug check runs both JVM suites, Android lint and the debug APK builds. The connected step needs a dedicated emulator or test device with no prior Suna install. Android's test runner installs and removes the application.
+With JDK 21, run `./gradlew :core:test` to check search, lyrics and audio processing without an Android SDK. The full debug check runs both JVM suites, Android lint and the debug APK builds. The connected step needs a dedicated emulator or test device with no prior Suna install. Android's test runner installs and removes the application.
 
 ```sh
 ./gradlew verifyDebug
