@@ -59,3 +59,13 @@ chaquopy {
 tasks.matching { it.name.startsWith("merge") && it.name.endsWith("PythonSources") }.configureEach {
     dependsOn(unpackWheel)
 }
+
+// Chaquopy 17.2 writes its JNI keep rules during configuration. A clean in the same
+// invocation deletes that file before AGP consumes it. Restore the plugin's exact copy.
+val prepareRuntimeRules = tasks.register("prepareRuntimeRules") {
+    val directory = layout.buildDirectory.dir("python")
+    inputs.property("chaquopy", libs.plugins.chaquopy.get().version.requiredVersion)
+    outputs.file(directory.map { it.file("proguard-rules.pro") })
+    doLast { com.chaquo.python.extractResource("proguard-rules.pro", directory.get().asFile) }
+}
+tasks.named("preBuild") { dependsOn(prepareRuntimeRules) }
