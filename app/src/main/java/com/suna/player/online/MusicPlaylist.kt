@@ -47,14 +47,13 @@ private fun validateAddress(value: String, playlist: Boolean, direct: Boolean): 
         url.rawPath.contains("..") || url.rawPath.contains("%2e", true)) {
         throw UnavailableMusic()
     }
-    if (playlist) {
-        if (host != "manifest.googlevideo.com" || !url.rawPath.startsWith("/api/manifest/hls_"))
-            throw UnavailableMusic()
-    } else if (!host.endsWith(".googlevideo.com") || (if (direct)
-        url.rawPath != "/videoplayback" || url.rawQuery.isNullOrBlank()
-    else !url.rawPath.startsWith("/videoplayback/"))) {
-        throw UnavailableMusic()
+    val valid = when {
+        playlist -> host == "manifest.googlevideo.com" && url.rawPath.startsWith("/api/manifest/hls_")
+        !host.endsWith(".googlevideo.com") -> false
+        direct -> url.rawPath == "/videoplayback" && !url.rawQuery.isNullOrBlank()
+        else -> url.rawPath.startsWith("/videoplayback/")
     }
+    if (!valid) throw UnavailableMusic()
     return value
 }
 

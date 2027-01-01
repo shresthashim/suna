@@ -14,8 +14,12 @@ import org.json.JSONObject
 internal class AudioFile(val address: String, val format: DownloadFormat)
 
 private fun List<AudioFile>.bestFormats(): List<AudioFile> =
-    sortedByDescending { it.format.bitrate }.distinctBy { it.format.type }
+    // Apply the limit before choosing a bitrate. Retain an oversized result when it is
+    // the only option so the dialog can explain why this recording will not fit.
+    sortedWith(compareBy<AudioFile> { it.format.bytes > MAX_ORIGINAL }.thenByDescending { it.format.bitrate })
+        .distinctBy { it.format.type }
         .sortedByDescending { it.format.type == OriginalType.Opus && it.format.bitrate >= 96_000 }
+
 internal class Recording(
     val track: StreamResult,
     val files: List<AudioFile>,

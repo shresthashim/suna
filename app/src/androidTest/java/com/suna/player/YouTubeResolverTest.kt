@@ -64,6 +64,18 @@ class YouTubeResolverTest {
         assertFalse(file.toString().contains("googlevideo"))
     }
 
+    @Test fun longSongsKeepTheBestFormatThatFitsTheDownloadLimit() = runBlocking {
+        val large = format(129000).put("contentLength", MAX_ORIGINAL + 1)
+        val smaller = format(64000).put("contentLength", MAX_ORIGINAL)
+        var response = player(large, smaller, format(48000))
+        val audio = YouTubeAudio({ response }, { error("Unexpected fallback") }, Http { true }) { true }
+        val file = audio.inspect(uri)
+        assertEquals(64000, file.bitrate)
+        assertEquals(MAX_ORIGINAL, file.bytes)
+        response = player(large)
+        assertTrue(runCatching { audio.inspect(uri) }.exceptionOrNull() is OriginalTooLarge)
+    }
+
     @Test fun fallbackCanOnlyResolveTheSameRecordingAfterATechnicalFailure() = runBlocking {
         val queried = mutableListOf<String>()
         var response = backup()
