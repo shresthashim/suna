@@ -100,7 +100,7 @@ class MusicCatalogTest {
     }
 
     @Test fun disabledServicesRejectCatalogAudioAndCoverRequests() {
-        val service = MusicServices { false }
+        val service = MusicServices({ error("Unexpected staging file") }) { false }
         for (provider in Provider.entries) {
             assertThrows(IOException::class.java) {
                 runBlocking { service.discover(Discovery.Search("Title", Scope.Songs, provider)) }

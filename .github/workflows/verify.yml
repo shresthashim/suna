@@ -56,8 +56,15 @@ jobs:
       - name: Run both JVM suites, lint debug and build the APKs and benchmarks
         run: |
           set -euo pipefail
-          ./gradlew --no-daemon --max-workers=2 verifyDebug :benchmark:assemble
+          ./gradlew --no-daemon --max-workers=2 verifyDebug :app:assembleProfile :benchmark:assemble
           python3 tools/junit_report.py | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Match startup and playback profile rules to the current app
+        run: |
+          set -euo pipefail
+          sdkmanager --install "cmdline-tools;20.0"
+          export PATH="$ANDROID_HOME/cmdline-tools/20.0/bin:$PATH"
+          python3 tools/import_profiles.py --check --apk app/build/outputs/apk/profile/app-profile.apk
 
       - name: Build and lint the unsigned APK and Android App Bundle
         run: ./gradlew --no-daemon --max-workers=2 verifyRelease

@@ -197,7 +197,7 @@ class DownloadTest {
         if (fresh) assertFalse(app.access().audio)
         val model = screen.runOnUiThread { ViewModelProvider(screen.activity)[Model::class.java] }
         val activity = screen.activity
-        val source = AudioFixture()
+        val source = AudioFixture(parallel = true)
         val result = if (youtube) youtubeResult(source.id, "Amber light", "Mira", "", 2, null)!!
             .copy(cover = null) else song
         val type = if (opus) OriginalType.Opus else if (youtube) OriginalType.M4a else OriginalType.Wave
@@ -303,7 +303,8 @@ class DownloadTest {
                 assertArrayEquals(wave, bytes)
                 screen.onNodeWithText("PCM · 16-bit · 48 kHz · Stereo").assertIsDisplayed()
             }
-            assertEquals(if (youtube) 1 else 0, source.opens)
+            assertEquals(if (youtube) 2 else 0, source.opens)
+            assertEquals(source.opens, source.parts.get())
             if (receipt.inMusic) {
                 screen.waitUntil(15_000) { model.library.byId.containsKey(receipt.file.uri) }
                 screen.onNodeWithText("Play now").assertIsDisplayed()

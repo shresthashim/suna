@@ -64,6 +64,79 @@ class WebmAudioTest {
     private val fixture = AudioFixture()
     private val track = youtubeResult(fixture.id, "Amber light", "Mira", "", 2, null)!!.item
 
+    @Test fun unsupportedRangesRestartOnceBeforeOpeningOneDestination() = runBlocking {
+        for (code in listOf(200, 403, 416, 503)) {
+            val source = AudioFixture(parallel = true).apply { rangeStatus = code }
+            val client = source.client
+            val file = client.inspect(source.uri)
+            val output = ByteArrayOutputStream()
+            var writes = 0
+            client.save(file, { copy -> writes++; copy(output) }) {}
+            assertEquals(1, writes)
+            assertEquals(3, source.players)
+            assertTrue(source.parts.get() in 1..2)
+            assertEquals(1, source.fullRequests)
+            verifyOpus(output.toByteArray())
+        }
+    }
+
+    @Test fun changedSourceAfterBothReadsResetsProgressAndSavesOnlyTheFreshCopy() = runBlocking {
+        val source = AudioFixture(parallel = true).apply { changeVersionBetweenParts = true }
+        val file = source.client.inspect(source.uri)
+        val progress = mutableListOf<Long>()
+        val output = ByteArrayOutputStream()
+        var writes = 0
+        source.client.save(file, { copy ->
+            assertEquals(1, source.fullRequests)
+            writes++
+            copy(output)
+        }) { progress += it }
+        assertEquals(2, source.parts.get())
+        assertEquals(1, source.fullRequests)
+        assertEquals(1, writes)
+        assertEquals(1, progress.count { it == 0L })
+        assertTrue(progress.first() in 1 until file.bytes)
+        assertEquals(file.bytes, progress.last())
+        verifyOpus(output.toByteArray())
+    }
+
+    @Test fun aDeniedFullRequestAfterRangeFailureCannotLoopOrPublish() = runBlocking {
+        val source = AudioFixture(parallel = true).apply { rangeStatus = 403; status = 403 }
+        val file = source.client.inspect(source.uri)
+        val failure = runCatching {
+            source.client.save(file, { error("Unexpected destination") }) {}
+        }.exceptionOrNull()
+        assertEquals(403, (failure as? CatalogError)?.status)
+        assertEquals(3, source.players)
+        assertEquals(1, source.fullRequests)
+    }
+
+    @Test fun noRetryOnAuthRateLimitsOptOutOrADestinationErrorDuringParallelSave() = runBlocking {
+        for (code in listOf(401, 429, 206)) {
+            val source = AudioFixture(parallel = true).apply { rangeStatus = code }
+            val file = source.client.inspect(source.uri)
+            var writes = 0
+            val failure = runCatching {
+                source.client.save(file, { copy ->
+                    writes++
+                    copy(ByteArrayOutputStream())
+                    throw IOException("Storage failure")
+                }) {}
+            }.exceptionOrNull()
+            assertTrue(failure is IOException)
+            assertEquals(if (code == 206) 1 else 0, writes)
+            assertEquals(2, source.players)
+            assertEquals(0, source.fullRequests)
+        }
+        val source = AudioFixture(parallel = true)
+        val file = source.client.inspect(source.uri)
+        val failure = runCatching {
+            source.client.save(file, { error("Unexpected destination") }) { source.enabled = false }
+        }.exceptionOrNull()
+        assertTrue(failure is IOException)
+        assertEquals(2, source.players)
+    }
+
     @Test fun chooseOpusAndRetryOnlyBeforeTheFirstWrite() = runBlocking {
         val client = fixture.client
         val file = client.inspect(fixture.uri)

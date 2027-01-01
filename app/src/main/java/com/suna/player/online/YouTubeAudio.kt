@@ -1,6 +1,7 @@
 package com.suna.player.online
 
 import com.suna.player.data.*
+import java.io.BufferedInputStream
 import java.io.IOException
 import java.io.OutputStream
 import java.util.concurrent.atomic.AtomicBoolean
@@ -13,6 +14,7 @@ private val playlistTypes = listOf("application/vnd.apple.mpegurl", "application
 internal class YouTubeAudio(
     private val player: suspend (String) -> JSONObject,
     private val http: Http,
+    private val ranges: AudioRanges? = null,
     private val enabled: () -> Boolean,
 ) {
     private suspend fun recording(id: String): Recording {
@@ -59,22 +61,27 @@ internal class YouTubeAudio(
         when (original.type) {
             OriginalType.M4a, OriginalType.Opus -> {
                 val writing = AtomicBoolean()
-                suspend fun attempt() {
+                suspend fun attempt(parallel: Boolean) {
                     val file = recording(id).files.firstOrNull { it.format.type == original.type }
                         ?: throw DownloadUnavailable()
-                    transfer(file, original, progress) { copy ->
+                    transfer(file, original, parallel, progress) { copy ->
                         if (!writing.compareAndSet(false, true)) throw IOException()
                         destination(copy)
                     }
                 }
                 try {
-                    attempt()
-                } catch (error: CatalogError) {
-                    // A temporary server failure may be retried once using the same ID and format.
-                    // Never repeat a write or a request after the user has opted out.
-                    if (error.status !in 500..599 || writing.get() || !enabled()) throw error
-                    delay(350)
-                    attempt()
+                    attempt(parallel = true)
+                } catch (error: IOException) {
+                    // Retry at most once, with the same recording and format. Never replay a write.
+                    currentCoroutineContext().ensureActive()
+                    if (writing.get() || !enabled()) throw error
+                    when {
+                        error is RangeUnavailable -> Unit
+                        error is CatalogError && error.status in 500..599 -> delay(350)
+                        else -> throw error
+                    }
+                    progress(0)
+                    attempt(parallel = false)
                 }
             }
             OriginalType.Aac -> {
@@ -99,31 +106,40 @@ internal class YouTubeAudio(
     }
 
     private suspend fun transfer(
-        file: AudioFile, original: Original, progress: (Long) -> Unit,
+        file: AudioFile, original: Original, parallel: Boolean, progress: (Long) -> Unit,
         destination: (write: (OutputStream) -> Unit) -> Unit,
     ) {
         val expected = file.format.bytes.takeIf { it > 0 } ?: original.bytes
         if (original.bytes > 0 && original.bytes != expected) throw DownloadUnavailable()
+        if (expected > MAX_ORIGINAL) throw OriginalTooLarge()
+
+        fun write(input: BufferedInputStream, total: Long, active: () -> Boolean, report: (Long) -> Unit) {
+            if (!original.repackOpus) input.checkContainer(OriginalType.M4a)
+            if (!active()) throw IOException()
+            destination { output ->
+                if (original.repackOpus) {
+                    saveOpus(AudioInput(input, total, active, report), output, original.track.item)
+                } else copyOriginal(input, output, total, active, report)
+            }
+        }
+        if (parallel && ranges != null) {
+            val parent = currentCoroutineContext().job
+            val saved = ranges.transfer(http, file, progress) { input ->
+                write(input, expected, { parent.isActive && enabled() }) {}
+            }
+            if (saved) return
+        }
+        currentCoroutineContext().ensureActive()
+        if (!enabled()) throw IOException()
         http.request(file.address) { request, active ->
             request.setRequestProperty("Accept-Encoding", "identity")
             if (request.responseCode != 200) throw CatalogError(request.responseCode)
-            val mime = request.contentType?.substringBefore(';')?.trim()?.lowercase()
-            if (original.repackOpus) {
-                if (mime != "audio/webm") throw DownloadUnavailable()
-            } else if (audioType(mime) != OriginalType.M4a) throw DownloadUnavailable()
+            if (!request.matchesAudio(original.type)) throw DownloadUnavailable()
             val size = request.contentLengthLong
             if (size > MAX_ORIGINAL) throw OriginalTooLarge()
             if (size == 0L || size > 0 && expected > 0 && size != expected) throw DownloadUnavailable()
             val total = if (size > 0) size else expected
-            request.inputStream.buffered().use { input ->
-                if (!original.repackOpus) input.checkContainer(OriginalType.M4a)
-                if (!active()) throw IOException()
-                destination { output ->
-                    if (original.repackOpus) {
-                        saveOpus(AudioInput(input, total, active, progress), output, original.track.item)
-                    } else copyOriginal(input, output, total, active, progress)
-                }
-            }
+            request.inputStream.buffered().use { write(it, total, active, progress) }
         }
     }
 }
