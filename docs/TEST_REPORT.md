@@ -18,6 +18,8 @@ These checks used a simulated catalog. A separate public metadata and HTTP heade
 
 ### Public Audius transfer on Android 14
 
+On 1 January 2027 two live searches of the Audius download catalog returned the same public recording as the only result. One used `48kHz CC0 Stem QA`. The other combined the full title and artist as [Find a download on Audius](../app/src/main/java/com/suna/player/online/Routes.kt) does. Both responses marked it available for public download. These queries ran from the development host. The Android transfer used the fixed track ID to stay independent of search ranking.
+
 The [separate online check](https://github.com/shresthashim/suna/actions/runs/53114043338) ran on a fresh Android 14 x86_64 emulator without audio library access. It used the production download code in a debug app. The source was a [CC0 test recording from VocalRemover.one Audio Lab](https://audius.co/vocalremoverone/120-bpm-full-vs-drums-only-vs-drumless-48khz-cc0-stem-qa). The test requests that specific file by ID. The search and menu checks above use a controlled catalog.
 
 Suna saved **9,216,078 bytes** through MediaStore. With online music turned off, the test read the device copy, verified its digest against an independent download of the original and started playback from the local URI. Suna and `ffprobe` agreed on **16-bit PCM, 48 kHz, stereo**. The reference was 48 seconds long. The test deleted its own recording after playback began.
