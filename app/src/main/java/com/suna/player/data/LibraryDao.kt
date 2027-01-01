@@ -149,7 +149,13 @@ abstract class LibraryDao {
     @Query("DELETE FROM Mix WHERE id = :id") abstract suspend fun deleteMix(id: String)
     @Query("DELETE FROM Entry WHERE mix = :id") abstract suspend fun clearMix(id: String)
     @Query("DELETE FROM Entry WHERE mix = :id AND uri IN (:uris)")
-    abstract suspend fun removeEntries(id: String, uris: List<String>)
+    protected abstract suspend fun removeBatch(id: String, uris: List<String>)
+
+    /** Keep below SQLite's parameter limit and commit one user action as a single edit. */
+    @Transaction
+    open suspend fun removeEntries(id: String, uris: List<String>) {
+        for (batch in uris.asSequence().chunked(400)) removeBatch(id, batch)
+    }
 
     @Transaction
     open suspend fun add(id: String, uris: List<String>) {

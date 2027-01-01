@@ -164,6 +164,33 @@ class LibraryTest {
         assertEquals(listOf(next), dao.library().first())
     }
 
+    @Test fun failedBulkRemovalRollsBackEarlierBatchesAndPreservesUnselectedRanks() = runBlocking {
+        val songs = List(1_205) { "song:$it" }
+        dao.save(Mix("large", "Complete collection"))
+        dao.save(Mix("other", "On rotation"))
+        dao.add("large", songs)
+        dao.add("other", listOf("song:801"))
+        val before = dao.members("large")
+        val keep = setOf("song:1", "song:500", "song:1204")
+        val selected = songs.filterNot(keep::contains)
+        val sqlite = db.openHelper.writableDatabase
+        // Fail a later delete statement in this in-memory database, after at least one batch ran.
+        sqlite.execSQL("""
+            CREATE TRIGGER interrupt_removal BEFORE DELETE ON Entry
+            WHEN OLD.uri = 'song:1000'
+            BEGIN SELECT RAISE(ABORT, 'interrupted removal'); END
+        """.trimIndent())
+        val failure = runCatching { dao.removeEntries("large", selected) }.exceptionOrNull()
+        assertTrue(failure?.message.orEmpty(), failure?.message?.contains("interrupted removal") == true)
+        assertEquals(before, dao.members("large"))
+
+        sqlite.execSQL("DROP TRIGGER interrupt_removal")
+        dao.removeEntries("large", selected)
+        dao.removeEntries("large", emptyList())
+        assertEquals(before.filter { it.uri in keep }, dao.members("large"))
+        assertEquals(listOf(Entry("other", "song:801", 0)), dao.members("other"))
+    }
+
     @Test fun playlistMovesPreserveOfflineEntriesAndNeverChangeTheActiveQueue() = runBlocking {
         dao.save(Mix("mix", "In the hills"))
         dao.add("mix", listOf("a", "offline", "b", "discard", "c"))

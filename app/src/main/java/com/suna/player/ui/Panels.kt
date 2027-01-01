@@ -202,7 +202,7 @@ fun Panels() {
                                 close()
                                 model.request = Request("Remove selection?", "This keeps all source files.", button = "Remove") {
                                     model.catalog.task {
-                                        items.chunked(400).forEach { chunk -> model.dao.removeEntries(mix.id, chunk.map(Item::uri)) }
+                                        model.dao.removeEntries(mix.id, items.map(Item::uri))
                                     }
                                     model.chosen = emptySet()
                                 }
