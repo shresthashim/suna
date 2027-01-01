@@ -9,10 +9,15 @@ Suna is an Android music and video player. A listener can start offline, switch 
 With JDK 21 on your path, run the following from the repository root. The wrapper downloads Gradle and dependencies the first time. On Windows use `gradlew.bat`.
 
 ```sh
+python3 tools/verify_wrapper.py
 ./gradlew :core:test
 ```
 
 The [Kotlin core](core/src/main/kotlin/com/suna/player/) runs without an Android SDK or emulator. For the app, install [the Android SDK packages](README.md#build-and-install) and use the wrapper in this repository. Keep `local.properties` and all signing material local.
+
+Use `./gradlew :core:check` for a coverage report at `core/build/reports/jacoco/test/html/index.html`. The core check requires 95% line and 85% branch coverage across the full Kotlin core. It also runs as part of `verifyDebug`. These thresholds apply only to the JVM core. Android behavior needs the separate app and device tests.
+
+For a Gradle upgrade, verify the wrapper JAR and binary distribution against [Gradle’s published checksums](https://gradle.org/release-checksums/), review both launchers, then update the pins in [verify_wrapper.py](tools/verify_wrapper.py).
 
 ## Find the code
 

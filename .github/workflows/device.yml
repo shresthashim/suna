@@ -33,6 +33,9 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Verify the wrapper and distribution pins before using Gradle
+        run: python3 tools/verify_wrapper.py
+
       - name: Select JDK 21 and the Android SDK
         run: |
           {
