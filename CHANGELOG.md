@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Large playlist removals now succeed or roll back together. [Backup restore](docs/ARCHITECTURE.md#portable-library-backup) skips ambiguous recordings and rejects damaged UTF-8 before writing changes.
 - Fixed a race when restarting playback or refreshing a widget just after a seek. The [queue and position](docs/ARCHITECTURE.md#restarting-the-playback-service) stay together when a file becomes unavailable.
 - Online lyrics now have a second consent check in the catalog. A late result cannot repopulate the lyrics cache after online music is turned off.
 - Refreshed the [startup and playback profiles](docs/PERFORMANCE.md#profile-refresh--1-january-2027) for the current player.
