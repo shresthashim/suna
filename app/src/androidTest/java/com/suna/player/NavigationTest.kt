@@ -11,6 +11,7 @@ import android.os.SystemClock
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.analytics.AnalyticsListener
+import androidx.media3.ui.compose.state.PresentationState
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import androidx.compose.ui.test.*
@@ -19,9 +20,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import com.suna.player.ui.Model
 import com.suna.player.ui.Page
+import com.suna.player.ui.observeOnMain
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.suna.player.data.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.first
 import org.junit.Assert.*
@@ -44,15 +49,21 @@ class NavigationTest {
 
     // AndroidView and SurfaceView pixels aren't part of a Compose semantics screenshot.
     // Sample the red mountains of our fixture away from transport icons and subtitles.
+    @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
     private fun expectVideoFrame() {
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
         val start = android.os.SystemClock.elapsedRealtime()
-        screen.waitUntil(4_000) {
-            if (android.os.SystemClock.elapsedRealtime() - start < 420) return@waitUntil false
+        var frames = 0
+        var screenshots = 0
+        var best = 0
+        val hasPicture: () -> Boolean = check@{
+            if (android.os.SystemClock.elapsedRealtime() - start < 420) return@check false
             val frame = screen.onAllNodesWithTag("video-frame", useUnmergedTree = true)
-                .fetchSemanticsNodes().singleOrNull()?.boundsInWindow ?: return@waitUntil false
-            if (frame.width < 1 || frame.height < 1) return@waitUntil false
-            val raw = automation.takeScreenshot() ?: return@waitUntil false
+                .fetchSemanticsNodes().singleOrNull()?.boundsInWindow ?: return@check false
+            if (frame.width < 1 || frame.height < 1) return@check false
+            frames++
+            val raw = automation.takeScreenshot() ?: return@check false
+            screenshots++
             val pixels = if (raw.config == Bitmap.Config.HARDWARE)
                 raw.copy(Bitmap.Config.ARGB_8888, false).also { raw.recycle() } else raw
             try {
@@ -61,10 +72,23 @@ class NavigationTest {
                     val y = frame.center.y.toInt().coerceIn(0, pixels.height - 1)
                     val c = pixels.getPixel(x, y)
                     Color.red(c) > Color.green(c) + 18 && Color.red(c) > Color.blue(c) + 10
-                } >= 5
+                }.also { best = maxOf(best, it) } >= 5
             } finally {
                 pixels.recycle()
             }
+        }
+        try {
+            screen.waitUntil(8_000, hasPicture)
+        } catch (timeout: ComposeTimeoutException) {
+            val playback = screen.runOnUiThread {
+                val player = (screen.activity.application as Suna).engine.value?.player
+                if (player == null) "disconnected" else with(player) {
+                    "state=$playbackState position=$currentPosition/$duration " +
+                        "surface=$surfaceSize video=${currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO)}"
+                }
+            }
+            throw AssertionError("Expected visible video. Frames $frames, captures $screenshots, " +
+                "best $best/19, $playback", timeout)
         }
     }
 
@@ -148,22 +172,31 @@ class NavigationTest {
             waitFor(hasText(name))
             screen.onNodeWithText(name).performClick()
             waitFor(hasContentDescription("Fullscreen"))
-            expectVideoFrame()
-            screen.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
-            screen.waitUntil(3_000) { !screen.activityRule.scenario.state.isAtLeast(Lifecycle.State.STARTED) }
-            screen.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
-            waitFor(hasContentDescription("Fullscreen"))
-            expectVideoFrame()
-            screen.onNodeWithContentDescription("Fullscreen").performClick()
-            waitFor(hasContentDescription("Listen only"))
-            expectVideoFrame()
-            screen.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-            waitFor(hasContentDescription("Fullscreen"))
-            expectVideoFrame()
-            screen.onNodeWithContentDescription("Fullscreen").performClick()
-            waitFor(hasContentDescription("Listen only"))
-            expectVideoFrame()
-            screen.onNodeWithContentDescription("Listen only").performClick()
+            // Keep the 12-second fixture playing while slower emulators change activities and surfaces.
+            val player = checkNotNull(app.engine.value).player
+            val previousRepeat = screen.runOnUiThread {
+                player.repeatMode.also { player.repeatMode = Player.REPEAT_MODE_ONE }
+            }
+            try {
+                expectVideoFrame()
+                screen.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+                screen.waitUntil(3_000) { !screen.activityRule.scenario.state.isAtLeast(Lifecycle.State.STARTED) }
+                screen.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+                waitFor(hasContentDescription("Fullscreen"))
+                expectVideoFrame()
+                screen.onNodeWithContentDescription("Fullscreen").performClick()
+                waitFor(hasContentDescription("Listen only"))
+                expectVideoFrame()
+                screen.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+                waitFor(hasContentDescription("Fullscreen"))
+                expectVideoFrame()
+                screen.onNodeWithContentDescription("Fullscreen").performClick()
+                waitFor(hasContentDescription("Listen only"))
+                expectVideoFrame()
+                screen.onNodeWithContentDescription("Listen only").performClick()
+            } finally {
+                screen.runOnUiThread { player.repeatMode = previousRepeat }
+            }
             waitFor(hasContentDescription("Minimize player"))
             checkReturnToWatch(app)
             screen.onNodeWithContentDescription("Equalizer").performClick()
@@ -235,6 +268,14 @@ class NavigationTest {
     private fun checkReturnToWatch(app: Suna) {
         val engine = checkNotNull(app.engine.value)
         val player = engine.player
+        // Register from the UI, then cancel from instrumentation, as during a screen teardown.
+        runBlocking {
+            val observer = screen.runOnUiThread {
+                launch(Dispatchers.Unconfined) { PresentationState().observeOnMain(player) }
+            }
+            assertTrue(observer.isActive)
+            observer.cancelAndJoin()
+        }
         screen.runOnUiThread {
             player.seekTo(3900)
             player.play()

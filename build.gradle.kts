@@ -12,9 +12,9 @@ plugins {
 
 tasks.register("verifyDebug") {
     group = "verification"
-    description = "Run both JVM suites, lint the app and package the debug and device-test APKs."
+    description = "Run JVM suites and core coverage checks, lint the app and build both debug APKs."
     dependsOn(
-        ":core:test",
+        ":core:check",
         ":app:testDebugUnitTest",
         ":app:lintDebug",
         ":app:assembleDebug",

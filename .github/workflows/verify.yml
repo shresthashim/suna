@@ -41,6 +41,9 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Verify the wrapper and distribution pins before using Gradle
+        run: python3 tools/verify_wrapper.py
+
       - name: Select JDK 21 and Android Build Tools 36
         run: |
           echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"

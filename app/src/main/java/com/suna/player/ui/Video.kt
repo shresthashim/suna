@@ -32,7 +32,7 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.media3.common.Player
 import androidx.media3.common.text.CueGroup
 import androidx.media3.ui.SubtitleView
-import androidx.media3.ui.compose.state.rememberPresentationState
+import androidx.media3.ui.compose.state.PresentationState
 import androidx.media3.ui.compose.PlayerSurface
 import androidx.media3.ui.compose.modifiers.resizeWithContentScale
 import androidx.media3.ui.compose.SURFACE_TYPE_SURFACE_VIEW
@@ -42,8 +42,17 @@ import com.suna.player.R
 import com.suna.player.data.Pref
 import com.suna.player.design.*
 import com.suna.player.domain.formatTime
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlin.math.*
+
+// Media3 removes a Player.Listener when observe is cancelled. Keep that cleanup on
+// the same looper as registration, even if the composition is disposed from a test dispatcher.
+@androidx.annotation.OptIn(UnstableApi::class)
+internal suspend fun PresentationState.observeOnMain(player: Player) {
+    withContext(Dispatchers.Main.immediate) { observe(player) }
+}
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
@@ -87,7 +96,8 @@ fun VideoSurface(modifier: Modifier, ratio: Int, owner: Page, controls: Boolean 
         onDispose { if (keep) context.window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
     }
     val player = engine.player
-    val presentation = rememberPresentationState(player)
+    val presentation = remember(player) { PresentationState() }
+    LaunchedEffect(presentation) { presentation.observeOnMain(player) }
     val poster = presentation.coverSurface
     Box(modifier.testTag(if (poster) "video-poster" else "video-frame").clipToBounds(),
         contentAlignment = Alignment.Center) {

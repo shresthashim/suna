@@ -29,9 +29,10 @@ class BackupTest {
         val db = Room.inMemoryDatabaseBuilder(app, SunaDatabase::class.java).build()
         catalog = Catalog(app, db, app.settings, scope)
     }
-    @After fun close() {
-        scope.cancel()
-        catalog.db.close()
+    @After fun close() = runBlocking {
+        // Room can still be reading stream IDs after cancellation has been requested.
+        scope.coroutineContext.job.cancelAndJoin()
+        if (::catalog.isInitialized) catalog.db.close()
     }
 
     @Test fun portableBackupKeepsOrderLyricsAndPositionsWithoutExposingUnmountedFiles() = runBlocking {

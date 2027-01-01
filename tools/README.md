@@ -14,6 +14,8 @@ The Python suite checks test-report parsing, release verification, local Markdow
 
 | Tool | Input and result |
 | --- | --- |
+| [verify_wrapper.py](verify_wrapper.py) | Before running Gradle, checks the wrapper JAR, launchers and distribution settings against the reviewed pins. |
+| [upgrade_test.py](upgrade_test.py) | On a fresh Actions emulator, installs Suna 1.0.0, creates a playlist, updates the APK in place and reopens the playlist. |
 | [junit_report.py](junit_report.py) | Reads the Gradle XML for both JVM suites. Prints a Markdown table and rejects missing, duplicate, failed or skipped results. |
 | [device_report.py](device_report.py) | Checks a [connected or direct run](../docs/COMPATIBILITY.md#run-the-apks-directly) against the running test device and prints a JSON summary. Keep raw device logs private. |
 | [import_profiles.py --check](import_profiles.py) | Checks the two [startup and baseline profiles](../docs/PERFORMANCE.md#collect-profiles-on-github) without changing them. Add `--apk` to verify class and method matches. |
@@ -46,6 +48,27 @@ gh workflow run device.yml --ref main -f suite=tests -f api=26
 
 For a fresh startup and playback profile, [select profile collection on API 34](../docs/PERFORMANCE.md#collect-profiles-on-github).
 
-The API 34 job first saves and plays a silent WAV without granting library access. It then runs the entire suite. It saves the synthetic Compose search, download offer and receipt screens in `suna-test-screens` for two days. Capture is off by default and only includes the named test content.
+Choose API 26, 28, 29, 34 or 37. API 28 uses the stable Google APIs image. The other targets use AOSP, including Android 17 on API 37.0. On API 29 and later, the job first saves and plays a silent WAV without granting library access. It then runs the entire suite. API 34 also saves the synthetic Compose search, download offer and receipt screens in `suna-test-screens` for two days. Capture is off by default and only includes the named test content.
 
 To test a reviewed topic branch, replace `main` with its pushed branch name. Inspect each job in [Actions](https://github.com/shresthashim/suna/actions) and include links to the relevant runs in the pull request.
+
+### Verify a public download
+
+The regular suite uses synthetic files. Select **download** on API 34 to check the live transfer separately on a fresh disposable emulator.
+
+```sh
+gh workflow run device.yml --ref main -f suite=download -f api=34
+```
+
+The emulator requests a [48-second CC0 test recording](https://audius.co/vocalremoverone/120-bpm-full-vs-drums-only-vs-drumless-48khz-cc0-stem-qa) from Audius. It checks the saved WAV against a pinned SHA-256, reads its bit depth, sample rate and channels, and starts local playback after turning online music off. It removes its own test file. The fixture and provider must remain available for this check to pass.
+
+### Verify a signed update
+
+Choose a tag or branch whose commit is embedded in the APK. Set `ASSET_ID` to the numeric release asset ID and `APK_SHA256` to the SHA-256 of the locally verified signed file. Select API 26 for the legacy signer and 28 or higher for the successor.
+
+```sh
+gh workflow run device.yml --ref "$RELEASE_REF" -f suite=upgrade -f api=34 \
+  -f candidate_id="$ASSET_ID" -f candidate_sha256="$APK_SHA256"
+```
+
+The read-only job verifies the pinned 1.0.0 download and the candidate’s [signature, version and source revision](../docs/RELEASE.md#verify-a-github-download) before launching the emulator. It creates a playlist on 1.0.0, updates in place and opens the same playlist after the update. No signing material is uploaded.

@@ -1,6 +1,20 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+if [[ "${GITHUB_ACTIONS:-}" != true || "${ANDROID_SERIAL:-}" != emulator-* ]] ||
+  [[ "$(adb shell getprop ro.kernel.qemu | tr -d '\r')" != 1 &&
+     "$(adb shell getprop ro.boot.qemu | tr -d '\r')" != 1 ]]; then
+  echo 'Run only on the disposable Actions emulator.'
+  exit 1
+fi
+
+on_failure() {
+  # Limit diagnostics to exceptions on this disposable image. Keep the full device log private.
+  adb logcat -d -b crash -b system -b main -v brief AndroidRuntime:E SystemServer:E \
+    Watchdog:E libc:F ActivityManager:E Zygote:E mapper.ranchu:F '*:S' | tail -50 || true
+}
+trap on_failure ERR
+
 adb logcat -G 16M
 adb install app/build/outputs/apk/debug/app-debug.apk
 adb install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
@@ -8,22 +22,56 @@ report="$RUNNER_TEMP/instrumentation.txt"
 options=()
 if [[ "$API_LEVEL" == 34 ]]; then
   options+=(-e sunaFixtures true)
+fi
+if (( API_LEVEL >= 29 )); then
   # Run before any other test can grant music library access to the app.
   fresh="$RUNNER_TEMP/owned-download.txt"
-  adb shell am instrument -w -r --no-window-animation -e sunaFreshInstall true \
+  fixture=()
+  if [[ "$SUITE" == download ]]; then
+    fixture=(-e sunaPublicFixture true)
+  fi
+  adb shell am instrument -w -r --no-window-animation -e sunaFreshInstall true "${fixture[@]}" \
     -e class 'com.suna.player.DownloadTest#saveFromOnlineResultsThenPlayTheLocalFileWithOnlineMusicOff' \
     com.suna.player.test/androidx.test.runner.AndroidJUnitRunner > "$fresh"
   if ! grep -Fxq "OK (1 test)" "$fresh" || ! grep -Fxq "INSTRUMENTATION_CODE: -1" "$fresh"; then
-    tail -75 "$fresh"
+    grep -B 5 -A 26 '^INSTRUMENTATION_STATUS: stack=' "$fresh" || true
+    tail -20 "$fresh"
     exit 1
   fi
   echo 'Saved and played an original on a fresh install without library access.'
+  if [[ "$SUITE" == download ]]; then
+    adb logcat -d -v raw -s SunaDownload:I | grep -Fx 'Verified the CC0 recording and started local playback'
+    echo 'The Audius CC0 WAV matched the pinned bytes and played locally with online music off.' >> "$GITHUB_STEP_SUMMARY"
+    exit 0
+  fi
+  # Do not carry playback, preferences or services from the isolated test into the suite.
+  adb shell am force-stop com.suna.player
+  adb shell pm clear com.suna.player | grep -Fx Success
+  if (( API_LEVEL == 37 )); then
+    # Separate the two instrumentation sessions across system-server lifetimes.
+    adb reboot
+    timeout 180 adb wait-for-device
+    deadline=$((SECONDS + 180))
+    until adb shell getprop sys.boot_completed | grep -q 1; do
+      (( SECONDS < deadline )) || exit 1
+      sleep 2
+    done
+    adb shell input keyevent KEYCODE_WAKEUP
+    adb shell wm dismiss-keyguard
+    adb logcat -G 16M
+  fi
 fi
-adb shell am instrument -w -r --no-window-animation \
+if ! adb shell am instrument -w -r --no-window-animation \
   "${options[@]}" \
-  com.suna.player.test/androidx.test.runner.AndroidJUnitRunner > "$report"
+  com.suna.player.test/androidx.test.runner.AndroidJUnitRunner > "$report"; then
+  # A system service can terminate the runner before it prints a JUnit result.
+  echo '::error::Android instrumentation terminated early.'
+  tail -30 "$report"
+  on_failure
+  exit 1
+fi
 if ! python3 tools/device_report.py --instrumentation "$report" > "$RUNNER_TEMP/results.json"; then
-  grep -B 5 -A 8 '^INSTRUMENTATION_STATUS: stack=' "$report" || true
+  grep -B 5 -A 26 '^INSTRUMENTATION_STATUS: stack=' "$report" || true
   tail -30 "$report"
   exit 1
 fi
