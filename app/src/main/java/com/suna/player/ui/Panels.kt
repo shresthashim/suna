@@ -25,6 +25,7 @@ import com.suna.player.domain.formatTime
 import com.suna.player.playback.Sound
 import com.suna.player.online.Discovery
 import com.suna.player.online.Scope
+import com.suna.player.online.downloadSearch
 import com.suna.player.online.shareSongUrl
 import com.suna.player.online.musicUrl
 import kotlinx.coroutines.delay
@@ -43,7 +44,7 @@ fun SwitchLine(title: String, value: Boolean, hint: String? = null, action: (Boo
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun Panels() {
+internal fun Panels(online: OnlineSearch = ui.online) {
     val model = ui
     val engine = model.engine
     val panel = model.panel ?: return
@@ -83,12 +84,12 @@ fun Panels() {
                             val details = model.catalog.detailsFor(item.uri)
                             RowAction("Song radio", R.drawable.ic_radio, "Preview related tracks on ${item.provider.label}") {
                                 model.go(Page.Online)
-                                model.online.open(Discovery.Related(item.uri, item.title))
+                                online.open(Discovery.Related(item.uri, item.title))
                             }
                             if (!item.needsDetails) RowAction("More from this artist", R.drawable.ic_music, item.artist) {
                                 model.go(Page.Online)
                                 val artist = details?.uploader
-                                model.online.open(if (artist != null && (item.provider == Provider.YouTube || item.album == "Audius"))
+                                online.open(if (artist != null && (item.provider == Provider.YouTube || item.album == "Audius"))
                                     Discovery.Artist(artist, item.media.artist, item.provider)
                                 else Discovery.Search(item.media.artist.take(120), Scope.Songs, item.provider))
                             }
@@ -96,6 +97,12 @@ fun Panels() {
                                 RowAction("Download original", R.drawable.ic_download, "Available from the artist on Audius") {
                                     close()
                                     model.download.inspect(item)
+                                }
+                            } else item.downloadSearch()?.let { search ->
+                                RowAction("Find a download on Audius", R.drawable.ic_download,
+                                    "Search by title and artist, then choose a recording.") {
+                                    model.go(Page.Online)
+                                    online.open(search)
                                 }
                             }
                             if (item.provider == Provider.YouTube) {
@@ -115,7 +122,7 @@ fun Panels() {
                             }
                             if (item.needsDetails) RowAction("Refresh song details", R.drawable.ic_refresh) {
                                 close()
-                                model.online.refresh(listOf(item))
+                                online.refresh(listOf(item))
                             }
                         } else {
                             RowAction("Song radio", R.drawable.ic_radio, "Preview a mix from your device") {
