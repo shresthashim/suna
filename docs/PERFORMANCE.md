@@ -2,6 +2,12 @@
 
 ## Current checks and scope
 
+### Suna 1.2.1 playback profiles
+
+The two-part [YouTube Music transfer](TEST_REPORT.md#download-speed-and-audio-quality) added a cache directory provider to the app’s music client. Checking the previous profiles against the new APK found 20 unmatched rules in each file. Startup rules also appear in the baseline, so the counts overlap.
+
+A fresh [Android 14 collection](https://github.com/shresthashim/suna/actions/runs/53152818824) repeated app launch, local playback, the queue and search. All 1,695 startup rules and 2,348 baseline rules matched the unminified APK. [Verify Suna](../.github/workflows/verify.yml) now checks every committed rule against the current APK before building the release. The checks establish that Android can use the profiles. They do not measure launch time.
+
 ### Suna 1.2.0 playback profiles
 
 The [Android 14 collector](https://github.com/shresthashim/suna/actions/runs/53134706703) reran the launch and listening journeys on x86_64 after [direct downloads](https://github.com/shresthashim/suna/commit/9b42e07ada9d8989628954afe69f31ab3eed5027) changed the playback client. Android SDK `profgen print` found three stale startup rules in the prior files.
