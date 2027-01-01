@@ -65,6 +65,17 @@ class ResolverBoundary(unittest.TestCase):
             self.extract.return_value = dict(RECORDING, **changes)
             self.assertEqual(self.resolver.resolve("audio", KEY), "")
 
+    def test_keep_original_opus_and_aac_above_alternate_editions(self):
+        opus = dict(FORMAT, ext="webm", acodec="opus", abr=132.4, language_preference=10)
+        self.extract.return_value = dict(RECORDING, formats=[
+            dict(opus, format_note="DRC", abr=190), dict(opus, format_note="dubbed", abr=191),
+            dict(opus, audio_channels=6, abr=320), dict(opus, language_preference=5, abr=200),
+            dict(opus, language_preference=-10), dict(FORMAT, language_preference=10), opus,
+        ])
+        data = json.loads(self.resolver.resolve("audio", KEY))
+        self.assertEqual([(f["kind"], f["bitrate"]) for f in data["formats"]],
+                         [("opus", 132400), ("m4a", 129500)])
+
     def test_search_returns_bounded_public_labels_without_urls(self):
         self.extract.return_value = dict(entries=[None, dict(RECORDING, is_live=True)] + [RECORDING] * 24)
         rows = json.loads(self.resolver.resolve("search", "Amber light"))

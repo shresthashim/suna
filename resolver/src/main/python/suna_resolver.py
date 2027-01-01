@@ -36,23 +36,32 @@ def _recording(info, key):
     labels = _labels(info)
     if not labels or labels["id"] != key or info.get("availability") != "public":
         return None
+    audio = [fmt for fmt in info.get("formats") or [] if not fmt.get("has_drm") and fmt.get("vcodec") == "none"]
+    # yt-dlp prefers the original or default track. Keep a single edition even on multilingual releases.
+    preferred = max((fmt.get("language_preference") or 0 for fmt in audio), default=0)
     choices = []
-    for fmt in info.get("formats") or []:
-        if fmt.get("has_drm") or fmt.get("vcodec") != "none":
+    for fmt in audio:
+        note = (fmt.get("format_note") or "").lower()
+        language = fmt.get("language_preference") or 0
+        if language < -1 or preferred > 0 and language != preferred:
+            continue
+        if "drc" in note or "dubbed" in note or "descriptive" in note:
             continue
         url = fmt.get("url") or ""
         if not url.startswith("https://") or len(url) > 8192:
             continue
         protocol = fmt.get("protocol")
-        if protocol == "https" and fmt.get("ext") == "m4a" and (fmt.get("acodec") or "").startswith("mp4a"):
-            choices.append(dict(url=url, kind="m4a", bytes=fmt.get("filesize") or -1,
+        codec = fmt.get("acodec") or ""
+        opus = fmt.get("ext") == "webm" and codec == "opus" and (fmt.get("audio_channels") or 2) in (1, 2)
+        aac = fmt.get("ext") == "m4a" and codec.startswith("mp4a")
+        if protocol == "https" and (opus or aac):
+            choices.append(dict(url=url, kind="opus" if opus else "m4a", bytes=fmt.get("filesize") or -1,
                                 bitrate=round((fmt.get("abr") or fmt.get("tbr") or 0) * 1000)))
         elif protocol in ("m3u8", "m3u8_native"):
             full = (fmt.get("format_id") or "").split("-")[0] == "234"
             choices.append(dict(url=url, kind="hls", full=full, bitrate=round((fmt.get("abr") or 0) * 1000)))
-        if len(choices) == 12:
-            break
-    return dict(labels, formats=choices) if choices else None
+    choices.sort(key=lambda row: row["bitrate"], reverse=True)
+    return dict(labels, formats=choices[:12]) if choices else None
 
 
 def resolve(operation, value):
