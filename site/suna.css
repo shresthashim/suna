@@ -42,7 +42,10 @@ svg {
 a { color: inherit; text-decoration: none; }
 button { padding: 0; border: 0; background: none; color: inherit; font: inherit; }
 p a, .release-links a { text-decoration: underline; text-underline-offset: .24em; }
-a, button, label, summary { transition: color .2s, background-color .2s, border-color .2s, transform .2s; }
+a, button, label, summary {
+  -webkit-tap-highlight-color: #ff78492b;
+  transition: color .2s, background-color .2s, border-color .2s, transform .2s;
+}
 button, label, summary { cursor: pointer; }
 :focus-visible, input:focus-visible + label {
   outline: 3px solid var(--paper);

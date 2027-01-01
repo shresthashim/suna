@@ -57,8 +57,9 @@ async function checkControls(page) {
         frame.x + frame.width <= page.viewportSize().width, 'offline screenshot is readable and in bounds');
       const message = await current.innerText();
       assert.match(message, /YouTube Music/);
-      assert.match(message, /Opus or M4A/);
+      assert.match(message, /Opus, M4A or AAC/);
       assert.match(message, /Library → Downloads/);
+      assert.match(message, /Choose location/);
       assert.doesNotMatch(message, /Audius/);
     }
     assert.equal(await label.getAttribute('for'), await page.locator('.choices :checked').getAttribute('id'));
@@ -80,6 +81,9 @@ async function checkControls(page) {
   await page.locator('.compact').click();
   await page.locator('a[href="#install"]').click();
   assert.ok(await page.locator('#install p').first().isVisible());
+  const faq = await page.locator('#faq').textContent();
+  assert.match(faq, /Parallel download/);
+  assert.match(faq, /Try another format/);
   for (const summary of await page.locator('summary').all()) {
     const before = await summary.evaluate(el => el.parentElement.open);
     await summary.click();
