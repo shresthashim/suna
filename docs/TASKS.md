@@ -12,9 +12,9 @@
 | P1 | Mixed playlist picker, filtering and saved order | Tested on Android 15 and in Room with an offline member |
 | P1 | Sound shaping, sleep, loops, bookmarks, lyrics and output | Implemented, transition tests passed, hardware checks pending |
 | P1 | Recommendations, local backup, shortcuts and widgets | Implemented, backup rollback and launcher tests passed |
-| P0 | [Optional online music](ONLINE.md) | YouTube Music first, Audius second. Includes charts, artists, public collections, song radio, mixed queues, timed lyrics and artist-enabled Audius downloads. |
+| P0 | [Optional online music](ONLINE.md) | YouTube Music first, Audius second. Includes charts, artists, public collections, song radio, mixed queues, timed lyrics, direct YouTube Music downloads and artist-enabled Audius originals. |
 | P0 | Reuse online search results across tabs | [Request counts](TEST_REPORT.md#online-search-and-device-downloads) confirm two searches on three visits. A manual refresh checks the provider again. |
-| P0 | Save a song to the device | [Music/Suna and the system picker](ONLINE.md#save-a-file-for-offline-listening) preserve source bytes. [Android captures](GALLERY.md#search-and-save-to-your-phone) show the verified quality and offline playback controls. |
+| P0 | Save a song to the device | [Music/Suna and the system picker](ONLINE.md#save-a-file-for-offline-listening) preserve the supplied audio. Opus uses a new container for the same encoded packets. [Android captures](GALLERY.md#search-and-save-to-your-phone) show the verified quality and offline playback controls. |
 | P1 | Kotlin coverage and build inputs | [Engineering review](ENGINEERING_REVIEW.md) with measured coverage, wrapper checks and device update tests |
 | P1 | Local radio, playlist recommendations, versions, import review and listening calendar | [Feature guide](FEATURES.md#rediscover-your-library) and [Android checks](TEST_REPORT.md#discovery-and-day-replay) |
 | P1 | Six home screen widgets and Settings gallery | [Android 12 launcher and background checks](TEST_REPORT.md#home-screen-widgets-on-android-12). Physical launchers still need verification |

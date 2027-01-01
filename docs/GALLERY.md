@@ -4,11 +4,21 @@ The images show the running app on Android emulators. Captures use Android 15 un
 
 ## Search and save to your phone
 
-The [Android 14 UI tests](https://github.com/shresthashim/suna/actions/runs/53095176942) captured these Compose screens with fictional songs and a silent WAV. The [online guide](ONLINE.md#save-a-file-for-offline-listening) explains how to choose a recording and listen offline.
+The [Android 14 tests](https://github.com/shresthashim/suna/actions/runs/53134700122) captured Suna with fictional titles and generated audio. Start in **Search → Online → YouTube Music**. The arrow beside a result and the first action in its song menu open the same format picker. The menu leaves part of the screen visible above it, even with a long list of actions.
 
-| [Recent results](screenshots/online-results.png) | [Choose a destination](screenshots/download-offer.png) | [Check the saved file](screenshots/download-saved.png) |
-| :---: | :---: | :---: |
-| ![Song results with manual refresh](screenshots/online-results.png) | ![Save to Music or choose a different folder](screenshots/download-offer.png) | ![A saved WAV in Music/Suna and its 16-bit, 48 kHz stereo format](screenshots/download-saved.png) |
+| [Find a recording](screenshots/online-results.png) | [Open the song menu](screenshots/track-menu.png) |
+| :---: | :---: |
+| ![YouTube Music results with orange download arrows](screenshots/online-results.png) | ![The Download audio action directly under the song title and handle](screenshots/track-menu.png) |
+
+| [Choose Opus or M4A](screenshots/youtube-offer.png) | [Play the local copy](screenshots/youtube-saved.png) |
+| :---: | :---: |
+| ![Opus selected at 128 kbps with Save to Music and Choose location](screenshots/youtube-offer.png) | ![The saved Opus file shows 48 kHz stereo audio and Play now](screenshots/youtube-saved.png) |
+
+Inside the **Audius** tab, the **Downloads** filter shows artist-enabled originals. Both catalogs can save to [Music/Suna](ONLINE.md#save-a-file-for-offline-listening).
+
+| [Save an Audius original](screenshots/download-offer.png) | [Check the file](screenshots/download-saved.png) |
+| :---: | :---: |
+| ![Choose a destination for an Audius WAV](screenshots/download-offer.png) | ![A saved WAV in Music/Suna with 16-bit, 48 kHz stereo audio](screenshots/download-saved.png) |
 
 ## Search, rediscover and replay
 
