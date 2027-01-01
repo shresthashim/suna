@@ -1,4 +1,4 @@
-# Suna 1.0.0 · Feature report
+# Suna 1.1.0 · Feature report
 
 Suna combines local music, video soundtracks, YouTube Music and Audius in one queue. It runs on Android 8.0 and later. The [gallery](GALLERY.md) shows the app on phone and tablet.
 
@@ -71,10 +71,12 @@ Enable **Search → Online** to listen without granting access to local media. S
 | Action | Result |
 | --- | --- |
 | Search YouTube Music or Audius | Play a song in Suna, control it from the lock screen, seek, queue and use your phone’s volume buttons. Search stays on the service you choose. |
+| Return to a search tab | Recover results, pages and scroll position for five minutes. Tap **Refresh** to check again or clear the search to discard recent results. |
 | Paste a public link | Open supported song, artist, album and playlist links in the matching catalog. |
 | Browse a chart or choose Song radio | Explore global charts, weekly Audius genres or songs related to the one you chose. Play, shuffle, queue or save the selection. |
 | Find a public playlist | Check the available count, review the order and save a personal copy of the track references. Add local music or video later. |
 | Find downloads on Audius | Tap the download arrow to save an artist-enabled file. Choose a folder or save directly to Music/Suna on Android 10 and later. Check the file quality and play the device copy offline from Library → Downloads. |
+| Find a download from an online song | Use **Find a download on Audius** and check the matches. Only the online title and artist are used. You choose the recording before anything is saved. |
 | Share song link | Choose an Android app and send the public YouTube Music or Audius page. The stream address stays private. |
 | Open Lyrics on a stream | Request a close LRCLIB match, or load local text. Imported words take priority. |
 | Try another player or service | Open a song in YouTube Music or use **Try Audius** to look up the title and artist there. |

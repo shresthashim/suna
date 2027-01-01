@@ -1,6 +1,12 @@
 # Android playback checks
 
-These checks used Android emulators and synthetic media. The update checks used the signed GitHub APK. The playback and benchmark tables use test builds.
+These checks used Android emulators. The playback and benchmark tables use test builds with synthetic media. The separate Audius check used a public CC0 recording. The update checks used the signed GitHub APK.
+
+## Suna 1.1.0
+
+[Android 8.0, 9, 10, 14 and 17](TEST_REPORT.md#android-playback-and-upgrades) each passed 64 tests and a signed upgrade from Suna 1.0.0. The test table links each APK update, playback run and JSON report. The [Android 14 transfer](TEST_REPORT.md#public-audius-transfer-on-android-14) also checked the original WAV on disk against the source and started playback with online music disabled.
+
+On Android 8 and 9, use **Choose location** for device downloads. On Android 10 and later, **Save to Music** creates the file under `Music/Suna`. The [guide](ONLINE.md#save-a-file-for-offline-listening) explains which files Suna can find in the library.
 
 ## Development builds after 1.0.0
 
@@ -104,12 +110,16 @@ The terminal status alone can be the same for a passing and failing run. The rep
 
 ## Run on a hosted emulator
 
-The [Android device tests workflow](../.github/workflows/device.yml) runs on demand. Open [Actions → Android device tests](https://github.com/shresthashim/suna/actions/workflows/device.yml), select **Run workflow**, then choose a reviewed branch, the **tests** suite and API 34 or 26. The [profiles suite](PERFORMANCE.md#collect-profiles-on-github) is for AndroidX profile collection on API 34. From a terminal with GitHub CLI, use the following command.
+The [Android device tests workflow](../.github/workflows/device.yml) runs on demand. Open [Actions → Android device tests](https://github.com/shresthashim/suna/actions/workflows/device.yml), select **Run workflow**, then choose a reviewed branch, the **tests** suite and API 26, 28, 29, 34 or 37. The [profiles suite](PERFORMANCE.md#collect-profiles-on-github) is for AndroidX profile collection on API 34. From a terminal with GitHub CLI, use the following command.
 
 ```sh
 gh workflow run device.yml --ref main -f suite=tests -f api=34
 ```
 
-The hosted Linux runner builds the debug and test APKs, starts a fresh AOSP x86_64 emulator, and checks the requested API before installation. It uses the same direct test runner and [result checks](../tools/device_report.py) as the local procedure above. The job summary shows the validated test count, system version, memory page size and playback measurements. Raw logs and APKs stay on the disposable runner.
+The hosted Linux runner builds the debug and test APKs, starts a fresh x86_64 emulator, and checks the requested API before installation. It uses the same direct test runner and [result checks](../tools/device_report.py) as the local procedure above. The job summary shows the validated test count, system version, memory page size and playback measurements. Failures include limited diagnostic output. API 34 also saves three screenshots made with synthetic test data for two days.
+
+API 28 uses the Google APIs image. The other levels use AOSP. For API 37 the job pins Android SDK Command-line Tools 22.0 and checks `target=android-37.0` before boot. A [previous image setup](https://github.com/shresthashim/suna/actions/runs/53112793171) aborted in the Android graphics mapper. The [target check and rerun](https://github.com/shresthashim/suna/actions/runs/53114589090) passed. A [related emulator report](https://github.com/ReactiveCircus/android-emulator-runner/issues/482) describes the same assertion.
+
+For a [public file transfer](../tools/README.md#verify-a-public-download) or a [signed APK update](../tools/README.md#verify-a-signed-update), choose the corresponding suite explicitly.
 
 A passing run covers the selected virtual device. Check Bluetooth, removable storage, interruptions and battery use on physical hardware separately.

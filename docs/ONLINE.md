@@ -17,7 +17,7 @@ Switch from **Songs** to **Albums** and back to return to the same list and scro
 
 Suna plays public streams. If a song appears in search but won’t play, here are your options.
 
-- **YouTube needs sign-in** means playback stops. Tap **Open YouTube Music** to use a compatible app or browser, where YouTube’s account, ads and subscription rules apply. Returning to Suna does not transfer a login.
+- Tap **Open YouTube Music** to open the recording in a compatible app or browser.
 - **Try Audius** searches Audius for the online title and artist when known. Check the recording before playing it. The queue stays in place while you browse. There is no automatic search on another service.
 - A queue may skip an unavailable recording. A connection error pauses playback so you can retry after reconnecting. Your device library works without either service.
 
@@ -26,7 +26,7 @@ Suna plays public streams. If a song appears in search but won’t play, here ar
 Already listening online? Open **⋯ → Find a download on Audius** to search for a downloadable version. Compare the artist and recording before you save. Opening the menu alone sends no search. [See the download screens](GALLERY.md#search-and-save-to-your-phone).
 
 1. Open **Search → Online → Audius → Downloads**. Enter a title or artist. Look for the download arrow beside a track. You can also use **⋯ → Download original**.
-2. Check the format and size. On Android 10 and later, **Save to Music** puts the file in `Music/Suna` on your phone. On any supported version, **Choose location** opens Android’s file picker.
+2. Check the format and size. If the server leaves out the size, Suna shows the 256 MiB limit. On Android 10 and later, **Save to Music** puts the file in `Music/Suna` on your phone. On any supported version, **Choose location** opens Android’s file picker.
 3. Keep Suna open during the transfer. You can cancel from the progress dialog. Each file can be up to 256 MiB.
 4. Review the saved filename, size and audio details. Use **Play now** when the file appears in your library. Find it later under **Library → Downloads**, even with online music off.
 

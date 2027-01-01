@@ -6,6 +6,8 @@ The first screen introduces YouTube Music and Audius. **How to stream** shows wh
 
 ## Preview locally
 
+The **Save songs offline** feature uses the [saved-file dialog](screenshots/download-saved.png) from an Android 14 test. The example is a silent WAV. The [site copy](../site/assets/download-saved.png) ships with the static page so viewing it never contacts a music provider.
+
 Serve the directory over HTTP so the browser can load the SVG symbols and captions from the same origin. There is no build step.
 
 ```sh

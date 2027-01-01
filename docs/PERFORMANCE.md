@@ -4,7 +4,7 @@
 
 ### Suna 1.1.0 playback profiles
 
-The [Android 14 job](https://github.com/shresthashim/suna/actions/runs/53099051460) collected launch and listening profiles on an x86_64 emulator after the [video listener fix](https://github.com/shresthashim/suna/commit/ca180e6105f6f37c8898ec7f4cf1fe6b83eaf28e). The same player code went into the 1.1.0 profile APK. We checked both pairs against that APK with `profgen print`.
+The [Android 14 job](https://github.com/shresthashim/suna/actions/runs/53099051460) collected launch and listening profiles on an x86_64 emulator after the [video listener fix](https://github.com/shresthashim/suna/commit/ca180e6105f6f37c8898ec7f4cf1fe6b83eaf28e). We compared both pairs with `profgen print` against the profile APK built from the [1.1.0 release branch](https://github.com/shresthashim/suna/commit/097c1706917fbe6029aed16c63b80daa3dc6ae01), including the final FLAC change. The optimized release APK also passed a strict profile dump.
 
 | Rules | Previous matches | 1.1.0 matches |
 | --- | ---: | ---: |

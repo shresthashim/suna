@@ -55,11 +55,21 @@ class RepositoryTest(unittest.TestCase):
         version = re.search(r"\[[^\]]*?\b(\d+\.\d+\.\d+)\b[^\]]*\]\(" + re.escape(LATEST) + r"\)", readme)
         self.assertIsNotNone(version, "Expected a stable release link in README.md")
         self.assertIn(f'href="{LATEST}">v{version[1]}</a>', page)
-        for document in (readme, page):
-            downloads = re.findall(r'https://github\.com/[^"\s)]+\.apk\b', document)
-            self.assertEqual(set(downloads), {APK})
+        size = re.search(r"Download APK · (\d+(?:\.\d+)? MB)", readme)
+        self.assertIsNotNone(size, "Expected the APK download size in README.md")
+        self.assertIn(size[1], page)
+        template = (ROOT / ".github/ISSUE_TEMPLATE/bug-report.yml").read_text(encoding="utf-8")
+        self.assertIn(f"placeholder: {version[1]}\n", template)
         self.assertEqual((ROOT / "docs/releases/latest.png").read_bytes(),
                          (ROOT / "site/assets/release-qr.png").read_bytes())
+
+    def test_current_installation_links_use_the_stable_apk(self):
+        # The test report separately links each historical APK to the measurements for that version.
+        for path in ("README.md", "site/index.html", "docs/README.md", "docs/RELEASE.md",
+                     "docs/PROGRESS.md", "docs/TASKS.md", "docs/WEBSITE.md"):
+            with self.subTest(path=path):
+                downloads = re.findall(r'https://github\.com/[^"\s)]+\.apk\b', prose(ROOT / path))
+                self.assertEqual(set(downloads), {APK})
 
 
 if __name__ == "__main__":

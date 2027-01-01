@@ -285,3 +285,9 @@
 - The [search cache](https://github.com/shresthashim/suna/pull/63) restores loaded pages and list position. The same query and category share an in-flight call.
 - [Save to Music](https://github.com/shresthashim/suna/pull/64) publishes the finished recording under Music/Suna. The [online song menu](https://github.com/shresthashim/suna/pull/65) offers a search for artist-enabled downloads. [Android checks](TEST_REPORT.md#online-search-and-device-downloads) cover file contents, access and playback with online music disabled.
 - Recorded the [engineering review](ENGINEERING_REVIEW.md) and added core coverage, wrapper verification and a disposable emulator [update check](../tools/README.md#verify-a-signed-update).
+
+## 2027-01-01 · Suna 1.1.0
+
+- Published [1.1.0](https://github.com/shresthashim/suna/releases/tag/v1.1.0) from [0549832](https://github.com/shresthashim/suna/commit/054983226d31ef4599e1ee8b29ef347aff2661cb) as the latest stable GitHub APK. All six [mobile download links](TEST_REPORT.md#mobile-downloads-for-suna-110) delivered the signed file.
+- Passed 151 JVM tests and 64 Android tests on each of five emulator images. The [signed updates](TEST_REPORT.md#android-playback-and-upgrades) kept an existing playlist on Android 8.0, 9, 10, 14 and 17. [Physical device checks](RELEASE.md) remain open.
+- Verified a 24-bit, 96 kHz FLAC file after saving. Fixed the source label on devices where Android reports decoded PCM. A [live Audius transfer](TEST_REPORT.md#public-audius-transfer-on-android-14) also matched the original file and played from local storage.
