@@ -30,10 +30,14 @@ To review a capture, use the run ID shown in Actions and check out the matching 
 ```sh
 capture=$(mktemp -d)
 gh run download "$RUN_ID" --name suna-profiles --dir "$capture"
+./gradlew :app:assembleProfile
+python3 tools/import_profiles.py --check "$capture" --apk app/build/outputs/apk/profile/app-profile.apk
 git diff --no-index app/src/main/baselineProfiles "$capture"
 ```
 
-A difference produces exit status 1. Review both files together. After accepting a capture, replace the two files under `app/src/main/baselineProfiles/`, run `./gradlew verifyRelease` and check the measured build. See [Android’s Baseline Profile guide](https://developer.android.com/topic/performance/baselineprofiles/create-baselineprofile) for the distinction between capturing journeys and measuring performance on a physical device.
+The diff command returns 1 when the text files differ. The profile check returns an error for missing or duplicate rules, non-Suna entries, missing startup flags or descriptors absent from the APK. Omit `"$capture"` to check the committed pair. Without `--apk`, the check only validates the two text files.
+
+Review both files together. After accepting a capture, replace the two files under `app/src/main/baselineProfiles/`, run `./gradlew verifyRelease` and check the measured build. See [Android’s Baseline Profile guide](https://developer.android.com/topic/performance/baselineprofiles/create-baselineprofile) for the distinction between capturing journeys and measuring performance on a physical device.
 
 ### Collect locally
 
@@ -49,7 +53,7 @@ python3 tools/import_profiles.py --apk app/build/outputs/apk/profile/app-profile
 
 The startup journey allows up to 30 iterations, and the longer playback journey allows up to 40. These are limits for future profile collection. They do not change the five timed iterations in each benchmark or the historical results below.
 
-The unminified capture variant keeps class names intact and excludes Suna’s previous profile rules. The release, preview and minified benchmark builds share the committed rules. Add the Android SDK command-line tools to your path so the importer can run `profgen`. The first journey records startup and access to Home. The second selects a local recording, pauses it, opens the queue, uses system Back, scrolls and searches. The importer merges ART flags by descriptor, limits additions to Suna classes and writes startup and baseline rules into `app/src/main/baselineProfiles`. Libraries can contribute their own rules separately. R8 rewrites the profiles for the minified target. Regenerate them after changing the main journeys.
+The unminified capture variant keeps class names intact and excludes Suna’s previous profile rules. The release, preview and minified benchmark builds share the committed rules. Use Android SDK Command-line Tools 20.0 for `profgen print`. On Linux or macOS, run `sdkmanager "cmdline-tools;20.0"` and prepend `$ANDROID_HOME/cmdline-tools/20.0/bin` to `PATH` if your default tools lack that command. The first journey records startup and access to Home. The second selects a local recording, pauses it, opens the queue, uses system Back, scrolls and searches. The importer merges ART flags by descriptor, limits additions to Suna classes and writes startup and baseline rules into `app/src/main/baselineProfiles`. Libraries can contribute their own rules separately. R8 rewrites the profiles for the minified target. Regenerate them after changing the main journeys.
 
 The fixture inserts 48 silent twelve-second WAVs, grants read access to audio for the benchmark install and removes the URIs it created at teardown. Use a clean test library to keep results comparable. A host interruption can prevent teardown. Check the owner package and identifier before removing any residual test items.
 

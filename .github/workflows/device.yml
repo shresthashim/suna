@@ -47,6 +47,16 @@ jobs:
             echo "$ANDROID_HOME/emulator"
           } >> "$GITHUB_PATH"
 
+      - name: Check that the profile verifier can match methods against an APK
+        if: inputs.suite == 'profiles'
+        run: |
+          set -euo pipefail
+          # The runner's default command-line tools may predate profgen print.
+          sdkmanager --install "cmdline-tools;20.0"
+          bin="$ANDROID_HOME/cmdline-tools/20.0/bin"
+          "$bin/profgen" --help 2>&1 | grep -E '^[[:space:]]*print -'
+          echo "$bin" >> "$GITHUB_PATH"
+
       - name: Build the app and test APKs before starting the emulator
         run: |
           set -euo pipefail

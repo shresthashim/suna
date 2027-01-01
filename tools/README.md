@@ -16,6 +16,7 @@ The Python suite checks test-report parsing, release verification, local Markdow
 | --- | --- |
 | [junit_report.py](junit_report.py) | Reads the Gradle XML for both JVM suites. Prints a Markdown table and rejects missing, duplicate, failed or skipped results. |
 | [device_report.py](device_report.py) | Checks a [connected or direct run](../docs/COMPATIBILITY.md#run-the-apks-directly) against the running test device and prints a JSON summary. Keep raw device logs private. |
+| [import_profiles.py --check](import_profiles.py) | Checks the two [startup and baseline profiles](../docs/PERFORMANCE.md#collect-profiles-on-github) without changing them. Add `--apk` to verify class and method matches. |
 | [benchmark_report.py](benchmark_report.py) | Reads an AndroidX benchmark JSON file and writes numeric measurements to a new file. See [performance](../docs/PERFORMANCE.md). |
 | [verify_artifacts.py](verify_artifacts.py) | Checks package contents, permissions and signing state after the [debug and release builds](../docs/RELEASE.md#build-and-inspect-locally). |
 | [verify_github.py](verify_github.py) | Checks a [downloaded stable APK](../docs/RELEASE.md#verify-a-github-download) against its release version, Git revision, checksum and signing certificate history. |
