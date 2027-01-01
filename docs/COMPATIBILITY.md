@@ -8,6 +8,8 @@ These checks used Android emulators. The playback and benchmark tables use test 
 
 The live Android 14 Audius check passed. The YouTube Music check stopped at sign-in. [Live transfer results](TEST_REPORT.md#live-file-requests-and-aac) document separate checks using the Kotlin client on Linux.
 
+The [signed upgrade checks](TEST_REPORT.md#signed-updates-from-121) installed 1.2.2 over the public 1.2.1 APK on all five versions. Each retained the app UID, the existing playlist, completed onboarding and the offline setting.
+
 ## Suna 1.2.1
 
 [Five Android runs](TEST_REPORT.md#parallel-downloads-on-android) each passed 79 tests on Android 8.0, 9, 10, 14 and 17. The fixtures covered two-part transfers, a change of source between requests, a single restart, verified Opus packets, storage errors and offline playback. [Live timings](TEST_REPORT.md#download-speed-and-audio-quality) came from the Kotlin client on Linux.
