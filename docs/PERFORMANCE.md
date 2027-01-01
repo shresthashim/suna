@@ -2,6 +2,21 @@
 
 ## Current checks and scope
 
+### Profile refresh · 1 January 2027
+
+The [Android 14 collector](https://github.com/shresthashim/suna/actions/runs/53014934026) ran the launch and listening journeys on a disposable AOSP x86_64 emulator. The unminified APK used the [same application code](https://github.com/shresthashim/suna/commit/559af1e621cd8e507b28c392f6876240b0c64ff0) as the [54-case device checks](TEST_REPORT.md#read-only-playback-and-library-state).
+
+| Rules | Previous file matched in this APK | Refreshed file matched in this APK |
+| --- | ---: | ---: |
+| [Startup](../app/src/main/baselineProfiles/startup-prof.txt) | 989 of 1,155 | 1,584 of 1,584 |
+| [Combined baseline](../app/src/main/baselineProfiles/baseline-prof.txt) | 1,281 of 1,622 | 2,219 of 2,219 |
+
+Android SDK `profgen print` checked the exact class and method descriptors against the capture APK. The baseline includes startup rules, so the two counts overlap. These counts show which rules apply to this build. Startup speed and battery impact still need measurements on physical hardware.
+
+The release, preview and minified benchmark builds share the committed rules. The capture build excludes previous Suna rules, so a new collection starts independently. Libraries can contribute their own profiles.
+
+### Suna 1.0.0 measurements
+
 Both Suna 1.0.0 debug runs used Android 14 on x86_64 with the emulator capped at 4,224 MiB. Each cell shows one observation. These timings depend on the host and tell us little about streaming startup or physical devices.
 
 | Build | Return to Watch | 2,000-entry queue | Rebuffers | Underruns |
@@ -14,6 +29,13 @@ The [Android 12 run for 0.2.0](measurements/connected/api31-0.2.json) measured a
 Keep Gradle and the emulator separate on memory-constrained hosts. The [direct APK workflow](COMPATIBILITY.md#run-the-apks-directly) builds first and runs the device afterward. The following profiles and larger library measurements retain their original dates and workloads.
 
 ## Reproduce a profile
+
+Local APK checks require Android SDK Command-line Tools 20.0. The [hosted workflow](../.github/workflows/device.yml) installs this version and checks for `profgen print` before building. If your local tools lack that command, use the following setup on Linux or macOS.
+
+```sh
+sdkmanager "cmdline-tools;20.0"
+export PATH="$ANDROID_HOME/cmdline-tools/20.0/bin:$PATH"
+```
 
 ### Collect profiles on GitHub
 
@@ -51,9 +73,10 @@ python3 tools/import_profiles.py --apk app/build/outputs/apk/profile/app-profile
   -Pandroid.testInstrumentationRunnerArguments.class=com.suna.measure.MeasureSuna
 ```
 
-The startup journey allows up to 30 iterations, and the longer playback journey allows up to 40. These are limits for future profile collection. They do not change the five timed iterations in each benchmark or the historical results below.
+1. The startup journey launches Suna and checks access to Home, with up to 30 iterations.
+2. The listening journey selects a local recording, pauses it, opens the queue, uses system Back, scrolls the library and searches. It allows up to 40 iterations.
 
-The unminified capture variant keeps class names intact and excludes Suna’s previous profile rules. The release, preview and minified benchmark builds share the committed rules. Use Android SDK Command-line Tools 20.0 for `profgen print`. On Linux or macOS, run `sdkmanager "cmdline-tools;20.0"` and prepend `$ANDROID_HOME/cmdline-tools/20.0/bin` to `PATH` if your default tools lack that command. The first journey records startup and access to Home. The second selects a local recording, pauses it, opens the queue, uses system Back, scrolls and searches. The importer merges ART flags by descriptor, limits additions to Suna classes and writes startup and baseline rules into `app/src/main/baselineProfiles`. Libraries can contribute their own rules separately. R8 rewrites the profiles for the minified target. Regenerate them after changing the main journeys.
+The importer merges ART flags by descriptor and writes Suna’s two profiles into `app/src/main/baselineProfiles`. R8 rewrites them for the minified target. Regenerate them after changing the main journeys. Timed benchmarks continue to use five measured iterations.
 
 The fixture inserts 48 silent twelve-second WAVs, grants read access to audio for the benchmark install and removes the URIs it created at teardown. Use a clean test library to keep results comparable. A host interruption can prevent teardown. Check the owner package and identifier before removing any residual test items.
 

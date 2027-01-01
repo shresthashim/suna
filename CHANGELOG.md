@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Online lyrics now have a second consent check in the catalog. A late result cannot repopulate the lyrics cache after online music is turned off.
+- Refreshed the [startup and playback profiles](docs/PERFORMANCE.md#profile-refresh--1-january-2027) for the current player.
 - The [Kotlin core](docs/ARCHITECTURE.md#where-to-make-a-change) can be tested with a JDK alone. Contributors can [run Android, packaging and website checks](tools/README.md#github-actions) on demand.
 
 The current [stable download](https://github.com/shresthashim/suna/releases/latest/download/suna.apk) is still 1.0.0.
