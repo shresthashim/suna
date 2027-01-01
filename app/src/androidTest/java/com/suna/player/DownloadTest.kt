@@ -1,0 +1,246 @@
+package com.suna.player
+
+import android.net.Uri
+import android.os.Build
+import android.provider.MediaStore
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.core.content.FileProvider
+import androidx.core.net.toUri
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.suna.player.data.*
+import com.suna.player.design.SunaTheme
+import com.suna.player.online.*
+import com.suna.player.playback.SessionLink
+import com.suna.player.ui.*
+import java.io.File
+import java.io.IOException
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+class DownloadTest {
+    @get:Rule val screen = createAndroidComposeRule<ComponentActivity>()
+    private val app get() = ApplicationProvider.getApplicationContext<Suna>()
+
+    // Four seconds of silence. No catalog, cover, audio or test file is fetched over a network.
+    private val wave = ByteBuffer.allocate(44 + 4 * 48_000 * 4).order(ByteOrder.LITTLE_ENDIAN).apply {
+        put("RIFF".toByteArray()).putInt(capacity() - 8).put("WAVEfmt ".toByteArray()).putInt(16)
+        putShort(1).putShort(2).putInt(48_000).putInt(192_000).putShort(4).putShort(16)
+        put("data".toByteArray()).putInt(capacity() - 44)
+    }.array()
+    private val song = streamResult("sunafile", "Amber light", "Mira", "", 4, null)!!.copy(downloadable = true)
+    private val original = Original(song, OriginalType.Wave, wave.size.toLong())
+    private val transfer: OriginalTransfer = { file, destination, progress ->
+        val input = wave.inputStream().buffered()
+        input.checkContainer(file.type)
+        destination { out -> copyOriginal(input, out, file.bytes, { true }, progress) }
+    }
+
+    private fun newDocument(): Pair<File, Uri> {
+        val root = File(app.cacheDir, "download-checks").also { it.mkdirs() }
+        val file = File.createTempFile("Suna", ".wav", root)
+        return file to FileProvider.getUriForFile(app, app.packageName + ".testdocuments", file)
+    }
+
+    private fun online(value: Boolean) = runBlocking {
+        app.settings.set(Pref.online, value)
+        withTimeout(8_000) { app.settings.values.first { it?.get(Pref.online) == value } }
+        Unit
+    }
+
+    @Test fun pickerPreservesTheOriginalAndRejectsEveryNonemptyDestination() {
+        val (file, uri) = newDocument()
+        try {
+            val result = runBlocking { app.saveToDevice(original, uri, { true }, transfer) {} }
+            assertFalse(result.inMusic)
+            assertEquals(file.name, result.file.file)
+            assertEquals(16, result.audio?.bitDepth)
+            assertEquals(48_000, result.audio?.rate)
+            assertArrayEquals(wave, file.readBytes())
+            assertThrows(IOException::class.java) {
+                runBlocking { app.saveToDevice(original, uri, { true }, transfer) {} }
+            }
+            assertArrayEquals(wave, file.readBytes())
+        } finally {
+            file.delete()
+        }
+    }
+
+    @Test fun pickerRollsBackInterruptedTransfersAndOptOutPreventsTheWrite() {
+        val (file, uri) = newDocument()
+        try {
+            val partial: OriginalTransfer = { _, destination, _ ->
+                destination { out -> out.write(wave, 0, 128); throw IOException("Interrupted") }
+            }
+            assertThrows(IOException::class.java) {
+                runBlocking { app.saveToDevice(original, uri, { true }, partial) {} }
+            }
+            assertEquals(0L, file.length())
+            var called = false
+            val forbidden: OriginalTransfer = { _, _, _ -> called = true }
+            assertThrows(IOException::class.java) {
+                runBlocking { app.saveToDevice(original, uri, { false }, forbidden) {} }
+            }
+            assertThrows(IOException::class.java) {
+                runBlocking {
+                    app.saveToDevice(original.copy(track = song.copy(downloadable = false)), uri, { true }, forbidden) {}
+                }
+            }
+            assertFalse(called)
+            assertEquals(0L, file.length())
+        } finally {
+            file.delete()
+        }
+    }
+
+    @Test fun interruptedMusicSaveIsRemovedAndRepeatedSavesUseDifferentFiles() {
+        if (Build.VERSION.SDK_INT < 29) {
+            assertThrows(IOException::class.java) {
+                runBlocking { app.saveToDevice(original, null, { true }, transfer) {} }
+            }
+            return
+        }
+        val resolver = app.contentResolver
+        val name = "Suna" + System.nanoTime()
+        val unique = original.copy(track = song.copy(item = Item(song.item.media.copy(title = name))))
+        val target = MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        fun matchingRows(): Int {
+            @Suppress("DEPRECATION")
+            val selection = MediaStore.setIncludePending(target)
+            return resolver.query(selection, arrayOf("_id"), "_display_name LIKE ?",
+                arrayOf("%$name%"), null)!!.use { it.count }
+        }
+        assertEquals(0, matchingRows())
+        val partial: OriginalTransfer = { _, destination, _ ->
+            destination { out ->
+                out.write(wave, 0, 1024)
+                assertEquals(1, matchingRows())
+                throw IOException("Connection lost")
+            }
+        }
+        assertThrows(IOException::class.java) {
+            runBlocking { app.saveToDevice(unique, null, { true }, partial) {} }
+        }
+        assertEquals(0, matchingRows())
+        val owned = mutableListOf<Uri>()
+        try {
+            repeat(2) {
+                val result = runBlocking { app.saveToDevice(unique, null, { true }, transfer) {} }
+                owned += result.file.uri.toUri()
+                assertTrue(result.inMusic)
+                assertTrue(result.file.file.contains(name))
+            }
+            assertNotEquals(owned[0], owned[1])
+            assertEquals(2, matchingRows())
+            for (uri in owned) assertArrayEquals(wave, resolver.openInputStream(uri)!!.use { it.readBytes() })
+        } finally {
+            owned.forEach { resolver.delete(it, null, null) }
+        }
+    }
+
+    @Test fun saveFromOnlineResultsThenPlayTheLocalFileWithOnlineMusicOff() {
+        val initial = runBlocking { app.settings.read()[Pref.online] }
+        val fresh = InstrumentationRegistry.getArguments().getString("sunaFreshInstall") == "true"
+        if (fresh) assertFalse(app.access().audio)
+        val model = screen.runOnUiThread { ViewModelProvider(screen.activity)[Model::class.java] }
+        val activity = screen.activity
+        val search = OnlineSearch(app.music, app.catalog, activity.lifecycleScope) { target, _, _ ->
+            assertEquals(Discovery.Search("Amber", Scope.Downloads), target)
+            OnlinePage(songs = listOf(song))
+        }
+        val download = OnlineDownload(model, activity.lifecycleScope, { original }, transfer)
+        val pickerFile = if (Build.VERSION.SDK_INT < 29) newDocument() else null
+        val link = screen.runOnUiThread { SessionLink(app) }
+        var published: Uri? = null
+        try {
+            online(true)
+            runBlocking { withTimeout(10_000) { app.engine.filterNotNull().first().awaitRestored() } }
+            screen.setContent {
+                CompositionLocalProvider(LocalModel provides model) {
+                    SunaTheme(model.options) {
+                        Surface(Modifier.fillMaxSize()) {
+                            Box(Modifier.systemBarsPadding()) {
+                                OnlineScreen(search, download)
+                                DownloadProgress(download)
+                            }
+                        }
+                    }
+                }
+            }
+            screen.waitUntil(8_000) { model.options[Pref.online] }
+            screen.runOnUiThread { search.open(Discovery.Search("Amber", Scope.Downloads)) }
+            screen.onNodeWithContentDescription("Download Amber light").assertIsDisplayed().performClick()
+            screen.onNodeWithText("Download original").assertIsDisplayed()
+            screen.onNode(isDialog()).captureFixture("download-offer")
+            if (pickerFile != null) {
+                screen.onNodeWithText("Choose location").performClick()
+                screen.runOnIdle {
+                    val request = checkNotNull(model.picker.pending)
+                    assertEquals(original.filename, request.name)
+                    model.picker.started(request)
+                    download.save(checkNotNull(model.picker.finish()).id, pickerFile.second)
+                }
+            } else {
+                screen.onNodeWithText("Save to Music").performClick()
+            }
+            screen.waitUntil(12_000) { download.saved != null }
+            val receipt = screen.runOnIdle { checkNotNull(download.saved) }
+            val uri = receipt.file.uri.toUri()
+            if (receipt.inMusic) published = uri
+            assertArrayEquals(wave, app.contentResolver.openInputStream(uri)!!.use { it.readBytes() })
+            screen.onNodeWithText("PCM · 16-bit · 48 kHz · Stereo").assertIsDisplayed()
+            if (receipt.inMusic) {
+                screen.waitUntil(15_000) { model.library.byId.containsKey(receipt.file.uri) }
+                screen.onNodeWithText("Play now").assertIsDisplayed()
+            }
+            screen.onNode(isDialog()).captureFixture("download-saved")
+            screen.onNodeWithText("Done").performClick()
+            online(false)
+            val local = if (receipt.inMusic) {
+                val snapshot = runBlocking { app.catalog.snapshot() }
+                assertTrue(snapshot.hasDownloads)
+                collection(snapshot.items, "Downloads").single { it.uri == receipt.file.uri }
+            } else Item(receipt.file)
+            assertFalse(local.online)
+            if (fresh) assertFalse(app.access().audio)
+            screen.runOnIdle { model.play(listOf(local)) }
+            runBlocking {
+                withTimeout(12_000) {
+                    app.engine.filterNotNull().first().transport.first {
+                        it.playing && it.current?.uri == receipt.file.uri
+                    }
+                }
+            }
+        } finally {
+            screen.runOnUiThread {
+                app.engine.value?.player?.let { it.pause(); it.clearMediaItems() }
+                download.cancel()
+                search.disable()
+                link.close()
+            }
+            published?.let { app.contentResolver.delete(it, null, null) }
+            pickerFile?.first?.delete()
+            online(initial)
+            app.catalog.scan(change = true)
+        }
+    }
+}
