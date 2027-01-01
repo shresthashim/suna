@@ -73,9 +73,10 @@ class DownloadTest {
     @Test fun pickerPreservesTheOriginalAndRejectsEveryNonemptyDestination() {
         val (file, uri) = newDocument()
         try {
-            val result = runBlocking { app.saveToDevice(original, uri, { true }, transfer) {} }
+            val result = runBlocking { app.saveToDevice(original.copy(bytes = -1), uri, { true }, transfer) {} }
             assertFalse(result.inMusic)
             assertEquals(file.name, result.file.file)
+            assertEquals(wave.size.toLong(), result.file.size)
             assertEquals(16, result.audio?.bitDepth)
             assertEquals(48_000, result.audio?.rate)
             assertArrayEquals(wave, file.readBytes())
@@ -287,11 +288,13 @@ class DownloadTest {
     // Separate manual check for a fixed CC0 test recording. No local metadata enters a request.
     private fun checkPublicDownload(model: Model) {
         check(Build.VERSION.SDK_INT >= 29 && !app.access().audio)
+        val expectedBytes = 9_216_078L
         val file = runBlocking {
             withTimeout(60_000) {
                 val source = app.audius.inspectOriginal("audius:ygxPzlr")
                 assertEquals(OriginalType.Wave, source.type)
-                assertEquals(9_216_078L, source.bytes)
+                // Some Audius servers omit Content-Length on HEAD. Always check the saved file.
+                if (source.bytes != -1L) assertEquals(expectedBytes, source.bytes)
                 app.saveToDevice(source, null, { app.onlineEnabled }, app.audius::saveOriginal) {}
             }
         }
@@ -299,6 +302,7 @@ class DownloadTest {
         try {
             online(false)
             assertTrue(file.inMusic)
+            assertEquals(expectedBytes, file.file.size)
             assertFalse(app.access().audio)
             assertEquals(48_000, file.audio?.rate)
             assertEquals(2, file.audio?.channels)
