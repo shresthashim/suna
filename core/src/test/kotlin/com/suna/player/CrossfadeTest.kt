@@ -8,6 +8,64 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 class CrossfadeTest {
+    @Test fun aHandoffIsIndependentOfDecoderChunkBoundaries() {
+        fun mix(chunks: List<Int>): ByteArray {
+            val fade = tail()
+            assertNull(fade.finish("b", 8000, 2))
+            fade.start("b", 0, 5_000_000, 8000, 2)
+            val output = ByteBuffer.allocate(chunks.sum() * 4)
+            chunks.forEach { frames ->
+                val block = pcm(frames, -10000)
+                fade.process(block, block.remaining())
+                output.put(block)
+            }
+            assertEquals(8000L, fade.mixedFrames)
+            return output.array()
+        }
+        assertArrayEquals(mix(listOf(8200)), mix(listOf(1, 2047, 1000, 4951, 201)))
+    }
+
+    @Test fun unsupportedAndLateStartsNeverHoldAudio() {
+        fun passthrough(rate: Int = 8000, channels: Int = 2, start: Long = 4_000_000,
+            duration: Long = 5_000_000, seconds: Int = 1, frames: Int = 8000) {
+            val fade = Crossfade()
+            fade.request = Overlap("a", "b", seconds)
+            fade.start("a", start, duration, rate, channels)
+            val buffer = pcm(frames, -1024, channels)
+            val bytes = buffer.remaining()
+            assertNull(fade.beforeInput(bytes))
+            fade.process(buffer, bytes)
+            assertEquals(bytes, buffer.remaining())
+            assertNull(fade.finish("b", rate, channels))
+            assertEquals(0L, fade.mixedFrames)
+        }
+        passthrough(rate = 96000)
+        passthrough(rate = 4000)
+        passthrough(channels = 6)
+        passthrough(duration = 0)
+        passthrough(duration = 86_400_000_001L)
+        passthrough(duration = 2_900_000, start = 1_900_000)
+        passthrough(start = 4_500_000)
+        passthrough(start = 0, frames = 100)
+        passthrough(seconds = 0)
+        passthrough(seconds = 5)
+        passthrough(frames = 10001)
+    }
+
+    @Test fun excessDataAndShortTailsReturnEveryFrameExactlyOnce() {
+        val fade = tail()
+        assertFalse(fade.isSelectedBoundary(0))
+        assertEquals(32000, checkNotNull(fade.beforeInput(8004)).remaining())
+        assertNull(fade.beforeInput(8004))
+        assertNull(fade.finish("b", 8000, 2))
+        fade.start("a", 4_000_000, 5_000_000, 8000, 1)
+        val short = pcm(3999, 1400, 1)
+        fade.process(short, short.remaining())
+        val restored = checkNotNull(fade.finish("b", 8000, 1))
+        assertEquals(7998, restored.remaining())
+        while (restored.hasRemaining()) assertEquals(1400, restored.short.toInt())
+    }
+
     private fun pcm(frames: Int, sample: Int, channels: Int = 2): ByteBuffer {
         val data = ByteBuffer.allocate(frames * channels * 2).order(ByteOrder.nativeOrder())
         repeat(frames * channels) { data.putShort(sample.toShort()) }

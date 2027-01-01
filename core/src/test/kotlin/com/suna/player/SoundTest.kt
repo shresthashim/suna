@@ -8,6 +8,61 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class SoundTest {
+    @Test fun monoNormalizationNeverBoostsSilenceOrQuietIntrosAndReleasesAfterPeaks() {
+        val stage = PcmStage(8000, 1)
+        val sound = Sound(enabled = true, normalize = true)
+        fun block(sample: Int, frames: Int): ByteBuffer {
+            val input = ByteBuffer.allocate(frames * 2)
+            repeat(frames) { input.putShort(sample.toShort()) }
+            input.flip()
+            val output = ByteBuffer.allocate(input.remaining())
+            val peak = stage.process(input, output, sound, null, false)
+            assertTrue(peak in 0f..1f)
+            assertEquals(frames * 2, output.position())
+            return output.flip()
+        }
+        assertEquals(0, block(0, 1000).short.toInt())
+        val intro = block(500, 8000)
+        while (intro.hasRemaining()) assertEquals(500, intro.short.toInt())
+        val dense = block(28000, 16000)
+        assertTrue(dense.getShort(0) > 27000)
+        assertTrue(dense.getShort(dense.limit() - 2).toInt() in 13752..13773)
+        val release = block(500, 32000)
+        assertTrue(release.getShort(0).toInt() in 230..260)
+        assertEquals(500, release.getShort(release.limit() - 2).toInt())
+    }
+
+    @Test fun replayGainIsBoundedAndDisabledProfilesStayTransparent() {
+        val bytes = ByteBuffer.allocate(32000).apply { repeat(16000) { putShort(6000) } }.array()
+        fun last(gain: Float, profile: Sound = Sound(true, normalize = true)): Int {
+            val output = ByteBuffer.allocate(bytes.size)
+            PcmStage(8000, 1).process(ByteBuffer.wrap(bytes), output, profile, gain, true)
+            return output.getShort(bytes.size - 2).toInt()
+        }
+        assertEquals(6000, last(6f, Sound(enabled = true)))
+        assertEquals(6000, last(Float.NaN))
+        assertEquals(6000, last(Float.POSITIVE_INFINITY))
+        assertEquals(last(6f), last(30f))
+        assertEquals(last(-18f), last(-70f))
+        assertTrue(last(-6f) in 3000..3010)
+    }
+
+    @Test fun equalizationAndLevelingDoNotDependOnTheDecoderBufferSize() {
+        val input = Random(7).nextBytes(48000)
+        val sound = Sound(enabled = true, bass = -3, treble = 4, preamp = 1, loudness = 2, normalize = true)
+        val stage = PcmStage(48000, 2)
+        val split = ByteBuffer.allocate(input.size)
+        var start = 0
+        while (start < input.size) {
+            val count = minOf(1028, input.size - start)
+            stage.process(ByteBuffer.wrap(input, start, count), split, sound, null, true)
+            start += count
+        }
+        assertArrayEquals(render(input, sound).array(), split.array())
+        assertEquals("Custom", Sound(true, bands = List(9) { 1 }).preset)
+        assertEquals(Sound(), Sound.parse("1,2,3"))
+    }
+
     private fun render(bytes: ByteArray, sound: Sound, meter: Boolean = true): ByteBuffer {
         val out = ByteBuffer.allocate(bytes.size)
         val peak = PcmStage(48000, 2).process(ByteBuffer.wrap(bytes), out, sound, null, meter)

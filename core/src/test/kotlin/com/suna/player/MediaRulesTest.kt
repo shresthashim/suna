@@ -6,6 +6,32 @@ import org.junit.Test
 import kotlin.random.Random
 
 class MediaRulesTest {
+    @Test fun audioFileSizesUseDecimalUnitsAndUnknownLengthIsExplicit() {
+        assertEquals("Unknown size", fileSize(-1))
+        assertEquals("Unknown size", fileSize(0))
+        assertEquals("1.0 KB", fileSize(1_000))
+        assertEquals("1.0 MB", fileSize(1_000_000))
+        assertEquals("268.4 MB", fileSize(256L * 1024 * 1024))
+        assertEquals("1.00 GB", fileSize(1_000_000_000))
+    }
+
+    @Test fun typoToleranceAcceptsOnlyASingleEditWithinTheWordSlice() {
+        val target = "a sunset song"
+        for (query in listOf("sunset", "snuset", "sunsets", "unset", "susset", "sunse")) {
+            assertTrue(query, near(query, target, 2, 8))
+        }
+        for (query in listOf("sun", "sunny", "sunnestx", "ssunsee", "usnest", "moonset")) {
+            assertFalse(query, near(query, target, 2, 8))
+        }
+        assertFalse(near("abc", "abc"))
+        assertTrue(Query("सुन रात").matches(searchable("रात 🎧 सुन")))
+        assertTrue(Query("Ⅱ ½").matches(searchable("Ⅱ • ½")))
+        assertFalse(Query("sunsets").matches(""))
+        assertEquals(1000, resumeAt(1000, 0))
+        assertEquals(8000, resumeAt(8000, 10000))
+        assertEquals(0, resumeAt(8001, 10000))
+    }
+
     @Test fun musicVideoRequiresSomeEvidence() {
         assertFalse(likelyMusicVideo("VID_001.mov", "DCIM", 180_000, ""))
         assertFalse(likelyMusicVideo("notes.mp4", "Music", 100, ""))
