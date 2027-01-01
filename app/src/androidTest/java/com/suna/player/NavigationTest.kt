@@ -11,6 +11,7 @@ import android.os.SystemClock
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.analytics.AnalyticsListener
+import androidx.media3.ui.compose.state.PresentationState
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import androidx.compose.ui.test.*
@@ -19,9 +20,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import com.suna.player.ui.Model
 import com.suna.player.ui.Page
+import com.suna.player.ui.observeOnMain
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.suna.player.data.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.first
 import org.junit.Assert.*
@@ -235,6 +240,14 @@ class NavigationTest {
     private fun checkReturnToWatch(app: Suna) {
         val engine = checkNotNull(app.engine.value)
         val player = engine.player
+        // Register from the UI, then cancel from instrumentation, as during a screen teardown.
+        runBlocking {
+            val observer = screen.runOnUiThread {
+                launch(Dispatchers.Unconfined) { PresentationState().observeOnMain(player) }
+            }
+            assertTrue(observer.isActive)
+            observer.cancelAndJoin()
+        }
         screen.runOnUiThread {
             player.seekTo(3900)
             player.play()
