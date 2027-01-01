@@ -72,6 +72,11 @@ internal class OnlineDownload(
         }
     }
 
+    fun chooseFormat(format: DownloadFormat) {
+        val current = offer ?: return
+        if (format in current.choices) offer = current.choose(format)
+    }
+
     fun chooseLocation() {
         val original = offer ?: return
         offer = null
@@ -167,8 +172,25 @@ private fun DownloadOffer(file: Original, download: OnlineDownload) {
                 Line(file.track.item.title, max = 2)
                 Small(file.track.item.artist, max = 2)
                 Spacer(Modifier.height(12.dp))
-                val size = if (file.bytes > 0) fileSize(file.bytes) else "Up to 256 MiB"
-                val format = if (youtube && file.type == OriginalType.M4a) "M4A (AAC)" else file.type.extension.uppercase()
+                if (file.choices.size > 1) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        file.choices.forEach { choice ->
+                            val label = if (choice.type == OriginalType.Opus) "Opus" else "M4A"
+                            Pill(label, choice.type == file.type) { download.chooseFormat(choice) }
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
+                val size = when {
+                    file.bytes <= 0 -> "Up to 256 MiB"
+                    file.repackOpus -> "≈ " + fileSize(file.bytes)
+                    else -> fileSize(file.bytes)
+                }
+                val format = when {
+                    file.repackOpus -> "Opus"
+                    youtube && file.type == OriginalType.M4a -> "M4A (AAC)"
+                    else -> file.type.extension.uppercase()
+                }
                 val rate = if (file.bitrate > 0) "  ·  " + ((file.bitrate + 500) / 1000) + " kbps" else ""
                 Text(format + rate + "  ·  " + size, color = colors.primary)
                 Spacer(Modifier.height(12.dp))

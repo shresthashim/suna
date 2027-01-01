@@ -3,6 +3,7 @@ package com.suna.player.online
 import com.suna.player.data.*
 import java.io.IOException
 import java.io.InterruptedIOException
+import java.net.SocketTimeoutException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import org.json.JSONArray
@@ -10,10 +11,14 @@ import org.json.JSONException
 import org.json.JSONObject
 
 /** These network addresses must never appear in a data class, a saved state or a log message. */
-internal class AudioFile(val address: String, val bytes: Long, val bitrate: Int)
+internal class AudioFile(val address: String, val format: DownloadFormat)
+
+private fun List<AudioFile>.bestFormats(): List<AudioFile> =
+    sortedByDescending { it.format.bitrate }.distinctBy { it.format.type }
+        .sortedByDescending { it.format.type == OriginalType.Opus && it.format.bitrate >= 96_000 }
 internal class Recording(
     val track: StreamResult,
-    val file: AudioFile?,
+    val files: List<AudioFile>,
     val manifest: String?,
     val master: Boolean,
     val ttl: Long,
@@ -30,12 +35,12 @@ internal fun backupSongs(json: String): OnlinePage? {
     return if (songs.isEmpty()) null else OnlinePage(songs)
 }
 
-private fun JSONObject.file(): AudioFile? {
+private fun JSONObject.file(type: OriginalType): AudioFile? {
     val address = try { directAudioAddress(optString("url")) } catch (_: UnavailableMusic) { return null }
     val size = optLong("contentLength", optLong("bytes", -1))
     if (size != -1L && size < 16) return null
     val bitrate = optInt("averageBitrate", optInt("bitrate")).takeIf { it in 1..2_000_000 } ?: 0
-    return AudioFile(address, size, bitrate)
+    return AudioFile(address, DownloadFormat(type, size, bitrate))
 }
 
 private fun JSONArray?.candidates(): List<JSONObject> {
@@ -54,29 +59,41 @@ internal fun playerRecording(id: String, response: JSONObject): Recording {
     val streams = response.optJSONObject("streamingData") ?: throw UnavailableMusic(MusicIssue.Service)
     if (streams.has("drmFamilies") || streams.has("licenseInfos")) throw UnavailableMusic()
     val formats = streams.optJSONArray("adaptiveFormats").candidates()
-    val file = formats.filter { fmt ->
-        val type = fmt.optString("mimeType")
+    val files = formats.filter { fmt ->
         val time = fmt.optLong("approxDurationMs", seconds * 1000)
-        type.startsWith("audio/mp4;") && type.contains("mp4a.") &&
-            !fmt.has("drmFamilies") && !fmt.has("licenseInfos") && !fmt.optBoolean("isDrc") &&
+        !fmt.has("drmFamilies") && !fmt.has("licenseInfos") && !fmt.optBoolean("isDrc") &&
             !fmt.has("width") && !fmt.has("height") &&
             fmt.optJSONObject("audioTrack")?.optBoolean("audioIsDefault", true) != false &&
             time in (seconds * 1000 - 3000)..(seconds * 1000 + 3000)
-    }.mapNotNull { it.file() }.maxByOrNull { it.bitrate }
+    }.mapNotNull {
+        val mime = it.optString("mimeType")
+        when {
+            mime.startsWith("audio/mp4;") && mime.contains("mp4a.") -> it.file(OriginalType.M4a)
+            mime.startsWith("audio/webm;") && mime.contains("opus") &&
+                it.optInt("audioChannels", 2) in 1..2 -> it.file(OriginalType.Opus)
+            else -> null
+        }
+    }.bestFormats()
     val manifest = streams.optString("hlsManifestUrl").takeIf(String::isNotEmpty)
-    if (file == null && manifest == null && formats.any { it.has("drmFamilies") || it.has("licenseInfos") })
+    if (files.isEmpty() && manifest == null && formats.any { it.has("drmFamilies") || it.has("licenseInfos") })
         throw UnavailableMusic()
-    return Recording(track, file, manifest, true, (streams.optLong("expiresInSeconds", 1800) - 90).coerceIn(0, 3600))
+    return Recording(track, files, manifest, true, (streams.optLong("expiresInSeconds", 1800) - 90).coerceIn(0, 3600))
 }
 
 internal fun backupRecording(id: String, json: String): Recording {
     val response = JSONObject(json)
     val track = response.songLabel()?.takeIf { youtubeId(it.item.uri) == id } ?: throw UnavailableMusic()
     val choices = response.optJSONArray("formats").candidates()
-    val file = choices.filter { it.optString("kind") == "m4a" }.mapNotNull { it.file() }.maxByOrNull { it.bitrate }
+    val files = choices.mapNotNull {
+        when (it.optString("kind")) {
+            "opus" -> it.file(OriginalType.Opus)
+            "m4a" -> it.file(OriginalType.M4a)
+            else -> null
+        }
+    }.bestFormats()
     val manifest = choices.filter { it.optString("kind") == "hls" }
         .maxWithOrNull(compareBy({ it.optBoolean("full") }, { it.optInt("bitrate") }))?.optString("url")
-    return Recording(track, file, manifest, false, 300)
+    return Recording(track, files, manifest, false, 300)
 }
 
 /** Retry a technical failure once. Explicit service decisions and cancellation are final. */
@@ -87,6 +104,7 @@ internal suspend fun <T : Any> withMusicFallback(primary: suspend () -> T, fallb
         val retry = when (error) {
             is CatalogError -> error.status in 500..599
             is UnavailableMusic -> error.issue == MusicIssue.Service
+            is SocketTimeoutException -> true
             is InterruptedIOException, is OriginalTooLarge, is DownloadUnavailable -> false
             is IOException, is JSONException -> true
             else -> false

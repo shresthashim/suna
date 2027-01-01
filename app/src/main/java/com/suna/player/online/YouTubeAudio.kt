@@ -3,6 +3,7 @@ package com.suna.player.online
 import com.suna.player.data.*
 import java.io.IOException
 import java.io.OutputStream
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.*
 import org.json.JSONObject
 
@@ -15,13 +16,15 @@ internal class YouTubeAudio(
     private val http: Http,
     private val enabled: () -> Boolean,
 ) {
-    private suspend fun <T : Any> resolve(id: String, use: suspend (Recording) -> T): T {
+    private suspend fun <T : Any> resolve(
+        id: String, canRetry: () -> Boolean = { true }, use: suspend (Recording) -> T,
+    ): T {
         require(videoIdPattern.matches(id))
         if (!enabled()) throw CatalogError(403)
         return withMusicFallback(
             primary = { use(playerRecording(id, player(id))) },
             fallback = {
-                if (enabled()) fallback(id)?.let { use(backupRecording(id, it)) } else null
+                if (enabled() && canRetry()) fallback(id)?.let { use(backupRecording(id, it)) } else null
             },
         )
     }
@@ -39,10 +42,10 @@ internal class YouTubeAudio(
         val id = youtubeId(uri) ?: throw DownloadUnavailable()
         return resolve(id) { recording ->
             val track = recording.track.copy(downloadable = true)
-            val file = recording.file
-            if (file != null) {
-                if (file.bytes > MAX_ORIGINAL) throw OriginalTooLarge()
-                Original(track, OriginalType.M4a, file.bytes, file.bitrate)
+            val choices = recording.files.map { it.format }.filter { it.bytes <= MAX_ORIGINAL }
+            if (recording.files.isNotEmpty()) {
+                val best = choices.firstOrNull() ?: throw OriginalTooLarge()
+                Original(track, best.type, best.bytes, best.bitrate, choices)
             } else {
                 // Confirm an audio-only VOD before asking the user for a destination.
                 recording.audio(id)
@@ -59,21 +62,15 @@ internal class YouTubeAudio(
         val id = youtubeId(original.track.item.uri) ?: throw DownloadUnavailable()
         // No expiring URLs survive the confirmation dialog or the system document picker.
         when (original.type) {
-            OriginalType.M4a -> {
-                val file = resolve(id) { it.file ?: throw UnavailableMusic(MusicIssue.Service) }
-                if (original.bytes > 0 && file.bytes > 0 && original.bytes != file.bytes) throw DownloadUnavailable()
-                http.request(file.address) { request, active ->
-                    request.setRequestProperty("Accept-Encoding", "identity")
-                    if (request.responseCode != 200) throw CatalogError(request.responseCode)
-                    if (audioType(request.contentType) != OriginalType.M4a) throw DownloadUnavailable()
-                    val size = request.contentLengthLong
-                    if (size > MAX_ORIGINAL) throw OriginalTooLarge()
-                    val expected = if (file.bytes > 0) file.bytes else original.bytes
-                    if (size == 0L || size > 0 && expected > 0 && size != expected) throw DownloadUnavailable()
-                    request.inputStream.buffered().use { input ->
-                        input.checkContainer(OriginalType.M4a)
-                        if (!active()) throw IOException()
-                        destination { out -> copyOriginal(input, out, if (size > 0) size else expected, active, progress) }
+            OriginalType.M4a, OriginalType.Opus -> {
+                val writing = AtomicBoolean()
+                resolve(id, canRetry = { !writing.get() }) { recording ->
+                    val file = recording.files.firstOrNull { it.format.type == original.type }
+                        ?: throw UnavailableMusic(MusicIssue.Service)
+                    transfer(file, original, progress) { copy ->
+                        // A technical retry can never open a second destination or repeat a partial write.
+                        if (!writing.compareAndSet(false, true)) throw IOException()
+                        destination(copy)
                     }
                 }
             }
@@ -95,6 +92,35 @@ internal class YouTubeAudio(
                 }
             }
             else -> throw DownloadUnavailable()
+        }
+    }
+
+    private suspend fun transfer(
+        file: AudioFile, original: Original, progress: (Long) -> Unit,
+        destination: (write: (OutputStream) -> Unit) -> Unit,
+    ) {
+        val expected = file.format.bytes.takeIf { it > 0 } ?: original.bytes
+        if (original.bytes > 0 && original.bytes != expected) throw DownloadUnavailable()
+        http.request(file.address) { request, active ->
+            request.setRequestProperty("Accept-Encoding", "identity")
+            if (request.responseCode != 200) throw CatalogError(request.responseCode)
+            val mime = request.contentType?.substringBefore(';')?.trim()?.lowercase()
+            if (original.repackOpus) {
+                if (mime != "audio/webm") throw DownloadUnavailable()
+            } else if (audioType(mime) != OriginalType.M4a) throw DownloadUnavailable()
+            val size = request.contentLengthLong
+            if (size > MAX_ORIGINAL) throw OriginalTooLarge()
+            if (size == 0L || size > 0 && expected > 0 && size != expected) throw DownloadUnavailable()
+            val total = if (size > 0) size else expected
+            request.inputStream.buffered().use { input ->
+                if (!original.repackOpus) input.checkContainer(OriginalType.M4a)
+                if (!active()) throw IOException()
+                destination { output ->
+                    if (original.repackOpus) {
+                        saveOpus(AudioInput(input, total, active, progress), output, original.track.item)
+                    } else copyOriginal(input, output, total, active, progress)
+                }
+            }
         }
     }
 }
