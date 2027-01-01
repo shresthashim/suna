@@ -162,7 +162,7 @@ private fun StartListening(current: Item?, stored: Map<String, Long>) {
     val model = ui
     if (current?.online == true) {
         Featured(current, stored[current.uri] ?: 0L, true, listOf(current))
-        RowAction("Online music", R.drawable.ic_radio, "Songs, playlists and artist downloads") { model.go(Page.Online) }
+        RowAction("Online music", R.drawable.ic_radio, "Search, play and download songs") { model.go(Page.Online) }
     } else Box(Modifier.widthIn(max = 640.dp).padding(horizontal = edge, vertical = 8.dp)) {
         RadioGraphic("Find your next song", "Search online") { model.go(Page.Online) }
     }

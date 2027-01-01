@@ -38,7 +38,7 @@ fun SwitchLine(title: String, value: Boolean, hint: String? = null, action: (Boo
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun Panels(online: OnlineSearch = ui.online) {
+internal fun Panels(online: OnlineSearch = ui.online, download: OnlineDownload = ui.download) {
     val model = ui
     val engine = model.engine
     val panel = model.panel ?: return
@@ -48,7 +48,7 @@ internal fun Panels(online: OnlineSearch = ui.online) {
         if (panel == Panel.Track) {
             model.pickedItem?.let { selected ->
                 key(selected.uri) {
-                    TrackMenu(model.library.byId[selected.uri] ?: selected, online, ::close)
+                    TrackMenu(model.library.byId[selected.uri] ?: selected, online, download, ::close)
                 }
             }
             return@ModalBottomSheet

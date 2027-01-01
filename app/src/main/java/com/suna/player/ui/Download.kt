@@ -24,8 +24,8 @@ import java.io.IOException
 internal class OnlineDownload(
     private val model: Model,
     private val scope: CoroutineScope,
-    private val inspectFile: suspend (String) -> Original = model.app.audius::inspectOriginal,
-    private val transfer: OriginalTransfer = model.app.audius::saveOriginal,
+    private val inspectFile: suspend (String) -> Original = model.app.music::inspectAudio,
+    private val transfer: OriginalTransfer = model.app.music.saveAudio,
 ) {
     private var job: Job? = null
     private var pending: Original? = null
@@ -50,15 +50,18 @@ internal class OnlineDownload(
     }
 
     fun inspect(item: Item) {
-        if (trackId(item.uri) == null || !item.online || !model.app.onlineEnabled || saving != null) return
+        if (!item.online || !model.app.onlineEnabled || saving != null) return
         cancel()
         checking = true
         job = scope.launch {
             try {
-                val found = withTimeoutOrNull(25_000) { inspectFile(item.uri) } ?: throw IOException()
+                val found = withTimeoutOrNull(40_000) { inspectFile(item.uri) } ?: throw IOException()
                 ensureActive()
                 if (found.track.item.uri != item.uri || !found.track.downloadable) throw DownloadUnavailable()
-                if (model.app.onlineEnabled) offer = found
+                if (model.app.onlineEnabled) {
+                    offer = if (item.provider == Provider.YouTube && !item.needsDetails)
+                        found.copy(track = found.track.copy(item = item)) else found
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -118,10 +121,11 @@ internal class OnlineDownload(
 
     private fun report(error: Exception) {
         model.catalog.report(when {
-            error is OriginalTooLarge -> "The original file exceeds 256 MiB."
+            error is OriginalTooLarge -> "The audio file exceeds 256 MiB."
+            error is UnavailableMusic -> "This recording isn’t available to download right now."
             error is DownloadUnavailable || error is CatalogError && error.status in setOf(401, 403, 404) ->
                 "This track has no public download in a supported audio format."
-            else -> "Couldn’t download the original. Check your connection and storage space."
+            else -> "Couldn’t save the audio. Check your connection and storage space."
         })
     }
 }
@@ -153,20 +157,23 @@ internal fun DownloadProgress(download: OnlineDownload) {
 
 @Composable
 private fun DownloadOffer(file: Original, download: OnlineDownload) {
+    val youtube = file.track.item.provider == Provider.YouTube
     val direct = Build.VERSION.SDK_INT >= 29
     AlertDialog(onDismissRequest = download::cancel,
         icon = { Glyph(R.drawable.ic_download, tint = colors.primary) },
-        title = { Text("Download original") },
+        title = { Text(if (youtube) "Download audio" else "Download original") },
         text = {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
                 Line(file.track.item.title, max = 2)
                 Small(file.track.item.artist, max = 2)
                 Spacer(Modifier.height(12.dp))
                 val size = if (file.bytes > 0) fileSize(file.bytes) else "Up to 256 MiB"
-                Text(file.type.extension.uppercase() + "  ·  " + size, color = colors.primary)
+                val format = if (youtube && file.type == OriginalType.M4a) "M4A (AAC)" else file.type.extension.uppercase()
+                val rate = if (file.bitrate > 0) "  ·  " + ((file.bitrate + 500) / 1000) + " kbps" else ""
+                Text(format + rate + "  ·  " + size, color = colors.primary)
                 Spacer(Modifier.height(12.dp))
                 Text(if (direct) "Save to $MUSIC_DOWNLOADS on this device or choose another folder."
-                    else "Choose a local folder to save the artist’s original file.")
+                    else "Choose a local folder on this device.")
             }
         },
         confirmButton = {

@@ -5,7 +5,7 @@ import com.suna.player.data.Item
 import com.suna.player.data.Media
 import com.suna.player.data.Provider
 import com.suna.player.data.youtubeResult
-import com.suna.player.data.streamBookmark
+import com.suna.player.data.canDownloadIn
 import com.suna.player.online.*
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -13,14 +13,18 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class OriginalTest {
-    @Test fun downloadLookupIsLimitedToPublicLabelsAndIgnoresLocalEdits() {
-        val item = youtubeResult("onlineSong1", "Amber light (Official Audio)", "Mira", "Morning", 180, null)!!.item
-        val renamed = item.copy(mark = item.mark.copy(title = "Private title", artist = "Personal artist"))
-        assertEquals(Discovery.Search("Amber light Mira", Scope.Downloads, Provider.Audius), renamed.downloadSearch())
-        assertNull(Item(Media("content://media/1", "store:external:false", "recording.wav", "Music", false,
-            title = "Private recording", duration = 30_000)).downloadSearch())
-        assertNull(Item(streamBookmark(item.uri)!!).downloadSearch())
-        assertEquals(120, item.copy(media = item.media.copy(title = "a".repeat(160))).downloadSearch()!!.text.length)
+    @Test fun downloadActionsAlwaysBelongToTheDisplayedRecordingAndCatalog() {
+        val youtube = youtubeResult("onlineSong1", "Amber light", "Mira", "", 180, null)!!
+        val audius = streamResult("sunafile", "Amber light", "Mira", "", 180, null)!!
+        val original = audius.copy(downloadable = true)
+        assertTrue(youtube.canDownloadIn(Provider.YouTube))
+        assertFalse(youtube.canDownloadIn(Provider.Audius))
+        assertFalse(audius.canDownloadIn(Provider.Audius))
+        assertFalse(original.canDownloadIn(Provider.YouTube))
+        assertTrue(original.canDownloadIn(Provider.Audius))
+        val local = Item(Media("content://media/1", "store:external:false", "recording.wav", "Music", false,
+            title = "Private recording", duration = 30_000))
+        assertFalse(original.copy(item = local).canDownloadIn(Provider.Audius))
     }
 
     @Test fun genericBinaryRequiresAKnownSuffixAndNeverOverridesAnExplicitType() {
