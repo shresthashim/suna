@@ -2,6 +2,14 @@
 
 The images show the running app on Android emulators. Captures use Android 15 unless a section names another version. [Generate the same local collection](../README.md#try-the-sample-library) on a test device. Tap any capture for its original dimensions.
 
+## Search and save to your phone
+
+The [Android 14 UI tests](https://github.com/shresthashim/suna/actions/runs/53095176942) captured these Compose screens with fictional songs and a silent WAV. The [online guide](ONLINE.md#save-a-file-for-offline-listening) explains how to choose a recording and listen offline.
+
+| [Recent results](screenshots/online-results.png) | [Choose a destination](screenshots/download-offer.png) | [Check the saved file](screenshots/download-saved.png) |
+| :---: | :---: | :---: |
+| ![Song results with manual refresh](screenshots/online-results.png) | ![Save to Music or choose a different folder](screenshots/download-offer.png) | ![A saved WAV in Music/Suna and its 16-bit, 48 kHz stereo format](screenshots/download-saved.png) |
+
 ## Search, rediscover and replay
 
 The [online welcome](screenshots/online-welcome.png) and catalog entry point are Android 14 captures at 576 × 1216. Both were captured before a search. The radio, calendar and lyrics screens below use a synthetic collection on Android 12 at the same size.
