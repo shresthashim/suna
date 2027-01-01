@@ -65,7 +65,7 @@ class WebmAudioTest {
     private val track = youtubeResult(fixture.id, "Amber light", "Mira", "", 2, null)!!.item
 
     @Test fun unsupportedRangesRestartOnceBeforeOpeningOneDestination() = runBlocking {
-        for (code in listOf(200, 416, 503)) {
+        for (code in listOf(200, 403, 416, 503)) {
             val source = AudioFixture(parallel = true).apply { rangeStatus = code }
             val client = source.client
             val file = client.inspect(source.uri)
@@ -80,8 +80,19 @@ class WebmAudioTest {
         }
     }
 
-    @Test fun noRetryOnRefusalOptOutOrADestinationErrorDuringParallelSave() = runBlocking {
-        for (code in listOf(403, 429, 206)) {
+    @Test fun aDeniedFullRequestAfterRangeFailureCannotLoopOrPublish() = runBlocking {
+        val source = AudioFixture(parallel = true).apply { rangeStatus = 403; status = 403 }
+        val file = source.client.inspect(source.uri)
+        val failure = runCatching {
+            source.client.save(file, { error("Unexpected destination") }) {}
+        }.exceptionOrNull()
+        assertEquals(403, (failure as? CatalogError)?.status)
+        assertEquals(3, source.players)
+        assertEquals(1, source.opens - source.parts.get())
+    }
+
+    @Test fun noRetryOnAuthRateLimitsOptOutOrADestinationErrorDuringParallelSave() = runBlocking {
+        for (code in listOf(401, 429, 206)) {
             val source = AudioFixture(parallel = true).apply { rangeStatus = code }
             val file = source.client.inspect(source.uri)
             var writes = 0

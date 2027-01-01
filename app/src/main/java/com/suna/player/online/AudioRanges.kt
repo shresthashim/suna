@@ -1,5 +1,6 @@
 package com.suna.player.online
 
+import android.annotation.SuppressLint
 import java.io.BufferedInputStream
 import java.io.File
 import java.io.IOException
@@ -50,13 +51,17 @@ internal class AudioRanges(
         true
     }
 
+    // This optimization may only use already free space. Do not evict other apps' caches
+    // with StorageManager.allocateBytes when the single-request path needs no staging file.
+    @SuppressLint("UsableSpace")
     private fun scratch(total: Long): FileChannel? = try {
         val cache = directory()
-        // Leave room for the final copy. Slow or nearly full storage still supports streaming saves.
         if (cache.usableSpace < 2 * total + 16 * 1024 * 1024) null
         else FileChannel.open(cache.resolve("suna-${UUID.randomUUID()}.part").toPath(),
             CREATE_NEW, READ, WRITE, DELETE_ON_CLOSE)
     } catch (_: IOException) {
+        null
+    } catch (_: SecurityException) {
         null
     } catch (_: UnsupportedOperationException) {
         null
@@ -71,7 +76,9 @@ internal class AudioRanges(
         request.setRequestProperty("Range", "bytes=$bounds")
         when (val status = request.responseCode) {
             206 -> Unit
-            200, 400, 416 -> throw RangeUnavailable()
+            // A media URL can expire or refuse partial GETs. Recheck public availability
+            // before trying a single full GET. A denial from the player or full GET is final.
+            200, 400, 403, 416 -> throw RangeUnavailable()
             else -> throw CatalogError(status)
         }
         val size = request.contentLengthLong

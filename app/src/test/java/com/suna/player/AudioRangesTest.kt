@@ -117,7 +117,7 @@ class AudioRangesTest {
 
     @Test fun neverJoinsMissingShiftedCorruptOrUnverifiableRanges() {
         val invalid = listOf<Response.() -> Unit>(
-            { status = 200 }, { status = 416 }, { status = 400 },
+            { status = 200 }, { status = 416 }, { status = 400 }, { status = 403 },
             { range = "" }, { range = "bytes 0-149999/300000" },
             { range = "bytes 1-150000/300001" }, { range = "bytes 0-149999/*" },
             { length = 100 }, { mime = "audio/webm" }, { encoding = "gzip" },
@@ -150,7 +150,7 @@ class AudioRangesTest {
     }
 
     @Test fun serverRefusalsAndBackoffSignalsRemainVisibleToTheCaller() {
-        for (code in listOf(401, 403, 404, 429, 503)) {
+        for (code in listOf(401, 404, 429, 503)) {
             val failure = assertThrows(CatalogError::class.java) {
                 runBlocking { ranges.transfer(http { status = code }, source, {}) { fail() } }
             }
