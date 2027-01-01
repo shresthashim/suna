@@ -5,17 +5,25 @@ on:
   workflow_dispatch:
     inputs:
       suite:
-        description: Run instrumentation tests or collect startup and playback profiles (requires API 34)
+        description: Run instrumentation, collect profiles (API 34) or test a signed upgrade
         type: choice
         required: true
         default: tests
-        options: [tests, profiles]
+        options: [tests, profiles, upgrade]
       api:
         description: AOSP emulator API level
         required: true
         type: choice
         default: '34'
         options: ['34', '26']
+      candidate_id:
+        description: Numeric GitHub release APK asset ID for an upgrade test
+        required: false
+        type: string
+      candidate_sha256:
+        description: Expected SHA-256 of the APK for an upgrade test
+        required: false
+        type: string
 
 permissions:
   contents: read
@@ -48,6 +56,7 @@ jobs:
             echo "$ANDROID_HOME/cmdline-tools/latest/bin"
             echo "$ANDROID_HOME/platform-tools"
             echo "$ANDROID_HOME/emulator"
+            echo "$ANDROID_HOME/build-tools/36.0.0"
           } >> "$GITHUB_PATH"
 
       - name: Check that the profile verifier can match methods against an APK
@@ -60,7 +69,16 @@ jobs:
           "$bin/profgen" --help 2>&1 | grep -E '^[[:space:]]*print -'
           echo "$bin" >> "$GITHUB_PATH"
 
+      - name: Verify signed release APKs before an upgrade test
+        if: inputs.suite == 'upgrade'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE_ID: ${{ inputs.candidate_id }}
+          CANDIDATE_SHA256: ${{ inputs.candidate_sha256 }}
+        run: bash .github/scripts/prepare-upgrade.sh
+
       - name: Build the app and test APKs before starting the emulator
+        if: inputs.suite != 'upgrade'
         run: |
           set -euo pipefail
           case "$SUITE:$API_LEVEL" in
@@ -109,6 +127,8 @@ jobs:
           adb shell wm dismiss-keyguard
           if [[ "$SUITE" == profiles ]]; then
             bash .github/scripts/collect-profiles.sh
+          elif [[ "$SUITE" == upgrade ]]; then
+            python3 tools/upgrade_test.py | tee -a "$GITHUB_STEP_SUMMARY"
           else
             bash .github/scripts/device-tests.sh
           fi
