@@ -10,7 +10,8 @@ fi
 
 on_failure() {
   # Limit diagnostics to exceptions on this disposable image. Keep the full device log private.
-  adb logcat -d -b crash -v brief AndroidRuntime:E '*:S' | tail -40 || true
+  adb logcat -d -b crash -b system -b main -v brief AndroidRuntime:E SystemServer:E \
+    Watchdog:E libc:F ActivityManager:E Zygote:E '*:S' | tail -50 || true
 }
 trap on_failure ERR
 
@@ -36,6 +37,19 @@ if (( API_LEVEL >= 29 )); then
   # Do not carry playback, preferences or services from the isolated test into the suite.
   adb shell am force-stop com.suna.player
   adb shell pm clear com.suna.player | grep -Fx Success
+  if (( API_LEVEL == 37 )); then
+    # Separate the two instrumentation sessions across system-server lifetimes.
+    adb reboot
+    timeout 180 adb wait-for-device
+    deadline=$((SECONDS + 180))
+    until adb shell getprop sys.boot_completed | grep -q 1; do
+      (( SECONDS < deadline )) || exit 1
+      sleep 2
+    done
+    adb shell input keyevent KEYCODE_WAKEUP
+    adb shell wm dismiss-keyguard
+    adb logcat -G 16M
+  fi
 fi
 if ! adb shell am instrument -w -r --no-window-animation \
   "${options[@]}" \
