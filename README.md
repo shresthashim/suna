@@ -2,7 +2,7 @@
 
 # Suna Player &nbsp; सुन
 
-**Stream music on Android, even with the screen off.** Open **Search → Online** to enable [YouTube Music and Audius](#listen-beyond-your-library). Mix streams with songs and videos from your phone, follow synced lyrics, or pin one of [six widgets](#six-home-screen-widgets).
+**Stream music on Android, even with the screen off.** Open **Search → Online** to enable [YouTube Music and Audius](#listen-beyond-your-library). Mix streams with songs and videos from your phone. When an artist offers a download on Audius, [save the original file for offline listening](#save-a-song-to-your-phone).
 
 Suna starts offline. Open a concert video and tap **Listen** to keep the audio playing in your pocket. Tap **Watch** to bring the picture back. No ads or Suna account.
 
@@ -20,7 +20,7 @@ Choose [`suna.apk`](https://github.com/shresthashim/suna/releases/latest/downloa
 
 </details>
 
-[Website](https://shresthashim.github.io/suna/) · [Widgets](#six-home-screen-widgets) · [Gallery](docs/GALLERY.md) · [Build](#build-and-install) · [Tests](docs/TEST_REPORT.md)
+[Website](https://shresthashim.github.io/suna/) · [Six widgets](#six-home-screen-widgets) · [Gallery](docs/GALLERY.md) · [Build](#build-and-install) · [Tests](docs/TEST_REPORT.md)
 
 | Home | Now playing | Library |
 | :---: | :---: | :---: |
