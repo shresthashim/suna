@@ -8,6 +8,8 @@ The first screen introduces YouTube Music, background playback and offline downl
 
 The **Save songs offline** feature shows the [YouTube Music format chooser](screenshots/youtube-offer.png) from an Android 14 test with synthetic audio. The [site copy](../site/assets/youtube-offer.png) ships with the static page. It shows Opus and M4A without contacting a provider.
 
+The FAQ explains that faster downloads start automatically. Keep device timings in the [test record](TEST_REPORT.md#download-speed-and-audio-quality) with the file size and network conditions. They vary by server and connection.
+
 Serve the directory over HTTP so the browser can load the SVG symbols and captions from the same origin. There is no build step.
 
 ```sh
@@ -43,7 +45,7 @@ git diff --exit-code origin/main:site "${pages}^{tree}" &&
 gh api repos/shresthashim/suna/pages/builds/latest --jq '{status, commit, error}'
 ```
 
-If the ancestry check fails, review the changes on both branches before publishing. Wait for the reported build commit to match the subtree and run the public browser checks. For an app release, also refresh the version, Android minimum and size in [index.html](../site/index.html). The download URLs follow the latest stable release. The [mobile download checks](TEST_REPORT.md#mobile-downloads-for-suna-120) compare both button downloads with the signed APK.
+If the ancestry check fails, review the changes on both branches before publishing. Wait for the reported build commit to match the subtree and run the public browser checks. For an app release, also refresh the version, Android minimum and size in [index.html](../site/index.html). The download URLs follow the latest stable release. The [mobile download checks](TEST_REPORT.md#mobile-downloads-for-suna-121) compare both button downloads with the signed APK.
 
 ## Artwork and media
 

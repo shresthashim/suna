@@ -25,21 +25,21 @@ These are published notices from a limited period. Image-only marks, alternate s
 
 ## GitHub APK
 
-[Latest release](https://github.com/shresthashim/suna/releases/latest) · [Download APK](https://github.com/shresthashim/suna/releases/latest/download/suna.apk) · [SHA-256](https://github.com/shresthashim/suna/releases/latest/download/SHA256SUMS) · [Test results](TEST_REPORT.md#suna-120-on-github)
+[Latest release](https://github.com/shresthashim/suna/releases/latest) · [Download APK](https://github.com/shresthashim/suna/releases/latest/download/suna.apk) · [SHA-256](https://github.com/shresthashim/suna/releases/latest/download/SHA256SUMS) · [Test results](TEST_REPORT.md#suna-121-on-github)
 
-**Suna 1.2.0** uses package `com.suna.player`, version code **6**, minimum Android 8.0 and target API 37. A GitHub release contains one installable, optimized `suna.apk` and a `SHA256SUMS` file. The app bundle, unsigned builds, test builds, mapping files and signing material stay out of release assets.
+**Suna 1.2.1** uses package `com.suna.player`, version code **7**, minimum Android 8.0 and target API 37. A GitHub release contains one installable, optimized `suna.apk` and a `SHA256SUMS` file. The app bundle, unsigned builds, test builds, mapping files and signing material stay out of release assets.
 
 [**Settings → About Suna**](screenshots/about.png) shows your installed version. Tap **Latest release on GitHub** to open the release page in an external app. Android handles APK installation. Suna never downloads updates in the background.
 
-### Updating from 1.1.0 or 1.0.0
+### Updating from 1.2.0 or an earlier stable version
 
-Leave Suna installed and open the current APK. Android should offer **Update**. This keeps the app’s playlists, preferences and media access. You can also save a local backup before updating. [Signed update checks](TEST_REPORT.md#signed-updates-from-110) cover five Android versions.
+Leave Suna installed and open the current APK. Android should offer **Update**. This keeps the app’s playlists, preferences and media access. You can also save a local backup before updating. [Signed update checks](TEST_REPORT.md#signed-updates-from-120) cover five Android versions.
 
 ### Updating from a GitHub preview
 
 Keep the existing installation. Back up important local playlists and edits in **Settings → Privacy & backup**. Open the new APK with Android’s installer and choose **Update**. A local backup omits online songs and app settings, so keeping the app installed is important. A differently signed local build cannot update in place through this lineage. Stop if Android offers only to uninstall an existing copy.
 
-The 0.1.0 and 0.2.0 previews used the same development certificate. Version 1.0.0 introduced the dedicated GitHub signing key. Versions 1.1.0 and 1.2.0 keep that key and the same update history. [Android’s signing lineage](https://source.android.com/docs/security/features/apksigning/v3-1) lets Android 9 and newer accept the new signer as a successor. Android 8.0 and 8.1 understand the original v2 signature. Upgrades from 0.1.0 add Internet permission. Suna starts with [online music](ONLINE.md) off unless you already turned it on.
+The 0.1.0 and 0.2.0 previews used the same development certificate. Version 1.0.0 introduced the dedicated GitHub signing key. Versions 1.1.0, 1.2.0 and 1.2.1 keep that key and the same update history. [Android’s signing lineage](https://source.android.com/docs/security/features/apksigning/v3-1) lets Android 9 and newer accept the new signer as a successor. Android 8.0 and 8.1 understand the original v2 signature. Upgrades from 0.1.0 add Internet permission. Suna starts with [online music](ONLINE.md) off unless you already turned it on.
 
 | Android version | Signing certificate SHA-256 |
 | --- | --- |
@@ -49,15 +49,15 @@ The 0.1.0 and 0.2.0 previews used the same development certificate. Version 1.0.
 ### Verify a GitHub download
 
 1. Download `suna.apk` and `SHA256SUMS` from the same release. Run `sha256sum -c SHA256SUMS` in that folder. The APK hash and the certificate fingerprints above serve different purposes.
-2. Check out the source for that tag. With Android command-line tools available, use the following check for 1.2.0. It checks the non-debuggable manifest, native alignment, source revision, certificate rotation and upgrade capabilities at the same time.
+2. Check out the source for that tag. With Android command-line tools available, use the following check for 1.2.1. It checks the non-debuggable manifest, native alignment, source revision, certificate rotation and upgrade capabilities at the same time.
 
 ```sh
 python3 tools/verify_github.py /path/to/suna.apk \
-  --version 1.2.0 --code 6 --revision "$(git rev-parse 'v1.2.0^{commit}')" \
+  --version 1.2.1 --code 7 --revision "$(git rev-parse 'v1.2.1^{commit}')" \
   --checksums /path/to/SHA256SUMS
 ```
 
-3. Open the public README while signed out. Check the button, text links, QR code and redirects. Compare both the latest and version-specific downloads with the release digest. Check that historical release pages point to the current download and retain their original files. See [mobile download results](TEST_REPORT.md#mobile-downloads-for-suna-120).
+3. Open the public README while signed out. Check the button, text links, QR code and redirects. Compare both the latest and version-specific downloads with the release digest. Check that historical release pages point to the current download and retain their original files. See [mobile download results](TEST_REPORT.md#mobile-downloads-for-suna-121).
 4. Before announcing an update, install over the previous published APK and check player state, favorites, playlists and widget bindings on both sides of the certificate change.
 
 ## Production gates
@@ -81,7 +81,7 @@ Use a test phone and non-personal media. Record the Android version, phone model
 6. With online music off, check playback in airplane mode with the speaker. Reopen the app while paused and confirm that the session stays paused. Reconnect, enable online music and play a public stream. Pause from the lock screen and resume. Disable online music during playback and confirm saved playlist entries remain.
 7. Import an M3U8 or CSV file and resolve a same-name recording. Verify day replay starts off. Enable it, play two tracks and inspect today’s calendar. Clear history and verify that daily details disappear.
 8. In online search, load a second page. Switch from Songs to Albums and back within five minutes. Check the position and previously loaded songs, then pull fresh results with **Refresh**.
-9. In **YouTube Music**, tap a song’s download arrow. Check the format and size. Cancel once, then open **⋯ → Download audio**. Save Opus and M4A when both are offered. Check the title and artist on the saved recording. Try a segmented AAC source when available.
+9. In **YouTube Music**, tap a song’s download arrow. Check the format and size. Cancel once, then open **⋯ → Download audio**. Save Opus and M4A when both are offered. Check that cancelling leaves no partial song. Time a complete save, record its format and size, and check the title and artist offline. Try a segmented AAC source when available.
 10. Open **Audius → Downloads** and save an available original. On Android 10 and later, check that **Save to Music** creates a file in **Music/Suna** for each service. Try **Choose location** on any supported version and open the chosen folder in Files. Disable online music and play the local recordings in airplane mode.
 11. Open a long song menu on a phone with large text. Scroll to the last action, drag down on the handle and check that the menu closes without triggering an action. Reopen the menu, return to the top of the list and swipe down there too.
 
@@ -89,11 +89,13 @@ If a step fails, use the [public report form](https://github.com/shresthashim/su
 
 ## Build and inspect locally
 
-Use the SDK and JDK from [the setup guide](../README.md#build-and-install). Add the Android command-line tools, platform tools and Build Tools 36.0.0 directories to `PATH`, plus Python 3 and GNU readelf. Obtain [Google bundletool 1.18.3](https://github.com/google/bundletool/releases/tag/1.18.3), verify its published digest and set `BUNDLETOOL` to the path of its all-in-one JAR.
+Use the SDK and JDK from [the setup guide](../README.md#build-and-install). Add the Android command-line tools, platform tools and Build Tools 36.0.0 directories to `PATH`, plus Python 3 and GNU readelf. Use [Command-line Tools 20.0](PERFORMANCE.md#reproduce-a-profile) for `profgen print`. Obtain [Google bundletool 1.18.3](https://github.com/google/bundletool/releases/tag/1.18.3), verify its published digest and set `BUNDLETOOL` to the path of its all-in-one JAR.
 
 ```sh
 ./gradlew verifyDebug
 ./gradlew :app:connectedDebugAndroidTest
+./gradlew :app:assembleProfile
+python3 tools/import_profiles.py --check --apk app/build/outputs/apk/profile/app-profile.apk
 ./gradlew verifyRelease
 python3 tools/verify_artifacts.py --skip-preview --bundletool "$BUNDLETOOL"
 python3 tools/license_inventory.py
