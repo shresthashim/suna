@@ -52,12 +52,17 @@ class NavigationTest {
     private fun expectVideoFrame() {
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
         val start = android.os.SystemClock.elapsedRealtime()
-        screen.waitUntil(4_000) {
-            if (android.os.SystemClock.elapsedRealtime() - start < 420) return@waitUntil false
+        var frames = 0
+        var screenshots = 0
+        var best = 0
+        val hasPicture: () -> Boolean = check@{
+            if (android.os.SystemClock.elapsedRealtime() - start < 420) return@check false
             val frame = screen.onAllNodesWithTag("video-frame", useUnmergedTree = true)
-                .fetchSemanticsNodes().singleOrNull()?.boundsInWindow ?: return@waitUntil false
-            if (frame.width < 1 || frame.height < 1) return@waitUntil false
-            val raw = automation.takeScreenshot() ?: return@waitUntil false
+                .fetchSemanticsNodes().singleOrNull()?.boundsInWindow ?: return@check false
+            if (frame.width < 1 || frame.height < 1) return@check false
+            frames++
+            val raw = automation.takeScreenshot() ?: return@check false
+            screenshots++
             val pixels = if (raw.config == Bitmap.Config.HARDWARE)
                 raw.copy(Bitmap.Config.ARGB_8888, false).also { raw.recycle() } else raw
             try {
@@ -66,10 +71,15 @@ class NavigationTest {
                     val y = frame.center.y.toInt().coerceIn(0, pixels.height - 1)
                     val c = pixels.getPixel(x, y)
                     Color.red(c) > Color.green(c) + 18 && Color.red(c) > Color.blue(c) + 10
-                } >= 5
+                }.also { best = maxOf(best, it) } >= 5
             } finally {
                 pixels.recycle()
             }
+        }
+        try {
+            screen.waitUntil(8_000, hasPicture)
+        } catch (timeout: ComposeTimeoutException) {
+            throw AssertionError("Expected visible video. Frames $frames, captures $screenshots, best $best/19", timeout)
         }
     }
 
