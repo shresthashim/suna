@@ -44,6 +44,12 @@ Physical device checks remain open. See [the phone checklist](RELEASE.md#on-devi
 
 The [latest release](https://github.com/shresthashim/suna/releases/latest) redirected to 1.2.2. Both the versioned and latest URLs returned identical APK and checksum files. The downloaded APK matched the draft byte for byte and passed the GitHub verifier again. All four older stable releases and both previews link to the new download and keep their own assets.
 
+A signed-out Chromium session emulated a 393 × 852 Android touch screen and tapped four links in the [README](https://github.com/shresthashim/suna), both buttons on the [website](https://shresthashim.github.io/suna/) and the [release download](https://github.com/shresthashim/suna/releases/tag/v1.2.2). Each tap saved `suna.apk`. All seven files matched the 3,598,813-byte signed APK byte for byte. The README and desktop site QR codes both decoded to the latest release.
+
+The [Pages deployment](https://github.com/shresthashim/suna/actions/runs/53165295916) published the [website](https://github.com/shresthashim/suna/commit/e839f68ea840ed2c9096c40606b32fea349ce580) from [the merged site directory](https://github.com/shresthashim/suna/tree/c76283b5dc5fc8a8cbf2e8d02c0ce399e3207a37/site). All 29 public website URLs checked matched the repository, including the root and index page. Another 16 GitHub file checks covered the guides, screenshots, release art and QR image.
+
+[Browser checks](WEBSITE.md#check-a-change) passed in Chromium 159, Firefox 162 and WebKit 27.2 locally and on the live website. They covered 14 viewport sizes from 320 to 1,920 pixels wide, phone edges, the download preview, navigation, widget controls, video, FAQ and links with JavaScript disabled. A separate Chromium check with the download preview and recovery question open found no horizontal overflow at 12 sizes.
+
 ## Download recovery on Android
 
 The [build check](https://github.com/shresthashim/suna/actions/runs/53160752739) passed 168 JVM tests, lint, profile matching, website checks and package inspection. The five x86_64 emulator runs below used the same Android code and test fixtures.
