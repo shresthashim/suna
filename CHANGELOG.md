@@ -1,5 +1,13 @@
 # Changes
 
+## 1.2.1 · 1 January 2027
+
+### Faster YouTube Music downloads
+
+- Tap the same download arrow. Suna can now fetch two parts of an Opus or M4A recording at once. It checks that both parts belong to the same file before saving it.
+- If the server cannot supply matching parts, Suna can start over once with a single request. When temporary space is tight, it uses a single request from the start.
+- The audio quality and [save locations](docs/ONLINE.md#save-a-file-for-offline-listening) stay the same. [See the timing and file checks](docs/TEST_REPORT.md#download-speed-and-audio-quality).
+
 ## 1.2.0 · 1 January 2027
 
 ### Save the song you picked

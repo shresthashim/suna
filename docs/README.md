@@ -1,6 +1,6 @@
 # Suna documentation
 
-[Get Suna 1.2.0](https://github.com/shresthashim/suna/releases/latest/download/suna.apk) · [Install or update](../README.md#install-on-android) · [What changed](../CHANGELOG.md#120--1-january-2027) · [Contribute](../CONTRIBUTING.md) · [Report a security issue](../SECURITY.md)
+[Get Suna 1.2.1](https://github.com/shresthashim/suna/releases/latest/download/suna.apk) · [Install or update](../README.md#install-on-android) · [What changed](../CHANGELOG.md#121--1-january-2027) · [Contribute](../CONTRIBUTING.md) · [Report a security issue](../SECURITY.md)
 
 ## Listening
 
