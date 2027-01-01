@@ -10,6 +10,7 @@ data class Item(val media: Media, val mark: Mark = Mark(media.uri)) {
     val artist = mark.artist ?: media.artist.ifBlank { "Unknown artist" }
     val album = mark.album ?: media.album.ifBlank { "Unknown album" }
     val video get() = media.video
+    internal val downloaded get() = !video && !online && media.folder == MUSIC_DOWNLOADS
     val musicVideo = video && (mark.musicVideo ?: likelyMusicVideo(media.file, media.folder, media.duration, media.artist))
     val duration get() = media.duration
     val credit get() = when {
@@ -40,5 +41,6 @@ data class Library(
 ) {
     // Compute these once when building the filtered snapshot off the UI thread.
     val hasSongs = items.any { !it.video }
+    val hasDownloads = items.any(Item::downloaded)
     val hasVideos = items.any(Item::video)
 }

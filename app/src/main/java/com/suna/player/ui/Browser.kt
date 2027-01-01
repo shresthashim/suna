@@ -24,6 +24,7 @@ import kotlinx.coroutines.*
 
 private val categories = listOf("All", "Songs", "Music videos", "Videos", "Albums", "Artists",
     "Genres", "Folders", "Playlists", "Favorites")
+private val withDownloads = categories.take(2) + "Downloads" + categories.drop(2)
 private val groupings = setOf("Albums", "Artists", "Genres", "Folders", "Playlists")
 val sortOptions = listOf("Newest", "Title", "Artist", "Longest", "Shortest", "Most played")
 
@@ -156,7 +157,7 @@ fun Browser(route: Route, twoColumns: Boolean) {
         }
         if (!detail && !lists && !selecting) {
             LazyRow(contentPadding = PaddingValues(horizontal = edge), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(categories) { category ->
+                items(if (data.hasDownloads || cat == "Downloads") withDownloads else categories) { category ->
                     Pill(category, category == cat) {
                         if (search) model.searchType = category else model.category = category
                     }
@@ -204,6 +205,7 @@ fun Browser(route: Route, twoColumns: Boolean) {
                         "Add recordings") { model.go(Page.AddMedia, key = mix.id) }
                     model.library.items.isEmpty() && model.scan.offlineTrees.isNotEmpty() -> DisconnectedDrive()
                     hint != null -> EmptyMedia(hint)
+                    cat == "Downloads" -> Empty("No downloads here", "Songs saved to $MUSIC_DOWNLOADS appear here.")
                     model.library.items.isEmpty() -> Empty("No media here", "Choose folders, permissions or filters.",
                         "Manage library") { model.go(Page.Storage) }
                     cat == "Favorites" -> Empty("No favorites yet", "Tap the heart on a song or video to find it here.")
