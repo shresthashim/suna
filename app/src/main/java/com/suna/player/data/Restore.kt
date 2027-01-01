@@ -4,7 +4,11 @@ import android.util.JsonReader
 import android.util.JsonToken
 import androidx.room.withTransaction
 import com.suna.player.domain.formatTime
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.util.UUID
 
@@ -130,48 +134,69 @@ private fun JsonReader.day(): Daily {
     return Daily(day, seconds)
 }
 
-/** One transaction includes parsing the final row. No input URI is ever opened or inserted. */
+/** Visit one row at a time. Keep large sidecars and bookmark lists out of the identity index. */
+private suspend fun visitBackup(
+    data: String,
+    file: suspend (RestoredFile) -> Unit,
+    playlist: suspend (String, List<String>) -> Unit = { _, _ -> },
+    total: suspend (Daily) -> Unit = {},
+) {
+    val context = currentCoroutineContext()
+    JsonReader(data.reader()).use { reader ->
+        val fields = reader.fields { key ->
+            when (key) {
+                "suna" -> require(reader.amount() == 1L)
+                "media" -> reader.elements {
+                    context.ensureActive()
+                    file(RestoredFile(reader))
+                }
+                "playlists" -> reader.elements {
+                    context.ensureActive()
+                    val (name, members) = reader.playlist()
+                    playlist(name, members)
+                }
+                "days" -> reader.elements {
+                    context.ensureActive()
+                    total(reader.day())
+                }
+                else -> error("Unknown backup format")
+            }
+        }
+        require(fields.containsAll(listOf("suna", "media", "playlists")))
+        require(reader.peek() == JsonToken.END_DOCUMENT)
+    }
+}
+
+/** Validate the entire document before holding a database transaction. Never open an input URI. */
 internal suspend fun Catalog.restore(data: String): RestoreResult {
     require(data.length <= MAX_BACKUP_BYTES)
+    val incoming = withContext(Dispatchers.Default) {
+        val paths = hashMapOf<String, BackupPath>()
+        visitBackup(data, file = { row ->
+            val path = BackupPath(row.folder, row.name, row.bytes)
+            require(paths.put(row.source, path) == null)
+        })
+        paths
+    }
     val allowed = currentGrants()
     return db.withTransaction {
         val local = dao.library().first().filter(allowed::allows)
-        val byId = local.associateBy(Media::uri)
-        val byPath = local.groupBy { Triple(it.folder, it.file, it.size) }
-        val incoming = mutableSetOf<String>()
-        val resolved = hashMapOf<String, String>()
-        val mixes = mutableListOf<Pair<String, List<String>>>()
-        JsonReader(data.reader()).use { reader ->
-            val fields = reader.fields { key ->
-                when (key) {
-                    "suna" -> require(reader.amount() == 1L)
-                    "media" -> reader.elements {
-                        val row = RestoredFile(reader)
-                        require(incoming.add(row.source))
-                        val match = byId[row.source]?.takeIf {
-                            it.folder == row.folder && it.file == row.name && it.size == row.bytes
-                        } ?: byPath[Triple(row.folder, row.name, row.bytes)]?.singleOrNull()
-                        if (match != null) {
-                            resolved[row.source] = match.uri
-                            row.applyTo(dao, match)
-                        }
-                    }
-                    "playlists" -> reader.elements { mixes.add(reader.playlist()) }
-                    "days" -> reader.elements {
-                        val day = reader.day()
-                        if (day.seconds > (dao.seconds(day.day) ?: 0)) dao.save(day)
-                    }
-                    else -> error("Unknown backup format")
-                }
-            }
-            require(fields.containsAll(listOf("suna", "media", "playlists")))
-            require(reader.peek() == JsonToken.END_DOCUMENT)
-        }
-        for ((name, members) in mixes) {
-            val mix = Mix(UUID.randomUUID().toString(), name)
-            dao.save(mix)
-            dao.add(mix.id, members.mapNotNull(resolved::get))
-        }
-        RestoreResult(resolved.size, incoming.size - resolved.size, mixes.size)
+        val resolved = matchBackupFiles(incoming, local)
+        var playlists = 0
+        // All matches are settled, even for archives that list playlists before media.
+        visitBackup(
+            data,
+            file = { row -> resolved[row.source]?.let { row.applyTo(dao, it) } },
+            playlist = { name, members ->
+                val mix = Mix(UUID.randomUUID().toString(), name)
+                dao.save(mix)
+                dao.add(mix.id, members.mapNotNull { resolved[it]?.uri })
+                playlists++
+            },
+            total = { day ->
+                if (day.seconds > (dao.seconds(day.day) ?: 0)) dao.save(day)
+            },
+        )
+        RestoreResult(resolved.size, incoming.size - resolved.size, playlists)
     }
 }

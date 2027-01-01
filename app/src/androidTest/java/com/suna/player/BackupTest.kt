@@ -78,7 +78,51 @@ class BackupTest {
         assertNull(dao.file("content://old/c"))
     }
 
-    @Test fun malformedTailRollsBackEveryChange() = runBlocking {
+    @Test fun twoOldFilesWithTheSamePathNeverOverwriteOneLocalRecording() = runBlocking {
+        dao.store(listOf(song))
+        dao.save(mark)
+        dao.save(Resume(song.uri, 7500))
+        val paths = """{"suna":1,"playlists":[{"name":"Trip","items":["content://old/a","content://old/b"]}],
+            "media":[
+                {"uri":"content://old/a","folder":"Music","file":"A.flac","bytes":888,"bookmarks":[1800],"position":2100},
+                {"uri":"content://old/b","folder":"Music","file":"A.flac","bytes":888,"bookmarks":[2000],"position":3400}
+            ]}"""
+        assertEquals(RestoreResult(0, 2, 1), catalog.restore(paths))
+        assertEquals(7500L, dao.position(song.uri))
+        assertEquals(mark, dao.mark(song.uri))
+        assertTrue(dao.bookmarks().first().isEmpty())
+        assertTrue(dao.entries().first().isEmpty())
+
+        val exact = paths.replace("content://old/a", song.uri)
+        assertEquals(RestoreResult(1, 1, 1), catalog.restore(exact))
+        assertEquals(2100L, dao.position(song.uri))
+        assertEquals(1800L, dao.bookmarks().first().single().position)
+        assertEquals(song.uri, dao.entries().first().single().uri)
+    }
+
+    @Test fun databaseFailureAtTheLastRowRollsBackTheEntireValidatedBackup() = runBlocking {
+        dao.store(listOf(song))
+        dao.save(mark)
+        dao.save(Daily(day, 470))
+        val mix = catalog.create("Morning", listOf(song.uri))
+        val backup = catalog.backup().decodeToString()
+        catalog.delete(mix)
+        val original = mark.copy(title = "Original")
+        dao.save(original)
+        dao.clearDays()
+        catalog.db.openHelper.writableDatabase.execSQL("""
+            CREATE TRIGGER interrupt_restore BEFORE INSERT ON Daily
+            BEGIN SELECT RAISE(ABORT, 'interrupted restore'); END
+        """.trimIndent())
+        val failure = runCatching { catalog.restore(backup) }.exceptionOrNull()
+        assertTrue(failure?.message.orEmpty(), failure?.message?.contains("interrupted restore") == true)
+        assertEquals(original, dao.mark(song.uri))
+        assertTrue(dao.mixes().first().isEmpty())
+        assertTrue(dao.entries().first().isEmpty())
+        assertNull(dao.seconds(day))
+    }
+
+    @Test fun malformedTailLeavesEveryRecordUntouched() = runBlocking {
         dao.store(listOf(song))
         dao.save(mark)
         dao.save(Daily(day, 680))
