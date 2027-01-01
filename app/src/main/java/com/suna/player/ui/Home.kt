@@ -275,7 +275,10 @@ fun TrackRow(
     long: (() -> Unit)? = null, tail: (@Composable () -> Unit)? = null, art: Art? = null, click: () -> Unit,
 ) {
     val model = ui
-    val playing = model.state.current?.uri == item.uri
+    // A position tick should not recompose every visible row or the open track menu.
+    val playback by remember(model, item.uri) {
+        derivedStateOf { model.state.let { state -> state.playing.takeIf { state.current?.uri == item.uri } } }
+    }
     Row(Modifier.fillMaxWidth().background(if (selected) colors.primaryContainer else Color.Transparent)
         .semantics { if (selecting) this.selected = selected }
         .combinedClickable(onLongClickLabel = if (long != null) "Select" else "Track options",
@@ -284,19 +287,19 @@ fun TrackRow(
         verticalAlignment = Alignment.CenterVertically) {
         Box(contentAlignment = Alignment.Center) {
             Cover(item, Modifier.size(52.dp), 8.dp, art = art)
-            if (selected || (playing && model.state.playing) || item.video) {
+            if (selected || playback == true || item.video) {
                 Box(Modifier.size(52.dp).clip(RoundedCornerShape(8.dp)).background(Color.Black.copy(alpha = .42f)),
                     contentAlignment = Alignment.Center) {
                     Glyph(when {
                         selected -> R.drawable.ic_tick
-                        playing && model.state.playing -> R.drawable.ic_eq
+                        playback == true -> R.drawable.ic_eq
                         else -> R.drawable.ic_video
                     }, if (selected) "Selected" else if (item.video) "Video" else "Playing", 20.dp, Paper)
                 }
             }
         }
         Column(Modifier.padding(horizontal = 12.dp).weight(1f)) {
-            Line(item.title, color = if (playing) colors.primary else colors.onSurface, max = if (largeText) 2 else 1)
+            Line(item.title, color = if (playback != null) colors.primary else colors.onSurface, max = if (largeText) 2 else 1)
             Small(subtitle)
         }
         if (tail != null) tail()
