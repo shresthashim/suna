@@ -51,12 +51,13 @@ def wait_for(label, tap=False, retry_skip=False):
                 print(f"Found {label}")
                 return
             # Boot animations or a late inset change can consume the first tap.
-            # Only retry the initial welcome action while it is still visible on 1.0.0.
+            # Only retry the initial welcome action while it is still visible on 1.1.0.
             if retry_skip and retries < 2 and (skip := center(xml, "Skip for now")):
                 retries += 1
-                print("Welcome still visible on 1.0.0, tapping Skip for now again")
+                print("Welcome still visible on 1.1.0, tapping Skip for now again")
                 adb("shell", "input", "tap", *skip)
-            visible = [name for name in ("Skip for now", "Home", "Playlists", "Create playlist",
+            visible = [name for name in ("Skip for now", "Home", "Search", "Online", "Beyond your library",
+                                         "Playlists", "Create playlist",
                                          "EditText", "Create", "Playlist options", MARKER)
                        if center(xml, name)]
         time.sleep(0.6)
@@ -74,16 +75,25 @@ def verify_install(version, code):
     return uid.group(1)
 
 
+def verify_offline_start():
+    """The signed update must still ask for consent before contacting a provider."""
+    wait_for("Search", tap=True)
+    wait_for("Online", tap=True)
+    wait_for("Beyond your library")
+    adb("shell", "input", "keyevent", "KEYCODE_BACK")
+    print("Confirmed online music is still off after the update")
+
+
 def main():
     folder = Path(os.environ["RUNNER_TEMP"])
     version, code = os.environ["CANDIDATE_VERSION"], int(os.environ["CANDIDATE_CODE"])
     emulator = any(adb("shell", "getprop", name) == "1" for name in ("ro.boot.qemu", "ro.kernel.qemu"))
     if not emulator or adb("shell", "pm", "list", "packages", PACKAGE):
         raise SystemExit("Run on a new emulator without Suna installed")
-    if code <= 4:
-        raise SystemExit("Expected a newer build than the 1.0.0 baseline")
+    if code <= 5:
+        raise SystemExit("Expected a newer build than the 1.1.0 baseline")
     adb("install", folder / "installed.apk")
-    uid = verify_install("1.0.0", 4)
+    uid = verify_install("1.1.0", 5)
     wait_for("Skip for now", tap=True)
     wait_for("Playlists", tap=True, retry_skip=True)
     wait_for("Create playlist", tap=True)
@@ -99,11 +109,12 @@ def main():
     adb("install", "-r", folder / "candidate.apk")
     if uid != verify_install(version, code):
         raise SystemExit("Android changed the installed UID")
+    verify_offline_start()
     wait_for("Playlists", tap=True)
     wait_for(MARKER, tap=True)
     wait_for("Playlist options")
     wait_for(MARKER)
-    print(f"Verified signed update from 1.0.0 to {version} ({code}) with onboarding and playlist intact")
+    print(f"Verified signed update from 1.1.0 to {version} ({code}) with onboarding and playlist intact")
 
 
 if __name__ == "__main__":

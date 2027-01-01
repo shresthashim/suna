@@ -78,7 +78,7 @@ internal fun LazyListScope.onlineResults(
         val cover by produceState<Art?>(null, hit.item.uri, hit.cover) {
             value = Artwork.onlineCover(model.app, hit)
         }
-        val save: (@Composable () -> Unit)? = if (hit.downloadable && track.provider == Provider.Audius) {
+        val save: (@Composable () -> Unit)? = if (hit.canDownloadIn(request.provider)) {
             {
                 Action(R.drawable.ic_download, "Download " + track.title, tint = colors.primary) {
                     download.inspect(track)

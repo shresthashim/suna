@@ -180,19 +180,40 @@ class DownloadTest {
     }
 
     @Test fun saveFromOnlineResultsThenPlayTheLocalFileWithOnlineMusicOff() {
+        exerciseSave(youtube = false)
+    }
+
+    @Test fun saveSelectedYouTubeRecordingFromTheMenuAndPlayItOffline() {
+        exerciseSave(youtube = true)
+    }
+
+    @Test fun saveOpusFromTheFormatPickerAndPlayItOffline() {
+        exerciseSave(youtube = true, opus = true)
+    }
+
+    private fun exerciseSave(youtube: Boolean, opus: Boolean = false) {
         val initial = runBlocking { app.settings.read()[Pref.online] }
         val fresh = InstrumentationRegistry.getArguments().getString("sunaFreshInstall") == "true"
         if (fresh) assertFalse(app.access().audio)
         val model = screen.runOnUiThread { ViewModelProvider(screen.activity)[Model::class.java] }
         val activity = screen.activity
-        val source = youtubeResult("onlineSong1", "Amber light (Official Audio)", "Mira", "Morning", 4, null)!!.item
+        val source = AudioFixture()
+        val result = if (youtube) youtubeResult(source.id, "Amber light", "Mira", "", 2, null)!!
+            .copy(cover = null) else song
+        val type = if (opus) OriginalType.Opus else if (youtube) OriginalType.M4a else OriginalType.Wave
+        val capture = if (opus) "youtube" else if (youtube) "m4a" else "download"
         val calls = mutableListOf<Discovery>()
         val search = OnlineSearch(app.music, app.catalog, activity.lifecycleScope) { target, _, _ ->
             calls += target
-            OnlinePage(songs = listOf(song))
+            OnlinePage(songs = listOf(result))
         }
-        val download = OnlineDownload(model, activity.lifecycleScope, { original }, transfer)
-        val pickerFile = if (Build.VERSION.SDK_INT < 29) newDocument() else null
+        val download = if (youtube) {
+            OnlineDownload(model, activity.lifecycleScope, source.client::inspect, source.client::save)
+        } else OnlineDownload(model, activity.lifecycleScope, { id ->
+            assertEquals(result.item.uri, id)
+            original
+        }, transfer)
+        val pickerFile = if (Build.VERSION.SDK_INT < 29) newDocument("." + type.extension) else null
         val link = screen.runOnUiThread { SessionLink(app) }
         var published: Uri? = null
         try {
@@ -202,13 +223,17 @@ class DownloadTest {
                 checkPublicDownload(model)
                 online(true)
             }
+            if (fresh && youtube && InstrumentationRegistry.getArguments().getString("sunaYouTubeFixture") == "true") {
+                checkYouTubeDownload(model)
+                online(true)
+            }
             screen.setContent {
                 CompositionLocalProvider(LocalModel provides model) {
                     SunaTheme(model.options) {
                         Surface(Modifier.fillMaxSize()) {
                             Box(Modifier.systemBarsPadding()) {
                                 OnlineScreen(search, download)
-                                if (model.panel != null) Panels(search)
+                                if (model.panel != null) Panels(search, download)
                                 DownloadProgress(download)
                             }
                         }
@@ -216,27 +241,45 @@ class DownloadTest {
                 }
             }
             screen.waitUntil(8_000) { model.options[Pref.online] }
-            screen.runOnUiThread { model.track(source) }
-            screen.onNodeWithText("Find a download on Audius").performScrollTo().assertIsDisplayed()
+            if (!youtube) {
+                screen.onNodeWithText("Audius").performClick()
+                screen.onNodeWithText("Downloads").performScrollTo().performClick()
+            }
             screen.runOnIdle { assertTrue(calls.isEmpty()) }
-            screen.onNodeWithText("Find a download on Audius").performClick()
+            screen.onNode(hasSetTextAction()).performTextInput("Amber light Mira")
+            screen.onNodeWithContentDescription("Search online").performClick()
             // Compose can be idle while the lifecycle-scoped search still has work queued.
             screen.waitUntil(8_000) {
                 screen.onAllNodesWithContentDescription("Download Amber light").fetchSemanticsNodes().size == 1
             }
             screen.runOnIdle {
-                assertEquals(listOf(Discovery.Search("Amber light Mira", Scope.Downloads)), calls)
+                val target = if (youtube) Discovery.Search("Amber light Mira", Scope.Songs, Provider.YouTube)
+                    else Discovery.Search("Amber light Mira", Scope.Downloads)
+                assertEquals(listOf(target), calls)
                 assertNull(download.offer)
             }
             screen.onNodeWithContentDescription("Download Amber light").assertIsDisplayed().performClick()
             screen.waitUntil(8_000) { download.offer != null }
-            screen.onNodeWithText("Download original").assertIsDisplayed()
-            screen.onNode(isDialog()).captureFixture("download-offer")
+            if (youtube) {
+                screen.onNodeWithText("Download audio").assertIsDisplayed()
+                screen.runOnIdle { download.cancel() }
+                screen.onNodeWithContentDescription("Options for Amber light").performClick()
+                screen.onNodeWithText("Download audio").assertIsDisplayed().performClick()
+                screen.waitUntil(8_000) { download.offer != null }
+                screen.runOnIdle { assertEquals(1, calls.size) }
+                screen.onNodeWithText("128 kbps", substring = true).assertIsDisplayed()
+                screen.onNodeWithText("M4A").performClick()
+                screen.onNodeWithText("72 kbps", substring = true).assertIsDisplayed()
+                if (opus) screen.onNodeWithText("Opus").performClick()
+            } else screen.onNodeWithText("Download original").assertIsDisplayed()
+            val offered = screen.runOnIdle { checkNotNull(download.offer) }
+            assertEquals(type, offered.type)
+            screen.onNode(isDialog()).captureFixture("$capture-offer")
             if (pickerFile != null) {
                 screen.onNodeWithText("Choose location").performClick()
                 screen.runOnIdle {
                     val request = checkNotNull(model.picker.pending)
-                    assertEquals(original.filename, request.name)
+                    assertEquals(offered.filename, request.name)
                     model.picker.started(request)
                     download.save(checkNotNull(model.picker.finish()).id, pickerFile.second)
                 }
@@ -247,13 +290,25 @@ class DownloadTest {
             val receipt = screen.runOnIdle { checkNotNull(download.saved) }
             val uri = receipt.file.uri.toUri()
             if (receipt.inMusic) published = uri
-            assertArrayEquals(wave, app.contentResolver.openInputStream(uri)!!.use { it.readBytes() })
-            screen.onNodeWithText("PCM · 16-bit · 48 kHz · Stereo").assertIsDisplayed()
+            val bytes = app.contentResolver.openInputStream(uri)!!.use { it.readBytes() }
+            if (opus) {
+                verifyOpus(bytes)
+                assertEquals(48_000, receipt.audio?.rate)
+                assertEquals("Opus", receipt.audio?.codec)
+                screen.onNodeWithText("Opus", substring = true).assertIsDisplayed()
+            } else if (youtube) {
+                assertArrayEquals(source.aac, bytes)
+                screen.onNodeWithText("AAC", substring = true).assertIsDisplayed()
+            } else {
+                assertArrayEquals(wave, bytes)
+                screen.onNodeWithText("PCM · 16-bit · 48 kHz · Stereo").assertIsDisplayed()
+            }
+            assertEquals(if (youtube) 1 else 0, source.opens)
             if (receipt.inMusic) {
                 screen.waitUntil(15_000) { model.library.byId.containsKey(receipt.file.uri) }
                 screen.onNodeWithText("Play now").assertIsDisplayed()
             }
-            screen.onNode(isDialog()).captureFixture("download-saved")
+            screen.onNode(isDialog()).captureFixture("$capture-saved")
             screen.onNodeWithText("Done").performClick()
             online(false)
             val local = if (receipt.inMusic) {
@@ -282,6 +337,40 @@ class DownloadTest {
             pickerFile?.first?.delete()
             online(initial)
             app.catalog.scan(change = true)
+        }
+    }
+
+    // Manual API 34 check only. Big Buck Bunny trailer, Blender Foundation, CC BY 3.0.
+    // https://peach.blender.org/about/ — never upload the saved file as a test artifact.
+    private fun checkYouTubeDownload(model: Model) {
+        check(Build.VERSION.SDK_INT >= 29 && !app.access().audio)
+        val selected = "youtube:GJVwbyAY4Sk"
+        val file = runBlocking {
+            withTimeout(180_000) {
+                val offer = app.music.inspectAudio(selected)
+                assertEquals(selected, offer.track.item.uri)
+                app.saveToDevice(offer, null, { app.onlineEnabled }, app.music.saveAudio) {}
+            }
+        }
+        try {
+            online(false)
+            assertFalse(app.access().audio)
+            assertTrue(file.inMusic)
+            assertTrue(file.file.duration in 31_000..35_000)
+            assertTrue(file.file.size > 100_000)
+            assertTrue(file.audio?.audio == true)
+            screen.runOnUiThread { model.play(listOf(Item(file.file))) }
+            runBlocking {
+                withTimeout(12_000) {
+                    app.engine.filterNotNull().first().transport.first {
+                        it.playing && it.current?.uri == file.file.uri
+                    }
+                }
+            }
+            android.util.Log.i("SunaDownload", "Verified YouTube audio and local playback")
+        } finally {
+            screen.runOnUiThread { app.engine.value?.player?.clearMediaItems() }
+            app.contentResolver.delete(file.file.uri.toUri(), null, null)
         }
     }
 

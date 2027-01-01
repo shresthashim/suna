@@ -11,8 +11,27 @@ import org.json.JSONObject
 internal class MusicServices(private val enabled: () -> Boolean) {
     val audius = Audius(enabled)
     private val api = MusicApi(audius.http, enabled)
-    val playback = MusicPlayback(api, audius.http, enabled)
+    private val youtube = YouTubeAudio(api::player, audius.http, enabled)
+    val playback = MusicPlayback(youtube, audius.http, enabled)
     private val art = Dispatchers.IO.limitedParallelism(3)
+
+    suspend fun inspectAudio(uri: String): Original = withContext(Dispatchers.IO) {
+        when {
+            !enabled() -> throw CatalogError(403)
+            youtubeId(uri) != null -> youtube.inspect(uri)
+            trackId(uri) != null -> audius.inspectOriginal(uri)
+            else -> throw DownloadUnavailable()
+        }
+    }
+
+    val saveAudio: OriginalTransfer = { original, destination, progress ->
+        val item = original.track.item
+        if (!enabled() || !item.online) throw DownloadUnavailable()
+        when (item.provider) {
+            Provider.YouTube -> youtube.save(original, destination, progress)
+            Provider.Audius -> audius.saveOriginal(original, destination, progress)
+        }
+    }
 
     fun clear() {
         api.clear()

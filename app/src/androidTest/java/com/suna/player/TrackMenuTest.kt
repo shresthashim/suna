@@ -8,10 +8,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.datastore.preferences.core.preferencesOf
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suna.player.design.SunaTheme
 import com.suna.player.data.youtubeResult
+import com.suna.player.data.Options
+import com.suna.player.data.Pref
 import com.suna.player.ui.*
 import org.junit.Assert.*
 import org.junit.Rule
@@ -35,12 +38,16 @@ class TrackMenuTest {
                 }
             }
         }
+        screen.waitUntil(8_000) { model.loaded }
+        // Show the online menu without changing the application's network permission gate.
+        screen.runOnIdle { model.options = Options(preferencesOf(Pref.online.key to true)) }
         val open = screen.onNodeWithContentDescription("Options for Amber light")
         val header = screen.onNodeWithContentDescription("Favorite")
-        val first = screen.onNodeWithText("Play next")
+        val first = screen.onNodeWithText("Download audio")
         val last = screen.onNodeWithText("Share song link")
         open.performClick()
         first.assertIsDisplayed()
+        screen.onNodeWithText("Audius", substring = true).assertDoesNotExist()
         val screenHeight = screen.activity.resources.displayMetrics.heightPixels.toFloat()
         val top = header.fetchSemanticsNode().boundsInWindow.top
         assertTrue("The menu obscures the whole window", top > screenHeight * .15f)

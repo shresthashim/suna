@@ -17,6 +17,15 @@ def encode(name, audio, video=None, *extra):
     subprocess.run(cmd, check=True)
 
 
+def make_transfer_sample():
+    # Reuse the exact encoded packets for a round trip through the download writer.
+    transfer = OUT.parent / "transfer"
+    transfer.mkdir(exist_ok=True)
+    subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-i", str(OUT / "opus.opus"),
+                    "-map", "0:a", "-c:a", "copy", "-fflags", "+bitexact",
+                    str(transfer / "opus.webm")], check=True)
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     tags = ["-metadata", "title=Switchback", "-metadata", "REPLAYGAIN_ALBUM_GAIN=-4.0 dB",
@@ -28,7 +37,8 @@ def main():
     encode("adts.aac", "aac")
     encode("aac.m4a", "aac")
     encode("vorbis.ogg", "libvorbis")
-    encode("opus.opus", "libopus")
+    encode("opus.opus", "libopus", None, "-ac", "2", "-b:a", "128k", "-vbr", "off")
+    make_transfer_sample()
     encode("apple.m4a", "alac")
     encode("windows.wma", "wmav2", None, "-b:a", "64k")
     for name in ("avc.mp4", "matroska.mkv", "quicktime.mov"):

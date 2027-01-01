@@ -29,7 +29,7 @@ body:
     id: steps
     attributes:
       label: What happened?
-      description: Tell us what you did, what you expected and what happened instead.
+      description: Tell us what you did, what you expected and what happened instead. For downloads, include the service, format and whether you used Save to Music or Choose location.
       placeholder: |
         1. I opened a local MP4 and tapped Listen.
         2. I locked the screen.

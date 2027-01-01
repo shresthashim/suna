@@ -15,7 +15,7 @@ The Python suite checks test-report parsing, release verification, local Markdow
 | Tool | Input and result |
 | --- | --- |
 | [verify_wrapper.py](verify_wrapper.py) | Before running Gradle, checks the wrapper JAR, launchers and distribution settings against the reviewed pins. |
-| [upgrade_test.py](upgrade_test.py) | On a fresh Actions emulator, installs Suna 1.0.0, creates a playlist, updates the APK in place and reopens the playlist. |
+| [upgrade_test.py](upgrade_test.py) | On a fresh Actions emulator, installs Suna 1.1.0, creates a playlist, updates the APK in place and reopens the playlist. |
 | [junit_report.py](junit_report.py) | Reads the Gradle XML for both JVM suites. Prints a Markdown table and rejects missing, duplicate, failed or skipped results. |
 | [device_report.py](device_report.py) | Checks a [connected or direct run](../docs/COMPATIBILITY.md#run-the-apks-directly) against the running test device and prints a JSON summary. Keep raw device logs private. |
 | [import_profiles.py --check](import_profiles.py) | Checks the two [startup and baseline profiles](../docs/PERFORMANCE.md#collect-profiles-on-github) without changing them. Add `--apk` to verify class and method matches. |
@@ -33,7 +33,7 @@ The following tools write assets or project records. Review their diffs separate
 | [license_inventory.py](license_inventory.py) | [Release inventory](../docs/DEPENDENCIES.md#reproduce-the-inventory) from the Gradle release report and local POM cache |
 | [import_profiles.py](import_profiles.py) | Startup and baseline rules from a [profile collection run](../docs/PERFORMANCE.md#reproduce-a-profile) |
 | [make_fixtures.py](make_fixtures.py) | [Sample library](../README.md#try-the-sample-library) in the directory you supply. Requires NumPy and FFmpeg. |
-| [make_codec_samples.py](make_codec_samples.py) | Synthetic FFmpeg samples for the instrumentation APK under [androidTest](../app/src/androidTest/assets/codecs/) |
+| [make_codec_samples.py](make_codec_samples.py) | Generate [decoder samples](../app/src/androidTest/assets/codecs/) and a matching [audio-only WebM](../app/src/androidTest/assets/transfer/) for the Android test APK. The test compares the saved and source Opus packets. |
 | [icons.py](icons.py) and [identity.py](identity.py) | Vector assets and [brand masters](../docs/DESIGN_SYSTEM.md#masters) |
 
 ## GitHub Actions
@@ -48,13 +48,21 @@ gh workflow run device.yml --ref main -f suite=tests -f api=26
 
 For a fresh startup and playback profile, [select profile collection on API 34](../docs/PERFORMANCE.md#collect-profiles-on-github).
 
-Choose API 26, 28, 29, 34 or 37. API 28 uses the stable Google APIs image. The other targets use AOSP, including Android 17 on API 37.0. On API 29 and later, the job first saves and plays a silent WAV without granting library access. It then runs the entire suite. API 34 also saves the synthetic Compose search, download offer and receipt screens in `suna-test-screens` for two days. Capture is off by default and only includes the named test content.
+Choose API 26, 28, 29, 34 or 37. API 28 uses the stable Google APIs image. The other targets use AOSP, including Android 17 on API 37.0. On API 29 and later, the job first saves and plays synthetic Opus, M4A and WAV recordings without granting library access. It then runs the entire suite. API 34 also saves the synthetic Compose search, song menu, download offers and receipts in `suna-test-screens` for two days. Capture is off by default and only includes the named test content.
 
 To test a reviewed topic branch, replace `main` with its pushed branch name. Inspect each job in [Actions](https://github.com/shresthashim/suna/actions) and include links to the relevant runs in the pull request.
 
 ### Verify a public download
 
-The regular suite uses synthetic files. Select **download** on API 34 to check the live transfer separately on a fresh disposable emulator.
+The regular suite uses synthetic files. Run the live checks separately on a fresh disposable Android 14 emulator. Each one saves the recording to Music/Suna, turns online music off, checks playback, then deletes its own file. Neither job uploads a recording.
+
+Select **youtube** to exercise the YouTube Music path with the [Big Buck Bunny trailer](https://www.youtube.com/watch?v=GJVwbyAY4Sk) by the [Blender Foundation](https://peach.blender.org/about/) ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)). The check looks for a complete recording of approximately 33 seconds with an audio track.
+
+```sh
+gh workflow run device.yml --ref main -f suite=youtube -f api=34
+```
+
+Select **download** to verify an artist-provided Audius original.
 
 ```sh
 gh workflow run device.yml --ref main -f suite=download -f api=34
@@ -81,7 +89,7 @@ gh workflow run device.yml --ref "$RELEASE_REF" -f suite=upgrade -f api=34 \
 
 If only the test tooling has changed since signing, dispatch on the reviewed branch and pass `-f candidate_revision="$SIGNED_COMMIT"`. The job requires the full commit ID, verifies ancestry and compares the app, core, benchmark and Gradle inputs with the signed revision.
 
-The read-only job verifies the pinned 1.0.0 download and the candidate’s [signature, version and source revision](../docs/RELEASE.md#verify-a-github-download) before launching the emulator. It creates a playlist on 1.0.0, updates in place and opens the same playlist after the update. No signing material is uploaded.
+The read-only job verifies the pinned 1.1.0 download and the candidate’s [signature, version and source revision](../docs/RELEASE.md#verify-a-github-download) before launching the emulator. It creates a playlist on 1.1.0, updates in place and opens the same playlist after the update. It also checks that the online welcome screen still asks for consent. No signing material is uploaded.
 
 After the draft jobs finish, remove the link even if a test failed.
 

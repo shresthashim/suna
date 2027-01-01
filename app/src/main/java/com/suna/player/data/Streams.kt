@@ -40,6 +40,9 @@ internal data class StreamResult(
     val originalExtension: String? = null,
 )
 
+internal fun StreamResult.canDownloadIn(section: Provider): Boolean =
+    item.online && item.provider == section && (section == Provider.YouTube || downloadable)
+
 internal val Item.needsDetails get() = online && duration == 0L
 
 /** A queue held after a failed write can contain stream IDs that Room has never seen. */

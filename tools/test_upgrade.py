@@ -2,10 +2,18 @@
 import unittest
 from unittest.mock import patch
 
-from upgrade_test import center, wait_for
+from upgrade_test import center, verify_offline_start, wait_for
 
 
 class UpgradeControlTest(unittest.TestCase):
+    @patch("upgrade_test.wait_for")
+    @patch("upgrade_test.adb")
+    def test_signed_upgrade_observes_consent_without_enabling_online_music(self, adb, wait):
+        with patch("builtins.print"):
+            verify_offline_start()
+        wait.assert_called_with("Beyond your library")
+        adb.assert_called_once_with("shell", "input", "keyevent", "KEYCODE_BACK")
+
     def test_matches_suna_labels_and_tappable_bounds(self):
         xml = """<hierarchy>
           <node package="com.suna.player" text="Playlists" enabled="true" bounds="[20,80][120,110]"/>

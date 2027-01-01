@@ -2,12 +2,43 @@
 
 Start with the [Android playback checks](COMPATIBILITY.md) for comparable results across versions. The dated checkpoints below record what changed and which checks ran at each stage. Test totals grew as new cases were added.
 
+- [YouTube Music downloads](#saving-youtube-music-audio) · [Source audio checks](#source-quality-and-live-transfers)
 - [Suna 1.1.0 on GitHub](#suna-110-on-github) · [Signed updates](#android-playback-and-upgrades) · [Live download](#public-audius-transfer-on-android-14) · [Mobile links](#mobile-downloads-for-suna-110)
 - [Suna 1.0.0 on GitHub](#suna-100-on-github) · [Two online catalogs](#two-online-catalogs-on-android-14) · [Installable preview](#installable-preview) · [Discovery and day replay](#discovery-and-day-replay) · [Online playback](#optional-online-music-on-android-12) · [Six widgets](#home-screen-widgets-on-android-12)
 - [Picture, captions and screen changes](#surface-transitions-and-captions) · [Minimizing a video](#minimizing-a-video) · [Formats](#format-checks)
 - [Permissions and recovery](#permissions-document-selection-and-storage-recovery) · [Limited access](#guidance-for-limited-libraries) · [SD cards](#removable-storage) · [Changing media IDs](#reconnecting-a-card-on-android-81)
 - [Mixed playlists](#mixed-playlist-editing) · [Shuffle and Play next](#play-next-during-shuffle) · [Power and interruptions](#power-interruptions-and-output)
 - [Large collections](PERFORMANCE.md#runtime-pass) · [Startup measurements](PERFORMANCE.md) · [Release checks](RELEASE.md)
+
+## Saving YouTube Music audio
+
+On 1 January 2027 the [Kotlin transfer code](https://github.com/shresthashim/suna/commit/9b42e07ada9d8989628954afe69f31ab3eed5027) passed 75 instrumented tests on each of five x86_64 emulators. The [Android 14 screens](GALLERY.md#search-and-save-to-your-phone) show the search results, the first action in the song menu, both format choices and the local file.
+
+| Android · API | Tests | Audio samples | First video frame | Queue of 2,000 | Data |
+| --- | ---: | ---: | ---: | ---: | --- |
+| 8.0 · 26 | [75/75](https://github.com/shresthashim/suna/actions/runs/53134703446) | 11/16 | 325 ms | 471 ms | [JSON](measurements/connected/api26-1.2.json) |
+| 9 · 28 | [75/75](https://github.com/shresthashim/suna/actions/runs/53134716032) | 13/16 | 445 ms | 409 ms | [JSON](measurements/connected/api28-1.2.json) |
+| 10 · 29 | [75/75](https://github.com/shresthashim/suna/actions/runs/53134712755) | 13/16 | 540 ms | 885 ms | [JSON](measurements/connected/api29-1.2.json) |
+| 14 · 34 | [75/75](https://github.com/shresthashim/suna/actions/runs/53134700122) | 13/16 | 503 ms | 1,225 ms | [JSON](measurements/connected/api34-1.2.json) |
+| 17 · 37 | [75/75](https://github.com/shresthashim/suna/actions/runs/53134719424) | 13/16 | 472 ms | 309 ms | [JSON](measurements/connected/api37-1.2.json) |
+
+The five runs reported no rebuffers or audio underruns when returning from Listen to Watch. The timings are single observations on shared runners. [Decoder coverage](COMPATIBILITY.md#decode-results) depends on the device.
+
+- The [storage tests](../app/src/androidTest/java/com/suna/player/DownloadTest.kt) opened a result and the **⋯** menu, changed the selected format, saved the file and started playback with online music disabled. API 29, 34 and 37 also repeated the three synthetic saves on a fresh install without audio library access. The Android 8 and 9 tests supplied a document URI at the picker boundary.
+- The [Opus round trip](../app/src/androidTest/java/com/suna/player/WebmAudioTest.kt) checked the header, title, artist, final sample position and every encoded packet. The [source tests](../app/src/androidTest/java/com/suna/player/YouTubeRecordingTest.kt) covered the size limit, source identity and a finite AAC playlist. A temporary server failure could retry once before writing. Cancellation, a partial write or rejection could not create a second file.
+- The [song menu test](../app/src/androidTest/java/com/suna/player/TrackMenuTest.kt) scrolled to the last action and dismissed the sheet from the handle and the list. Physical-device frame pacing remains unmeasured.
+
+### Source quality and live transfers
+
+A Linux JVM harness called the production Kotlin client with the [Blender Foundation’s](https://peach.blender.org/about/) [Big Buck Bunny](https://www.youtube.com/watch?v=aqz-KE-bpKQ) and [trailer](https://www.youtube.com/watch?v=GJVwbyAY4Sk). The harness used Android compatibility stubs for Media3. FFmpeg decoded the output independently. The repository contains only synthetic test audio.
+
+| Test | Observed result |
+| --- | --- |
+| Full recording | Offered 128,668 bps Opus and 129,481 bps AAC. The selected 10,206,682-byte WebM became a 10,061,508-byte Ogg Opus file. All 31,730 packet hashes and the decoded stereo PCM matched. |
+| Trailer | A direct M4A kept all 535,702 bytes. A separate run using only the supplied HLS playlist saved 529,936 bytes of complete AAC frames. Both decoded as stereo AAC at 44.1 kHz. |
+| Independent retry | An initial Opus request returned HTTP 403 without a save. A later independent request completed. No temporary addresses or media are published. |
+| YouTube Music on Android 14 | The [hosted emulator](https://github.com/shresthashim/suna/actions/runs/53135680156) received a sign-in request before the transfer. The live YouTube download still needs a phone check. The five offline suites above use synthetic responses. |
+| Audius on Android 14 | The [live transfer](https://github.com/shresthashim/suna/actions/runs/53134709658) saved the [CC0 recording](#public-audius-transfer-on-android-14) on a fresh install, matched the 9,216,078-byte WAV and played it locally. |
 
 ## Suna 1.1.0 on GitHub
 

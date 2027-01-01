@@ -297,3 +297,9 @@
 - Kept the song and drag handle in view above the scrolling actions. Smaller windows let the song scroll too. Playback position updates no longer redraw every visible song row.
 - Passed all 151 JVM tests and 65 instrumented tests on both [Android 8](https://github.com/shresthashim/suna/actions/runs/53128356279) and [Android 14](https://github.com/shresthashim/suna/actions/runs/53128353029). The new test opens the overflow button, scrolls to the final action and dismisses from two positions. The Android 14 capture left about 22% of the screen visible above the sheet. Check motion on a physical device before drawing conclusions about frame times.
 - [Collected fresh launch and playback profiles](https://github.com/shresthashim/suna/actions/runs/53128671899) on Android 14 and checked all 1,693 startup rules and 2,348 combined rules against the matching APK.
+
+## 2027-01-01 · Direct music downloads
+
+- Added a download arrow and **Download audio** to YouTube Music. Save an offered Opus or M4A recording, or complete AAC frames when the source is segmented. Audius keeps its own Downloads filter and original files.
+- The [clean build](https://github.com/shresthashim/suna/actions/runs/53134722505) passed 154 JVM tests, 47 repository checks, lint and artifact checks. All 75 Android tests passed on [each of five versions](TEST_REPORT.md#saving-youtube-music-audio).
+- Checked [live transfers](TEST_REPORT.md#source-quality-and-live-transfers) with Creative Commons recordings. The Linux client preserved all 31,730 Opus packets. The Android 14 emulator played the saved Audius file. A separate YouTube request on the hosted emulator required sign-in, leaving live phone verification open.

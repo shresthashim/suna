@@ -18,7 +18,7 @@ The app includes the [Apache 2.0 license](../app/src/main/res/raw/apache_license
 
 ## Optional services
 
-Suna uses YouTube Music for primary online discovery and [Audius](https://docs.audius.co/api/) for an alternate catalog and artist-enabled originals. [Media3 HLS](https://developer.android.com/media/media3/exoplayer/hls) handles segmented playback. Lyrics lookup uses [LRCLIB](https://lrclib.net/docs) on request. The [online guide](ONLINE.md) explains provider selection, data sharing and offline copies.
+YouTube Music is the primary catalog for search and audio downloads. [Audius](https://docs.audius.co/api/) provides a separate catalog with artist-enabled originals. [Media3 HLS](https://developer.android.com/media/media3/exoplayer/hls) handles segmented playback. For downloads, the Media3 Matroska extractor reads Opus packets for Suna’s Ogg writer. The app uses the same Kotlin client for playback and transfers. Lyrics lookup uses [LRCLIB](https://lrclib.net/docs) on request. The [online guide](ONLINE.md) explains provider selection, data sharing and offline copies.
 
 The screenshots in the [gallery](GALLERY.md#search-rediscover-and-replay) use Suna’s generated test collection. The app contains no Looptone distribution, catalog media, embedded browser, external downloader or vocal separation model.
 

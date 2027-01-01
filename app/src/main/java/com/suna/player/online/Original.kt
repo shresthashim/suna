@@ -65,7 +65,19 @@ internal fun BufferedInputStream.checkContainer(type: OriginalType) {
     if (!recognized) throw DownloadUnavailable()
 }
 
-internal data class Original(val track: StreamResult, val type: OriginalType, val bytes: Long) {
+internal data class DownloadFormat(val type: OriginalType, val bytes: Long, val bitrate: Int)
+
+internal data class Original(
+    val track: StreamResult, val type: OriginalType, val bytes: Long, val bitrate: Int = 0,
+    val choices: List<DownloadFormat> = emptyList(),
+) {
+    // WebM and Ogg carry the same Opus packets but their headers and page sizes differ.
+    val repackOpus get() = type == OriginalType.Opus && com.suna.player.data.youtubeId(track.item.uri) != null
+    fun choose(format: DownloadFormat): Original {
+        require(format in choices)
+        return copy(type = format.type, bytes = format.bytes, bitrate = format.bitrate)
+    }
+
     val filename: String
         get() {
             val item = track.item
@@ -73,7 +85,7 @@ internal data class Original(val track: StreamResult, val type: OriginalType, va
             val label = (item.artist + " - " + item.title)
                 .replace(Regex("""[\p{Cc}\p{Cf}/\\:*?"<>|]"""), " ")
                 .replace(Regex("\\s+"), " ").trim(' ', '.').take(60).trimEnd()
-            return label.ifEmpty { "Audius song" } + "." + type.extension
+            return label.ifEmpty { "Suna song" } + "." + type.extension
         }
 }
 
@@ -123,27 +135,52 @@ internal suspend fun Audius.saveOriginal(
     }
 }
 
+/** Count the incoming bytes even when the output uses a different container. */
+internal class AudioInput(
+    private val input: InputStream,
+    val expected: Long,
+    private val active: () -> Boolean,
+    private val progress: (Long) -> Unit,
+) {
+    private var done = 0L
+    private var lastUpdate = 0L
+
+    init {
+        if (expected > MAX_ORIGINAL) throw OriginalTooLarge()
+    }
+
+    fun read(buffer: ByteArray, start: Int, length: Int): Int {
+        if (!active()) throw IOException()
+        val count = input.read(buffer, start, length)
+        if (count < 0) return count
+        if (done + count > MAX_ORIGINAL) throw OriginalTooLarge()
+        if (!active() || (expected > 0 && done + count > expected)) throw IOException()
+        done += count
+        val now = System.nanoTime()
+        if (lastUpdate == 0L || now - lastUpdate >= 160_000_000L) {
+            progress(done)
+            lastUpdate = now
+        }
+        return count
+    }
+
+    fun finish() {
+        if (!active() || done == 0L || (expected > 0 && done != expected)) throw IOException()
+        progress(done)
+    }
+}
+
 internal fun copyOriginal(
     input: InputStream, output: OutputStream, expected: Long, active: () -> Boolean,
     progress: (Long) -> Unit,
 ) {
-    if (expected > MAX_ORIGINAL) throw OriginalTooLarge()
+    val source = AudioInput(input, expected, active, progress)
     val buffer = ByteArray(32 * 1024)
-    var done = 0L
-    var next = 0L
-    while (active()) {
-        val count = input.read(buffer)
+    while (true) {
+        val count = source.read(buffer, 0, buffer.size)
         if (count < 0) break
-        if (done + count > MAX_ORIGINAL) throw OriginalTooLarge()
-        if (!active() || (expected > 0 && done + count > expected)) throw IOException()
         output.write(buffer, 0, count)
-        done += count
-        if (done >= next) {
-            progress(done)
-            next = done + 256 * 1024
-        }
     }
-    if (!active() || done == 0L || (expected > 0 && done != expected)) throw IOException()
+    source.finish()
     output.flush()
-    progress(done)
 }

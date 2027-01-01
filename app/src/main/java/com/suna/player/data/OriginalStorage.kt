@@ -79,7 +79,8 @@ private fun Context.writeOriginal(
                 output.flush()
                 val total = output.channel.size()
                 if (total > MAX_ORIGINAL) throw OriginalTooLarge()
-                if (!active() || total <= 0 || original.bytes > 0 && total != original.bytes) throw IOException()
+                val sizeMismatch = !original.repackOpus && original.bytes > 0 && total != original.bytes
+                if (!active() || total <= 0 || sizeMismatch) throw IOException()
                 total
             } catch (error: Exception) {
                 runCatching { output.channel.truncate(0) }

@@ -15,12 +15,11 @@ import com.suna.player.data.*
 import com.suna.player.design.*
 import com.suna.player.online.Discovery
 import com.suna.player.online.Scope
-import com.suna.player.online.downloadSearch
 import com.suna.player.online.musicUrl
 import com.suna.player.online.shareSongUrl
 
 @Composable
-internal fun TrackMenu(item: Item, online: OnlineSearch, close: () -> Unit) {
+internal fun TrackMenu(item: Item, online: OnlineSearch, download: OnlineDownload, close: () -> Unit) {
     val window = LocalWindowInfo.current.containerDpSize.height
     val navigation = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     // Keep the full window for Material's drag anchors. Only bound the content below the handle.
@@ -31,7 +30,7 @@ internal fun TrackMenu(item: Item, online: OnlineSearch, close: () -> Unit) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState(), overscrollEffect = null)
             .padding(bottom = 16.dp)) {
             if (!pinHeader) TrackMenuHeader(item)
-            TrackActions(item, online, close)
+            TrackActions(item, online, download, close)
         }
     }
 }
@@ -47,10 +46,24 @@ private fun TrackMenuHeader(item: Item) {
 }
 
 @Composable
-private fun TrackActions(item: Item, online: OnlineSearch, close: () -> Unit) {
+private fun TrackActions(item: Item, online: OnlineSearch, download: OnlineDownload, close: () -> Unit) {
     val model = ui
     val engine = model.engine
     val isCurrent by remember(model, item.uri) { derivedStateOf { model.state.current?.uri == item.uri } }
+    if (item.online && model.options[Pref.online]) {
+        if (item.provider == Provider.YouTube) {
+            RowAction("Download audio", R.drawable.ic_download, "Save this recording to your device") {
+                close()
+                download.inspect(item)
+            }
+        } else if (model.route.page == Page.Online && online.provider == Provider.Audius &&
+            model.catalog.detailsFor(item.uri)?.downloadable == true) {
+            RowAction("Download original", R.drawable.ic_download, "Available from the artist on Audius") {
+                close()
+                download.inspect(item)
+            }
+        }
+    }
     if (isCurrent && !item.needsDetails) {
         RowAction("Other versions", R.drawable.ic_refresh,
             if (item.online) "Search ${item.provider.label} for this recording" else "Find another copy on this device") {
@@ -83,28 +96,11 @@ private fun TrackActions(item: Item, online: OnlineSearch, close: () -> Unit) {
                 Discovery.Artist(artist, item.media.artist, item.provider)
             else Discovery.Search(item.media.artist.take(120), Scope.Songs, item.provider))
         }
-        if (item.provider == Provider.Audius && details?.downloadable == true) {
-            RowAction("Download original", R.drawable.ic_download, "Available from the artist on Audius") {
-                close()
-                model.download.inspect(item)
-            }
-        } else item.downloadSearch()?.let { search ->
-            RowAction("Find a download on Audius", R.drawable.ic_download,
-                "Search by title and artist, then choose a recording.") {
-                model.go(Page.Online)
-                online.open(search)
-            }
-        }
         if (item.provider == Provider.YouTube) {
             val context = LocalContext.current
             RowAction("Open in YouTube Music", R.drawable.ic_external) {
                 close()
                 model.openSong(context, item)
-            }
-            RowAction("Try Audius", R.drawable.ic_search,
-                if (item.needsDetails) "Open Audius search" else "Search Audius for this title and artist") {
-                close()
-                model.tryAudius(item)
             }
         }
         (musicUrl(item.uri) ?: shareSongUrl(details?.permalink))?.let { url ->

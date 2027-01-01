@@ -23,16 +23,27 @@ Suna plays public streams. If a song appears in search but won’t play, here ar
 
 ## Save a file for offline listening
 
-Already listening online? Open **⋯ → Find a download on Audius** to search for a downloadable version. Compare the artist and recording before you save. Opening the menu alone sends no search. [See the download screens](GALLERY.md#search-and-save-to-your-phone).
+### YouTube Music
 
-1. Open **Search → Online → Audius → Downloads**. Enter a title or artist. Look for the download arrow beside a track. You can also use **⋯ → Download original**.
-2. Check the format and size. If the server leaves out the size, Suna shows the 256 MiB limit. On Android 10 and later, **Save to Music** puts the file in `Music/Suna` on your phone. On any supported version, **Choose location** opens Android’s file picker.
-3. Keep Suna open during the transfer. You can cancel from the progress dialog. Each file can be up to 256 MiB.
-4. Review the saved filename, size and audio details. Use **Play now** when the file appears in your library. Find it later under **Library → Downloads**, even with online music off.
+1. Open **Search → Online** and search for a song. Tap the download arrow next to the recording or choose **⋯ → Download audio**. The menu keeps the song title in view while you scroll. Drag the handle down to close it.
+2. Check the title and artist. If two formats are available, choose **Opus** or **M4A**. Suna shows the bitrate and size when the service provides them. Switching formats changes the estimate without starting a download.
+3. On Android 10 and later, tap **Save to Music** for `Music/Suna`. Use **Choose location** on any supported version to open the Android file picker.
+4. Keep Suna open during the transfer. Cancel from the progress dialog if needed. The limit is 256 MiB per file. For long recordings, Suna offers the highest bitrate in each format that fits.
+5. Review the saved file and tap **Play now** when it appears in your library. Files in `Music/Suna` appear under **Library → Downloads** and play even with online music off. [See the screens](GALLERY.md#search-and-save-to-your-phone).
 
-Suna keeps the artist’s file as supplied. The quality shown after saving comes from the local recording. You may see the codec, sample rate, channels and bitrate. For supported FLAC and PCM WAV recordings, Suna also checks the source bit depth. For example, **FLAC · 24-bit · 96 kHz · Stereo** describes what is in the file. The actual output depends on your phone and audio device.
+Suna keeps the supplied audio quality. It prefers Opus at 96 kbps or higher when available and saves the unchanged packets in an `.opus` file. Choose **M4A** for compatibility with more players. A direct M4A keeps its original bytes. For segmented AAC, Suna joins complete frames in an `.aac` file. Changing the file format cannot restore missing detail.
 
-[Public streaming is free on Audius](https://help.audius.co/product/costs-and-fees). Artists control [download availability](https://help.audius.co/product/editing-your-release). Some releases require a purchase, sign-in or follow on Audius. Downloading a file does not grant redistribution rights.
+Opening the menu never submits a search. If a server reports a temporary error before the transfer starts, Suna can request the same recording and format once more.
+
+### Audius
+
+Choose **Search → Online → Audius → Downloads** and enter a title or artist. An arrow appears beside eligible recordings in Audius. Tap it or use **⋯ → Download original**. The same save locations are available.
+
+[Public streaming is free on Audius](https://help.audius.co/product/costs-and-fees). Artists control [download availability](https://help.audius.co/product/editing-your-release).
+
+### Check the saved file
+
+Suna reads the saved file on your phone. It can show codec, sample rate, channels and bitrate. For supported FLAC and PCM WAV originals, Suna also checks source bit depth. **FLAC · 24-bit · 96 kHz · Stereo** describes the recording. Audio output depends on your phone and listening device.
 
 Android may need a moment to index a saved recording. Use **Library → Refresh** and check your filters. When you choose a different folder, open the file in Android’s Files app or share that folder with Suna in Settings. A heart or playlist entry saves an online reference. Choose the device copy for offline playback.
 
@@ -50,7 +61,8 @@ Android grants the app-wide `INTERNET` permission at installation. Suna checks i
 | Play, seek, advance a queue or control a stream from a widget | The song’s service and media hosts receive the ID and audio requests. YouTube playback uses an anonymous session in memory. A missing title can be requested when playback starts. |
 | Find other versions | The original service receives its own song title without version labels or personal edits. |
 | Refresh saved titles | Each service receives only its own requested recording IDs. |
-| Try Audius or Find a download on Audius | Audius receives the online title and artist when available. Download searches omit common version labels. Personal edits stay on the device. |
+| Download audio | YouTube and its media hosts receive the selected recording ID and audio requests. A technical retry uses the same ID. The destination stays on your phone. |
+| Try Audius after a playback error | Audius receives the online recording’s title and artist when available. Local edits stay on your device. |
 | Download original | Audius and its media hosts receive the request. The destination and local folder name stay on the phone. |
 | Look up lyrics | LRCLIB receives the streaming title and primary artist. Local filenames, tags and edits are excluded. |
 | Share a song or open it in YouTube Music | Android passes the public song link to another app. |
