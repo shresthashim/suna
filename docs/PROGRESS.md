@@ -278,3 +278,10 @@
 
 - Regenerated both profiles from [the Android 14 journeys](https://github.com/shresthashim/suna/actions/runs/53014934026). The [profile comparison](PERFORMANCE.md#profile-refresh--1-january-2027) shows which earlier rules still applied and how the new files were checked.
 - Added a read-only check for a candidate profile pair. The [local procedure](PERFORMANCE.md#reproduce-a-profile) includes the Android SDK version used on GitHub.
+
+## 2027-01-01 · Device downloads and online search
+
+- [Playback checkpoints](https://github.com/shresthashim/suna/pull/61) and [library transactions](https://github.com/shresthashim/suna/pull/62) now cover rapid restarts, missing queue items and failed playlist edits.
+- The [search cache](https://github.com/shresthashim/suna/pull/63) restores loaded pages and list position. The same query and category share an in-flight call.
+- [Save to Music](https://github.com/shresthashim/suna/pull/64) publishes the finished recording under Music/Suna. The [online song menu](https://github.com/shresthashim/suna/pull/65) offers a search for artist-enabled downloads. [Android checks](TEST_REPORT.md#online-search-and-device-downloads) cover file contents, access and playback with online music disabled.
+- Recorded the [engineering review](ENGINEERING_REVIEW.md) and added core coverage, wrapper verification and a disposable emulator [update check](../tools/README.md#verify-a-signed-update).

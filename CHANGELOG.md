@@ -1,19 +1,22 @@
 # Changes
 
-## Unreleased
+## 1.1.0 · 1 January 2027
+
+### Downloads and search
 
 - Save artist-enabled Audius downloads directly to **Music/Suna** on Android 10 and later, or choose a folder with Android’s file picker. Find device copies in **Library → Downloads**.
+- Use **Find a download on Audius** from an online song’s menu to look for a recording by title and artist. Review the results and choose which file to save.
 - See the saved file’s actual audio details, including source bit depth for supported FLAC and PCM WAV recordings.
-
 - Return to an online search tab to pick up where you left off. Suna remembers recent results, loaded pages and scroll position in memory for five minutes. Tap **Refresh** for a fresh search.
 
+### Reliability
+
+- Opening and closing fullscreen video now keeps listener cleanup on the playback thread. An Android 9 navigation test caught the issue.
 - Large playlist removals now succeed or roll back together. [Backup restore](docs/ARCHITECTURE.md#portable-library-backup) skips ambiguous recordings and rejects damaged UTF-8 before writing changes.
 - Fixed a race when restarting playback or refreshing a widget just after a seek. The [queue and position](docs/ARCHITECTURE.md#restarting-the-playback-service) stay together when a file becomes unavailable.
 - Online lyrics now have a second consent check in the catalog. A late result cannot repopulate the lyrics cache after online music is turned off.
 - Refreshed the [startup and playback profiles](docs/PERFORMANCE.md#profile-refresh--1-january-2027) for the current player.
-- The [Kotlin core](docs/ARCHITECTURE.md#where-to-make-a-change) can be tested with a JDK alone. Contributors can [run Android, packaging and website checks](tools/README.md#github-actions) on demand.
-
-The current [stable download](https://github.com/shresthashim/suna/releases/latest/download/suna.apk) is still 1.0.0.
+- Contributors can [test the Kotlin core](docs/ENGINEERING_REVIEW.md#coverage-of-the-kotlin-core) with a JDK alone, verify the Gradle wrapper and [run Android, packaging and website checks](tools/README.md#github-actions) on demand.
 
 ## 1.0.0 · 31 December 2026
 
