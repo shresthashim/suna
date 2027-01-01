@@ -38,7 +38,15 @@ Physical device checks remain open for this version. The [device checklist](RELE
 
 ### Mobile downloads for Suna 1.2.0
 
-The [latest release](https://github.com/shresthashim/suna/releases/latest), version-specific APK and latest APK redirects returned version 1.2.0. Both public checksum downloads matched the signed file. A second signature and manifest check ran on the copy downloaded from the public release.
+The [latest release](https://github.com/shresthashim/suna/releases/latest), version-specific APK and latest APK redirects returned version 1.2.0. Both public checksum downloads matched the signed file. The [GitHub verifier](../tools/verify_github.py) also checked the publicly downloaded APK.
+
+Signed-out Chromium emulated a 393 × 852 touch screen. We opened four [README](https://github.com/shresthashim/suna) links, both [website](https://shresthashim.github.io/suna/) buttons and the version-specific [release](https://github.com/shresthashim/suna/releases/tag/v1.2.0) link. All seven clicks produced `suna.apk`. Each file matched the 3,582,429-byte signed draft byte for byte.
+
+Both displayed QR codes decoded to the latest release. The two earlier stable releases and both previews now lead with the current download. Their original assets, tags and release status are unchanged.
+
+[GitHub Pages](https://github.com/shresthashim/suna/commit/370515aaa8420364af4074d55a5cc46c0c948e7e) served the website from [the merged source](https://github.com/shresthashim/suna/tree/ddc885368e9bacaa977bb2c5897376d054bce0e4/site). All 29 site URLs checked, including the root and index page, matched the repository. Ten separate GitHub file checks covered the banner, release instructions, screenshots and QR image.
+
+The [browser checks](WEBSITE.md#check-a-change) passed locally and on the live site in Chromium, Firefox and WebKit. Layout checks covered 14 viewport sizes from 320 to 1,920 pixels wide. Interaction checks covered the phone edges, format chooser preview, controls, video demo, links and use with JavaScript off.
 
 ## Saving YouTube Music audio
 
