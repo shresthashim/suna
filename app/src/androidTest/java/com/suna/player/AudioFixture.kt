@@ -32,8 +32,10 @@ internal class AudioFixture(parallel: Boolean = false) {
     @Volatile var enabled = true
     var nextStatus: Int? = null
     var rangeStatus = 206
+    var changeVersionBetweenParts = false
     private val full = AtomicInteger()
-    val opens get() = full.get() + parts.get()
+    val fullRequests get() = full.get()
+    val opens get() = fullRequests + parts.get()
     val parts = AtomicInteger()
     var players = 0
 
@@ -59,7 +61,7 @@ internal class AudioFixture(parallel: Boolean = false) {
             }
             override fun getResponseCode() = if (range == null) response else rangeStatus
             override fun getHeaderField(key: String?): String? = when (key) {
-                "ETag" -> "\"fixture\""
+                "ETag" -> if (changeVersionBetweenParts && (range?.first ?: 0) > 0) "\"changed\"" else "\"fixture\""
                 "Content-Range" -> range?.let { "bytes ${it.first}-${it.last}/${data.size}" }
                 else -> null
             }

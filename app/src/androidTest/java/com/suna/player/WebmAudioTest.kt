@@ -75,9 +75,29 @@ class WebmAudioTest {
             assertEquals(1, writes)
             assertEquals(3, source.players)
             assertTrue(source.parts.get() in 1..2)
-            assertEquals(1, source.opens - source.parts.get())
+            assertEquals(1, source.fullRequests)
             verifyOpus(output.toByteArray())
         }
+    }
+
+    @Test fun changedSourceAfterBothReadsResetsProgressAndSavesOnlyTheFreshCopy() = runBlocking {
+        val source = AudioFixture(parallel = true).apply { changeVersionBetweenParts = true }
+        val file = source.client.inspect(source.uri)
+        val progress = mutableListOf<Long>()
+        val output = ByteArrayOutputStream()
+        var writes = 0
+        source.client.save(file, { copy ->
+            assertEquals(1, source.fullRequests)
+            writes++
+            copy(output)
+        }) { progress += it }
+        assertEquals(2, source.parts.get())
+        assertEquals(1, source.fullRequests)
+        assertEquals(1, writes)
+        assertEquals(1, progress.count { it == 0L })
+        assertTrue(progress.first() in 1 until file.bytes)
+        assertEquals(file.bytes, progress.last())
+        verifyOpus(output.toByteArray())
     }
 
     @Test fun aDeniedFullRequestAfterRangeFailureCannotLoopOrPublish() = runBlocking {
@@ -88,7 +108,7 @@ class WebmAudioTest {
         }.exceptionOrNull()
         assertEquals(403, (failure as? CatalogError)?.status)
         assertEquals(3, source.players)
-        assertEquals(1, source.opens - source.parts.get())
+        assertEquals(1, source.fullRequests)
     }
 
     @Test fun noRetryOnAuthRateLimitsOptOutOrADestinationErrorDuringParallelSave() = runBlocking {
@@ -106,7 +126,7 @@ class WebmAudioTest {
             assertTrue(failure is IOException)
             assertEquals(if (code == 206) 1 else 0, writes)
             assertEquals(2, source.players)
-            assertEquals(source.parts.get(), source.opens)
+            assertEquals(0, source.fullRequests)
         }
         val source = AudioFixture(parallel = true)
         val file = source.client.inspect(source.uri)
