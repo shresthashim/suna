@@ -3,25 +3,12 @@ package com.suna.player.data
 import android.util.JsonWriter
 import androidx.room.withTransaction
 import kotlinx.coroutines.flow.first
-import java.io.ByteArrayOutputStream
 
 internal const val MAX_BACKUP_BYTES = 16 * 1024 * 1024
 
-/** Limit the serialized bytes before opening an external document or holding every lyric in memory. */
-private class BackupBytes : ByteArrayOutputStream() {
-    override fun write(bytes: ByteArray, off: Int, len: Int) {
-        require(len <= MAX_BACKUP_BYTES - size())
-        super.write(bytes, off, len)
-    }
-    override fun write(value: Int) {
-        require(size() < MAX_BACKUP_BYTES)
-        super.write(value)
-    }
-}
-
 internal suspend fun Catalog.backup(): ByteArray {
     val allowed = currentGrants()
-    val bytes = BackupBytes()
+    val bytes = DocumentBuffer(MAX_BACKUP_BYTES)
     db.withTransaction {
         val indexed = dao.library().first().filter(allowed::allows).associateBy(Media::uri)
         val marks = dao.marks().first().associateBy(Mark::uri)
