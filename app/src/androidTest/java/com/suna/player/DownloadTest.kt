@@ -28,6 +28,7 @@ import java.io.File
 import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.security.MessageDigest
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
@@ -41,7 +42,7 @@ class DownloadTest {
     @get:Rule val screen = createAndroidComposeRule<ComponentActivity>()
     private val app get() = ApplicationProvider.getApplicationContext<Suna>()
 
-    // Four seconds of silence. No catalog, cover, audio or test file is fetched over a network.
+    // The default suite uses four seconds of silence and never fetches a recording.
     private val wave = ByteBuffer.allocate(44 + 4 * 48_000 * 4).order(ByteOrder.LITTLE_ENDIAN).apply {
         put("RIFF".toByteArray()).putInt(capacity() - 8).put("WAVEfmt ".toByteArray()).putInt(16)
         putShort(1).putShort(2).putInt(48_000).putInt(192_000).putShort(4).putShort(16)
@@ -176,6 +177,10 @@ class DownloadTest {
         try {
             online(true)
             runBlocking { withTimeout(10_000) { app.engine.filterNotNull().first().awaitRestored() } }
+            if (fresh && InstrumentationRegistry.getArguments().getString("sunaPublicFixture") == "true") {
+                checkPublicDownload(model)
+                online(true)
+            }
             screen.setContent {
                 CompositionLocalProvider(LocalModel provides model) {
                     SunaTheme(model.options) {
@@ -251,6 +256,51 @@ class DownloadTest {
             pickerFile?.first?.delete()
             online(initial)
             app.catalog.scan(change = true)
+        }
+    }
+
+    // Separate manual check for a fixed CC0 test recording. No local metadata enters a request.
+    private fun checkPublicDownload(model: Model) {
+        check(Build.VERSION.SDK_INT >= 29 && !app.access().audio)
+        val file = runBlocking {
+            withTimeout(60_000) {
+                val source = app.audius.inspectOriginal("audius:ygxPzlr")
+                assertEquals(OriginalType.Wave, source.type)
+                assertEquals(9_216_078L, source.bytes)
+                app.saveToDevice(source, null, { app.onlineEnabled }, app.audius::saveOriginal) {}
+            }
+        }
+        val uri = file.file.uri.toUri()
+        try {
+            online(false)
+            assertTrue(file.inMusic)
+            assertFalse(app.access().audio)
+            assertEquals(48_000, file.audio?.rate)
+            assertEquals(2, file.audio?.channels)
+            assertEquals(16, file.audio?.bitDepth)
+            val digest = MessageDigest.getInstance("SHA-256")
+            checkNotNull(app.contentResolver.openInputStream(uri)).use { input ->
+                val buffer = ByteArray(32 * 1024)
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count == -1) break
+                    digest.update(buffer, 0, count)
+                }
+            }
+            assertEquals("22b9a49942b74ad117f8579bfcf5a89dea9d101e8094fc9633c0e44ae43fe085",
+                digest.digest().joinToString("") { "%02x".format(it) })
+            screen.runOnUiThread { model.play(listOf(Item(file.file))) }
+            runBlocking {
+                withTimeout(12_000) {
+                    app.engine.filterNotNull().first().transport.first {
+                        it.playing && it.current?.uri == file.file.uri
+                    }
+                }
+            }
+            android.util.Log.i("SunaDownload", "Verified the CC0 recording and started local playback")
+        } finally {
+            screen.runOnUiThread { app.engine.value?.player?.clearMediaItems() }
+            app.contentResolver.delete(uri, null, null)
         }
     }
 }

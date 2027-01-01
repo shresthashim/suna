@@ -5,11 +5,11 @@ on:
   workflow_dispatch:
     inputs:
       suite:
-        description: Run instrumentation, collect profiles (API 34) or test a signed upgrade
+        description: 'Tests, signed upgrade, profiles (API 34) or live Audius CC0 transfer (download, API 34)'
         type: choice
         required: true
         default: tests
-        options: [tests, profiles, upgrade]
+        options: [tests, profiles, upgrade, download]
       api:
         description: Android emulator API level
         required: true
@@ -82,9 +82,9 @@ jobs:
         run: |
           set -euo pipefail
           case "$SUITE:$API_LEVEL" in
-            tests:26|tests:28|tests:29|tests:34|tests:37) targets=(:app:assembleDebug :app:assembleDebugAndroidTest) ;;
+            tests:26|tests:28|tests:29|tests:34|tests:37|download:34) targets=(:app:assembleDebug :app:assembleDebugAndroidTest) ;;
             profiles:34) targets=(:app:assembleProfile :benchmark:assembleProfile) ;;
-            *) echo "::error::Select API 34 for profile collection."; exit 1 ;;
+            *) echo "::error::Select API 34 for profiles or the public download check."; exit 1 ;;
           esac
           ./gradlew --no-daemon --max-workers=2 "${targets[@]}"
           if [[ -n "$(git status --porcelain -- app/schemas)" ]]; then

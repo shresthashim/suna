@@ -52,6 +52,16 @@ Choose API 26, 28, 29, 34 or 37. API 28 uses the stable Google APIs image. The o
 
 To test a reviewed topic branch, replace `main` with its pushed branch name. Inspect each job in [Actions](https://github.com/shresthashim/suna/actions) and include links to the relevant runs in the pull request.
 
+### Verify a public download
+
+The regular suite uses synthetic files. Select **download** on API 34 to check the live transfer separately on a fresh disposable emulator.
+
+```sh
+gh workflow run device.yml --ref main -f suite=download -f api=34
+```
+
+The emulator requests a [48-second CC0 test recording](https://audius.co/vocalremoverone/120-bpm-full-vs-drums-only-vs-drumless-48khz-cc0-stem-qa) from Audius. It checks the saved WAV against a pinned SHA-256, reads its bit depth, sample rate and channels, and starts local playback after turning online music off. It removes its own test file. The fixture and provider must remain available for this check to pass.
+
 ### Verify a signed update
 
 Choose a tag or branch whose commit is embedded in the APK. Set `ASSET_ID` to the numeric release asset ID and `APK_SHA256` to the SHA-256 of the locally verified signed file. Select API 26 for the legacy signer and 28 or higher for the successor.

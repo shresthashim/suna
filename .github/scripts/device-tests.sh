@@ -26,7 +26,11 @@ fi
 if (( API_LEVEL >= 29 )); then
   # Run before any other test can grant music library access to the app.
   fresh="$RUNNER_TEMP/owned-download.txt"
-  adb shell am instrument -w -r --no-window-animation -e sunaFreshInstall true \
+  fixture=()
+  if [[ "$SUITE" == download ]]; then
+    fixture=(-e sunaPublicFixture true)
+  fi
+  adb shell am instrument -w -r --no-window-animation -e sunaFreshInstall true "${fixture[@]}" \
     -e class 'com.suna.player.DownloadTest#saveFromOnlineResultsThenPlayTheLocalFileWithOnlineMusicOff' \
     com.suna.player.test/androidx.test.runner.AndroidJUnitRunner > "$fresh"
   if ! grep -Fxq "OK (1 test)" "$fresh" || ! grep -Fxq "INSTRUMENTATION_CODE: -1" "$fresh"; then
@@ -34,6 +38,11 @@ if (( API_LEVEL >= 29 )); then
     exit 1
   fi
   echo 'Saved and played an original on a fresh install without library access.'
+  if [[ "$SUITE" == download ]]; then
+    adb logcat -d -v raw -s SunaDownload:I | grep -Fx 'Verified the CC0 recording and started local playback'
+    echo 'The Audius CC0 WAV matched the pinned bytes and played locally with online music off.' >> "$GITHUB_STEP_SUMMARY"
+    exit 0
+  fi
   # Do not carry playback, preferences or services from the isolated test into the suite.
   adb shell am force-stop com.suna.player
   adb shell pm clear com.suna.player | grep -Fx Success
