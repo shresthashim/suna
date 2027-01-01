@@ -32,21 +32,35 @@ def center(xml, label):
     return None
 
 
-def wait_for(label, tap=False):
+def wait_for(label, tap=False, retry_skip=False):
     deadline = time.monotonic() + 45
     path = "/data/local/tmp/suna-upgrade.xml"
+    snapshots = 0
+    retries = 0
+    visible = []
     while time.monotonic() < deadline:
         adb("shell", "rm", "-f", path)
         result = adb("shell", "uiautomator", "dump", path)
         if "dumped" in result:
-            point = center(adb("exec-out", "cat", path), label)
+            snapshots += 1
+            xml = adb("exec-out", "cat", path)
+            point = center(xml, label)
             if point:
                 if tap:
                     adb("shell", "input", "tap", *point)
                 print(f"Found {label}")
                 return
+            # Boot animations or a late inset change can consume the first tap.
+            # Only retry the initial welcome action while it is still visible on 1.0.0.
+            if retry_skip and retries < 2 and (skip := center(xml, "Skip for now")):
+                retries += 1
+                print("Welcome still visible on 1.0.0, tapping Skip for now again")
+                adb("shell", "input", "tap", *skip)
+            visible = [name for name in ("Skip for now", "Home", "Playlists", "Create playlist",
+                                         "EditText", "Create", "Playlist options", MARKER)
+                       if center(xml, name)]
         time.sleep(0.6)
-    raise SystemExit(f"Timed out waiting for Suna control {label}")
+    raise SystemExit(f"Timed out waiting for {label} after {snapshots} snapshots. Visible controls {visible}")
 
 
 def verify_install(version, code):
@@ -71,10 +85,13 @@ def main():
     adb("install", folder / "installed.apk")
     uid = verify_install("1.0.0", 4)
     wait_for("Skip for now", tap=True)
-    wait_for("Playlists", tap=True)
+    wait_for("Playlists", tap=True, retry_skip=True)
     wait_for("Create playlist", tap=True)
     wait_for("EditText", tap=True)
     adb("shell", "input", "text", MARKER)
+    # API 28 may never report an idle accessibility tree with a focused text field.
+    # Move focus, then locate the enabled action by label as on the other images.
+    adb("shell", "input", "keyevent", "KEYCODE_TAB")
     wait_for("Create", tap=True)
     wait_for("Playlist options")
     wait_for(MARKER)

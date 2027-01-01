@@ -1,7 +1,8 @@
 """Check upgrade controls against synthetic accessibility data from the disposable emulator."""
 import unittest
+from unittest.mock import patch
 
-from upgrade_test import center
+from upgrade_test import center, wait_for
 
 
 class UpgradeControlTest(unittest.TestCase):
@@ -23,3 +24,25 @@ class UpgradeControlTest(unittest.TestCase):
           <node package="com.suna.player" text="Create" enabled="true" bounds="[8,0][8,90]"/>
         </hierarchy>"""
         self.assertIsNone(center(xml, "Create"))
+
+    @patch("upgrade_test.time.sleep")
+    @patch("upgrade_test.adb")
+    def test_only_retries_a_visible_welcome_action_before_the_update(self, adb, _sleep):
+        welcome = ('<hierarchy><node package="com.suna.player" text="Skip for now" '
+                   'enabled="true" bounds="[0,0][20,30]"/></hierarchy>')
+        ready = welcome.replace("Skip for now", "Playlists").replace("[20,30]", "[40,50]")
+        for before in (True, False):
+            frames = iter([welcome, ready])
+            taps = []
+
+            def run(*args):
+                if args[:2] == ("exec-out", "cat"):
+                    return next(frames)
+                if args[:3] == ("shell", "input", "tap"):
+                    taps.append(args[3:])
+                return "dumped"
+
+            adb.side_effect = run
+            with patch("builtins.print"):
+                wait_for("Playlists", tap=True, retry_skip=before)
+            self.assertEqual([(10, 15), (20, 25)] if before else [(20, 25)], taps)
