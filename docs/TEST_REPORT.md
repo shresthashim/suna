@@ -2,6 +2,7 @@
 
 Start with the [Android playback checks](COMPATIBILITY.md) for comparable results across versions. The dated checkpoints below record what changed and which checks ran at each stage. Test totals grew as new cases were added.
 
+- [Mixes, playback and downloads on Android](#mixes-playback-and-downloads-on-android) · [Live catalog and CC0 checks](#live-catalog-and-cc0-checks) · [Screen-off playback](#screen-off-playback-on-android-14)
 - [Suna 1.3.0 on GitHub](#suna-130-on-github) · [Signed updates](#signed-updates-from-122) · [Mobile links](#mobile-downloads-for-suna-130) · [Discovery, autoplay and transfers on Android](#discovery-autoplay-and-transfers-on-android) · [Live music and file checks](#live-music-and-file-checks)
 - [Suna 1.2.2 on GitHub](#suna-122-on-github) · [Signed updates](#signed-updates-from-121) · [Mobile links](#mobile-downloads-for-suna-122) · [Download recovery on Android](#download-recovery-on-android) · [Live file requests](#live-file-requests-and-aac)
 - [Suna 1.2.1 on GitHub](#suna-121-on-github) · [Signed updates](#signed-updates-from-120) · [Mobile links](#mobile-downloads-for-suna-121) · [Android playback](#parallel-downloads-on-android) · [Download speed and audio quality](#download-speed-and-audio-quality)
@@ -12,6 +13,39 @@ Start with the [Android playback checks](COMPATIBILITY.md) for comparable result
 - [Permissions and recovery](#permissions-document-selection-and-storage-recovery) · [Limited access](#guidance-for-limited-libraries) · [SD cards](#removable-storage) · [Changing media IDs](#reconnecting-a-card-on-android-81)
 - [Mixed playlists](#mixed-playlist-editing) · [Shuffle and Play next](#play-next-during-shuffle) · [Power and interruptions](#power-interruptions-and-output)
 - [Large collections](PERFORMANCE.md#runtime-pass) · [Startup measurements](PERFORMANCE.md) · [Release checks](RELEASE.md)
+
+## Mixes, playback and downloads on Android
+
+The five Android runs on 2 January 2027 used the same [1.4.0 app and instrumentation](https://github.com/shresthashim/suna/commit/8a707cf4428dacf7de9255f78438975acefb733e). Each used a disposable Android emulator. The [report checker](../tools/device_report.py) requires a start and successful finish for every expected method. Some scenarios return early on unsupported versions. For example, the Music destination requires API 29, and changing the Wi-Fi radio and testing notification permission are limited to the designated API 34 job.
+
+| Android · API | Tests | Samples with audio | First video frame | 2,000-item queue | Measurements |
+| --- | --- | --- | --- | --- | --- |
+| 8.0.0 · 26 | [110/110](https://github.com/shresthashim/suna/actions/runs/53269573659) | 11/16 | 236 ms | 628 ms | [JSON](measurements/connected/api26-1.4.0.json) |
+| 9 · 28 | [110/110](https://github.com/shresthashim/suna/actions/runs/53269578583) | 13/16 | 609 ms | 952 ms | [JSON](measurements/connected/api28-1.4.0.json) |
+| 10 · 29 | [110/110](https://github.com/shresthashim/suna/actions/runs/53269581665) | 13/16 | 343 ms | 774 ms | [JSON](measurements/connected/api29-1.4.0.json) |
+| 14 · 34 | [110/110](https://github.com/shresthashim/suna/actions/runs/53269570591) | 13/16 | 495 ms | 1359 ms | [JSON](measurements/connected/api34-1.4.0.json) |
+| 17 · 37 | [110/110](https://github.com/shresthashim/suna/actions/runs/53269584979) | 13/16 | 622 ms | 395 ms | [JSON](measurements/connected/api37-1.4.0.json) |
+
+[Android 14](https://github.com/shresthashim/suna/actions/runs/53269570591) also tested the following paths.
+
+- **Discover and Made for You**. [OnlineSearchTest](../app/src/androidTest/java/com/suna/player/OnlineSearchTest.kt) exercised the first 24 results, the continuation, mood selection, animated placeholders, daily mixes and retry. The [JVM suite](../app/src/test/java/com/suna/player/LanguageMixTest.kt) uses fixed dates and records which search terms reach each fake service. It checks that old selections cannot overwrite a new mix and that repeated pages stop loading.
+- **Now Playing**. [AutoplayTest](../app/src/androidTest/java/com/suna/player/AutoplayTest.kt) verified the tint of a real embedded JPEG, decoded signal peaks, touch and accessibility seeking, timed lines and swipes on both players. [ContrastTest](../app/src/test/java/com/suna/player/ContrastTest.kt) sampled 216 cover colors for each theme and accent, including the lyric panel and mini-player progress indicator.
+- **Downloads**. [DownloadTest](../app/src/androidTest/java/com/suna/player/DownloadTest.kt) covered background progress while the activity is stopped, duplicate and queue limits, pause, cancellation, failed files within a batch, Wi-Fi only, file bytes and opt-out. The workflow first verified notification cancellation on a fresh install. A second instrumentation process then reopened a pending Music entry paused, without the queued document grant. Opt-out cleared the journal.
+- **Temporary outages**. Controlled responses exercised segment recovery, a transient catalog error, cache expiry, a failed continuation, repeated cursors and cancellation during opt-out. The file fixtures used generated WAV, WebM/Opus, M4A and AAC. The regression suite injects connection, API and storage failures without using live songs.
+
+### Live catalog and CC0 checks
+
+A metadata-only check on 2 January requested two public YouTube Music search pages per language. “Nepali songs” returned 29 entries then 20, with 18 new identifiers. “English pop hits” returned 30 then 30, with 15 new identifiers. Both cursors advanced. These samples describe the responses at the time. The automated YouTube playback and download tests for this release used synthetic responses and audio.
+
+A separate [Android 14 run](https://github.com/shresthashim/suna/actions/runs/53269130530) played a [CC0 test recording](https://audius.co/vocalremoverone/120-bpm-full-vs-drums-only-vs-drumless-48khz-cc0-stem-qa) on Audius, sought to 24 seconds and checked that playback advanced past 25 seconds. The transfer service then saved the original WAV to Music. The byte count was 9,216,078. The SHA-256 matched the pinned fixture, with stereo, 16-bit and 48 kHz reported. With online music off and without a library grant, the saved file played locally.
+
+[Startup and scrolling samples](PERFORMANCE.md#android-14-launch-and-scrolling) and [compatibility by release](COMPATIBILITY.md) give the scope of these measurements. No phone was attached for this release. Bluetooth and headphone checks were outside this pass.
+
+### Screen-off playback on Android 14
+
+[ScreenOffTest](../app/src/androidTest/java/com/suna/player/ScreenOffTest.kt) repeats a generated MP4 in Listen mode. It puts the emulator display to sleep and checks the player every ten seconds. Each check requires the same session, a stopped activity, an advancing playhead and no player error. The video track, waveform and level meter must stay off.
+
+The [first 20-minute run](https://github.com/shresthashim/suna/actions/runs/53267165239) passed all 120 checks. In 1,200,147 ms the playhead reached 1,201,036 ms across 100 repeats, including playback before the first observation. Process CPU time increased by 41,840 ms. Proportional set size went from 161,483 to 163,258 KiB. These are process observations on a virtual device. Power draw and manufacturer background limits still need a physical phone.
 
 ## Suna 1.3.0 on GitHub
 

@@ -2,6 +2,12 @@
 
 These checks used Android emulators. The playback and benchmark tables use test builds with synthetic media. The separate Audius check used a public CC0 recording. The update checks used the signed GitHub APK.
 
+## Suna 1.4.0
+
+[All 110 cases](TEST_REPORT.md#mixes-playback-and-downloads-on-android) passed on Android 8.0, 9, 10, 14 and 17. Results include version-specific checks. The file picker works across this range. Saving into Music and restoring pending Music downloads require Android 10 or later.
+
+Android 14 also covered Wi-Fi changes, notification cancellation, recovery of the private queue after process restart and [screen-off playback](TEST_REPORT.md#screen-off-playback-on-android-14). A separate [live test](TEST_REPORT.md#live-catalog-and-cc0-checks) saved a CC0 original, disabled online music and played the file without library access.
+
 ## Suna 1.3.0
 
 [All 94 cases](TEST_REPORT.md#discovery-autoplay-and-transfers-on-android) passed on Android 8.0, 9, 10, 14 and 17. Checks covered local recommendations and the large-text language picker, local and HLS autoplay, sleep and queue edits, Fast Download persistence and recovery, and speed and remaining time.
