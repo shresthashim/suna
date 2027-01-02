@@ -43,7 +43,7 @@ The [in-place update test](../tools/upgrade_test.py) starts with the published 1
 
 ### Mobile downloads for Suna 1.4.0
 
-GitHub published [1.4.0](https://github.com/shresthashim/suna/releases/tag/v1.4.0) as the latest stable release on 2 January 2027. Signed out, I checked the release page redirect and fetched the APK and checksum through both the latest and versioned URLs. Both APKs matched all 3,664,461 bytes of the signed file. Both checksum files matched the release copy. The update notices on the eight older releases keep the original notes and assets.
+GitHub published [1.4.0](https://github.com/shresthashim/suna/releases/tag/v1.4.0) as the latest stable release on 2 January 2027. The signed-out check followed the release page redirect and fetched the APK and checksum through both the latest and versioned URLs. Both APKs matched all 3,664,461 bytes of the signed file. Both checksum files matched the release copy. The update notices on the eight older releases keep the original notes and assets.
 
 The [website build](https://github.com/shresthashim/suna/actions/runs/53274680868) passed all 56 repository checks, the Chrome test, JVM tests, lint and package inspection.
 
@@ -52,6 +52,10 @@ In local testing, Chromium 159, Firefox 162 and WebKit 27.2 passed the layout an
 The download section’s small text reached 4.26:1 over the decorative grooves at 768 pixels. Lightening the text raised the lowest sampled ratio to 5.74:1 across 379 rendered lines at 19 widths. The sample covered the introduction, selected Online control and install section in Chromium. It compared the CSS text color to the background at each letter. Manual screen reader testing remains open.
 
 The [website checks](WEBSITE.md#check-a-change) exercise the two APK buttons, three descriptions, both phone edges, keyboard and pointer controls, screenshot dimensions and script-free fallback. The mobile download check compares the bytes of each file with the signed APK.
+
+After [deployment](https://github.com/shresthashim/suna/actions/runs/53275951945), Chromium 159, Firefox 162 and WebKit 27.2 passed the same checks on the [live website](https://shresthashim.github.io/suna/). Each engine covered 16 viewport sizes from 320 to 1,920 pixels wide. All 36 public files matched the published source. The hero and both description tags matched the previous site. Both QR codes decoded to the latest release URL.
+
+On the first mobile check, GitHub briefly showed the previous version in the rendered README. Once it showed 1.4.0, Chromium with touch enabled at 390 × 844 opened both website buttons, four README links including the one under the QR code, and the direct release link. All seven taps downloaded the signed APK byte for byte without a GitHub session. The public download also passed [certificate and revision checks](RELEASE.md#verify-a-github-download) on API levels 26–37. This browser test used an Android user agent on Linux.
 
 ## Mixes, playback and downloads on Android
 
