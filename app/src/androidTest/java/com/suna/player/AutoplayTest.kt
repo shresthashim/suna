@@ -21,6 +21,7 @@ import java.nio.ByteOrder
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.combine
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -57,6 +58,50 @@ class AutoplayTest {
 
     private suspend fun Engine.await(condition: (Transport) -> Boolean) = withTimeout(15_000) {
         transport.first(condition)
+    }
+
+    @Test fun homeSuggestionsWorkOfflineAndCanBeHidden() {
+        val app = app
+        val initial = runBlocking { app.settings.read() }
+        val model = screen.runOnUiThread { ViewModelProvider(screen.activity)[Model::class.java] }
+        val media = TestMedia()
+        try {
+            val label = "Recommended songs"
+            val tracks = runBlocking {
+                app.settings.set(Pref.online, false)
+                app.settings.set(Pref.homeHidden, homeSections.toSet() - label)
+                fixtures(media, app)
+            }
+            screen.waitUntil(10_000) {
+                model.options[Pref.homeHidden].size == homeSections.size - 1 &&
+                    tracks.all { model.library.byId[it.uri]?.title == it.title }
+            }
+            screen.setContent {
+                CompositionLocalProvider(LocalModel provides model) {
+                    SunaTheme(model.options) {
+                        Surface(Modifier.fillMaxSize()) { Box(Modifier.systemBarsPadding()) { Home(false) } }
+                    }
+                }
+            }
+            val home = screen.onNode(hasScrollAction() and hasAnyDescendant(hasContentDescription("Settings")))
+            home.performScrollToNode(hasText(label))
+            screen.onNodeWithText(label).assertIsDisplayed().performClick()
+            screen.runOnIdle {
+                assertEquals(Page.Collection, model.route.page)
+                assertEquals(label, model.route.title)
+                assertFalse(model.options[Pref.online])
+                model.toggle(Pref.homeHidden, label)
+            }
+            screen.waitUntil(8_000) { model.options[Pref.homeHidden].contains(label) }
+            screen.waitUntil(8_000) { screen.onAllNodesWithText(label).fetchSemanticsNodes().isEmpty() }
+        } finally {
+            media.close()
+            runBlocking {
+                app.settings.set(Pref.homeHidden, initial[Pref.homeHidden])
+                app.settings.set(Pref.online, initial[Pref.online])
+                app.catalog.indexer.scan(initial, change = true)
+            }
+        }
     }
 
     @Test fun naturalTransitionsKeepPlayingAndOnlyPlayedSongsEnterTheCheckpoint() {
@@ -166,6 +211,54 @@ class AutoplayTest {
                     assertFalse(player.playWhenReady)
                     assertFalse(player.isPlaying)
                     assertEquals(1f, player.volume, .01f)
+                }
+            }
+        } finally {
+            cleanUp(app, initial, link, media)
+        }
+    }
+
+    @Test fun longAutoplaySessionKeepsManualDuplicatesAndRespectsRemovingASuggestion() {
+        val app = app
+        val initial = runBlocking { app.settings.read() }
+        val link = screen.runOnUiThread { SessionLink(app) }
+        val media = TestMedia()
+        try {
+            runBlocking {
+                app.settings.set(Pref.autoplay, true)
+                val songs = fixtures(media, app)
+                val engine = withTimeout(10_000) { app.engine.filterNotNull().first() }
+                engine.awaitRestored()
+                // Identical manual entries must stay in place as old generated occurrences expire.
+                val manual = listOf(songs.first(), songs.first())
+                withContext(Dispatchers.Main) {
+                    engine.player.repeatMode = Player.REPEAT_MODE_OFF
+                    engine.play(manual, 1, start = 0)
+                }
+                val ready = engine.transport.combine(engine.autoplayStatus) { state, status ->
+                    state.takeIf { it.playing && status == AutoplayStatus.Ready && it.index == it.queue.lastIndex - 1 }
+                }.filterNotNull()
+                withTimeout(90_000) {
+                    var queue = ready.first { it.current == songs.first() }
+                    repeat(AUTOPLAY_HISTORY + 3) { index ->
+                        val expected = queue.queue.last()
+                        assertNotEquals(queue.current?.uri, expected.uri)
+                        withContext(Dispatchers.Main) { engine.next() }
+                        queue = ready.first { it.current?.uri == expected.uri }
+                        assertEquals(manual, queue.queue.take(2))
+                        assertEquals(manual.size + minOf(index + 1, AUTOPLAY_HISTORY) + 1, queue.queue.size)
+                    }
+                    withContext(Dispatchers.Main) { engine.player.removeMediaItem(queue.queue.lastIndex) }
+                    engine.autoplayStatus.first { it == AutoplayStatus.Dismissed }
+                    withContext(Dispatchers.Main) { engine.player.pause() }
+                    engine.await { !it.playing }
+                    withContext(Dispatchers.Main) { engine.toggle() }
+                    engine.await { it.playing }
+                    withContext(Dispatchers.Main) {
+                        assertFalse(engine.player.hasNextMediaItem())
+                        assertEquals(AutoplayStatus.Dismissed, engine.autoplayStatus.value)
+                        assertEquals(manual.size + AUTOPLAY_HISTORY, engine.player.mediaItemCount)
+                    }
                 }
             }
         } finally {

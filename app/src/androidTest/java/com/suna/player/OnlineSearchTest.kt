@@ -5,7 +5,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.lifecycle.ViewModelProvider
@@ -42,6 +45,7 @@ class OnlineSearchTest {
         val initial = runBlocking { app.settings.read() }
         val model = screen.runOnUiThread { ViewModelProvider(screen.activity)[Model::class.java] }
         val calls = mutableListOf<Discovery>()
+        val largeType = mutableStateOf(false)
         val feed = DiscoverFeed(screen.activity.lifecycleScope, { app.onlineEnabled }, {}, { target, _, _ ->
             calls += target
             val (prefix, titles) = when (target) {
@@ -62,7 +66,9 @@ class OnlineSearchTest {
             }
             screen.runOnIdle { model.go(Page.Online) }
             screen.setContent {
-                CompositionLocalProvider(LocalModel provides model) {
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalModel provides model, LocalDensity provides
+                    if (largeType.value) Density(density.density, 2f) else density) {
                     SunaTheme(model.options) {
                         Surface(Modifier.fillMaxSize()) {
                             androidx.compose.foundation.layout.Box(Modifier.systemBarsPadding()) {
@@ -103,7 +109,21 @@ class OnlineSearchTest {
             screen.onNodeWithText("Discover").performScrollTo().performClick()
             screen.onNodeWithText("Hindi").performScrollTo().performClick()
             screen.waitUntil(8_000) { screen.onAllNodesWithText("Baadal").fetchSemanticsNodes().isNotEmpty() }
-            screen.runOnIdle { assertEquals(3, calls.size) }
+            screen.runOnIdle {
+                assertEquals(3, calls.size)
+                largeType.value = true
+            }
+            screen.onNodeWithText("Languages").performScrollTo().assertIsDisplayed().performClick()
+            val picker = screen.onNode(hasScrollAction() and hasAnyAncestor(isDialog()))
+            picker.performScrollToNode(hasText("Hindi"))
+            screen.onNodeWithText("Hindi").performClick()
+            picker.performScrollToNode(hasText("German"))
+            screen.onNodeWithText("German").performClick().assertIsOn()
+            screen.onNodeWithText("Cancel").assertIsDisplayed().performClick()
+            screen.runOnIdle {
+                assertEquals(setOf("hi", "ne", "en"), model.options[Pref.languages])
+                assertEquals(3, calls.size)
+            }
         } finally {
             screen.runOnUiThread { feed.clear() }
             runBlocking {
