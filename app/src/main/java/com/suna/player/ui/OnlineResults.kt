@@ -123,7 +123,7 @@ internal fun OnlineSong(
 }
 
 @Composable
-internal fun OnlineActions(model: Model, title: String, tracks: List<Item>) {
+private fun OnlineActions(model: Model, title: String, tracks: List<Item>) {
     ScrollPills {
         Pill("Play all", true, R.drawable.ic_play) { model.play(tracks) }
         Pill("Save playlist", false, R.drawable.ic_plus) { model.create(tracks, title) }

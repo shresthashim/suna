@@ -125,7 +125,8 @@ internal fun DiscoverScreen(feed: DiscoverFeed = ui.discover) {
                 }
             }
             item {
-                ScrollPills {
+                FlowRow(Modifier.fillMaxWidth().padding(horizontal = edge),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (languages.size > 1) Pill("For you", filter == null) { feed.select(null) }
                     languages.forEach { language ->
                         Pill(language.name, language == filter || languages.size == 1) { feed.select(language) }
@@ -138,7 +139,22 @@ internal fun DiscoverScreen(feed: DiscoverFeed = ui.discover) {
                 }
             }
             if (songs.isNotEmpty()) {
-                item { OnlineActions(model, title, tracks) }
+                item {
+                    FlowRow(Modifier.fillMaxWidth().padding(horizontal = edge, vertical = 6.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        itemVerticalAlignment = Alignment.CenterVertically) {
+                        Button({ model.play(tracks) }, Modifier.heightIn(min = 48.dp)) {
+                            Glyph(R.drawable.ic_play, size = 18.dp)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Play all")
+                        }
+                        Row {
+                            Action(R.drawable.ic_shuffle, "Shuffle this mix") { model.play(tracks, shuffle = true) }
+                            Action(R.drawable.ic_queue, "Add mix to queue") { model.engine?.enqueue(tracks) }
+                            Action(R.drawable.ic_plus, "Save mix as playlist") { model.create(tracks, title) }
+                        }
+                    }
+                }
                 itemsIndexed(songs, key = { _, pick -> pick.result.item.uri }) { index, pick ->
                     val hint = pick.why.ifEmpty { if (filter == null) pick.language.name else "" }
                     val caption = listOf(tracks[index].artist, hint).filter(String::isNotBlank).joinToString(" · ")
