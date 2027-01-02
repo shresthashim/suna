@@ -6,10 +6,12 @@
 - Finding **Other versions** requires artist and title tags. Closely timed editions can have different intros. Check the playhead when switching between recordings.
 - Day replay starts with new plays after enabling it. Earlier totals have no per-song breakdown. Missing media and disabled streams cannot play until access returns.
 - Widget size, placement and pinning depend on the launcher. The Lyrics widget pauses automatic line changes in Battery Saver. Quick mix shares its source across pins.
+- [Discover](ONLINE.md#discover-songs-by-language) uses language searches. An artist can sing in another language and songs can appear in more than one search. Language filters do not analyze the audio.
+- [Infinite autoplay](ONLINE.md#infinite-autoplay) needs another accessible recording or a related result from the same service. A lookup that cannot finish while the last song is playing can leave the queue at its end.
 - [Online music](ONLINE.md) needs a connection. If a recording is unavailable, try **Other versions** or **Try Audius**. Check the artist and timing when choosing another recording. Audius titles and expired YouTube labels may need **Refresh saved titles** after a restart.
 - [Downloads](ONLINE.md#save-a-file-for-offline-listening) offer the formats available for that recording. Audius artists choose which originals to make available. Keep Suna open during the transfer. A different folder may need to be shared with Suna before a song appears in the library. Check Android’s Files app if indexing takes a moment. Some formats expose only part of their audio details on older devices.
 - If YouTube Music lists a format and then [declines the file after Save](ONLINE.md#if-a-file-is-declined-after-save), try **AAC** when available. Confirm the new format before saving. The service may also decline every format for a recording.
-- YouTube Music [download times](TEST_REPORT.md#live-file-requests-and-aac) vary by recording, server and connection. **Parallel download** is optional. If a two-part download restarts in one pass, progress may reset once and use more data.
+- YouTube Music [download times](TEST_REPORT.md#live-file-requests-and-aac) vary by recording, server and connection. **Fast Download** is optional and remembers your selection. If a two-part download restarts in one pass, progress may reset once and use more data.
 - An Android 12 emulator logged [window focus timeouts during a locked-screen test](TEST_REPORT.md#optional-online-music-on-android-12). The audio-control retests passed on the updated APK and a [fresh Android 14 installation](TEST_REPORT.md#android-14-verification). Confirm headset and lock-screen controls on a phone.
 
 ## Hardware and production

@@ -13,6 +13,22 @@ You can paste a public YouTube, YouTube Music or Audius song or playlist URL int
 
 Switch from **Songs** to **Albums** and back to return to the same list and scroll position. Suna reuses results for five minutes when the service, category and search text match. **Refresh** checks again immediately. The clear button removes recent results, as does turning online music off. Searches stay in memory and disappear when the app process ends.
 
+## Discover songs by language
+
+Open **Search → Online → YouTube Music → Discover**. Your first mix includes **Nepali** and **English**. Tap **Languages**, choose one to three languages and tap **Apply**. Suna remembers the selection. The picker includes 20 languages, with names such as नेपाली, हिन्दी, বাংলা and 한국어 alongside English labels.
+
+- **For you** alternates languages and artists. Tap a language to hear just those results. Switching between loaded results uses no extra search requests.
+- **Play all** starts the mix. The three icons beside it shuffle the mix, add it to the queue or save a playlist. A song’s download arrow opens the format picker.
+- **Refresh** checks all your languages again. If one search fails, **Try again** checks only the missing results. Other languages stay available.
+
+Each language uses a public music search. Language matches can vary. Suna sorts the results on your phone using online favorites, familiar artists and, when you allow history, prior plays. The mix can change each day. **Home → Recommended songs** uses your device library and works offline.
+
+## Infinite autoplay
+
+Turn on **Infinite autoplay** in **Queue** or **Settings → Playback**. The setting starts off. While the last song plays, Suna prepares one suggestion. The queue marks it **Autoplay**. Use **Play next** to put your own song first. Removing the suggestion stops the extension for that song. Turning the switch off lets the current track finish.
+
+Device music continues with accessible songs or music videos on the phone. A stream continues with related music from the same service and uses data. A regular video does not start a music mix. Repeat, A–B loops and **End of track** take priority. A timed sleep stops playback at its deadline. If a service is unavailable or there’s no other song, the queue ends normally.
+
 ## When playback is unavailable
 
 Suna plays public streams. If a song appears in search but won’t play, here are your options.
@@ -41,7 +57,9 @@ Suna waits for your confirmation and keeps the same song. A sign-in requirement 
 
 ### Download speed
 
-Opus and M4A start with a single request. For files with a known size of at least 256 KiB, **Parallel download** can fetch two parts at once. This switch applies only to the current save. Leave it off if you’ve seen failures. Suna releases private temporary storage when the transfer finishes or you cancel. If space is tight, it uses one request.
+Turn on **Fast Download** in the format picker for eligible Opus and M4A files. It starts off. Suna remembers your choice, including when you turn it off. The switch appears for files with a known size of at least 256 KiB. Other files use their usual transfer method and keep your preference for next time.
+
+Watch the transfer speed below the progress bar. Suna estimates the time left once enough data arrives and the size is known. An AAC playlist can show a speed without a countdown. Speed depends on the source and your connection. If space is tight or the server cannot provide matching parts, Suna can use one request automatically.
 
 The progress indicator can restart once if a server cannot deliver matching parts or reports a temporary error. A restart can use extra data. Suna checks the same recording and format again before it saves anything. Opening the song menu never submits a search. [Compare single and parallel transfers](TEST_REPORT.md#live-file-requests-and-aac).
 
@@ -68,10 +86,12 @@ Android grants the app-wide `INTERNET` permission at installation. Suna checks i
 | You choose | Destination and request |
 | --- | --- |
 | Submit a search, view a chart, open a link, radio mix, artist or collection | The selected service receives the search, filter, public link path or provider ID. Its image hosts may receive requests for visible artwork. |
+| Open Discover, apply a language selection or refresh | YouTube Music receives a preset search for each requested language that needs fresh results. Ranking and the saved selection stay on the phone. |
+| Use Infinite autoplay on a stream | The current service receives its playing song ID for related results. The next stream uses that same service. Device music never triggers a related-song request. |
 | Play, seek, advance a queue or control a stream from a widget | The song’s service and media hosts receive the ID and audio requests. YouTube playback uses an anonymous session in memory. A missing title can be requested when playback starts. |
 | Find other versions | The original service receives its own song title without version labels or personal edits. |
 | Refresh saved titles | Each service receives only its own requested recording IDs. |
-| Download audio | YouTube and its media hosts receive the recording ID and audio requests. Parallel download requests two parts at once. AAC requests a playlist and its audio segments. A retry uses the same ID. The destination stays on your phone. |
+| Download audio | YouTube and its media hosts receive the recording ID and audio requests. Fast Download requests two parts at once. AAC requests a playlist and its audio segments. A retry uses the same ID. The destination stays on your phone. |
 | Try Audius after a playback error | Audius receives the online recording’s title and artist when available. Local edits stay on your device. |
 | Download original | Audius and its media hosts receive the request. The destination and local folder name stay on the phone. |
 | Look up lyrics | LRCLIB receives the streaming title and primary artist. Local filenames, tags and edits are excluded. |

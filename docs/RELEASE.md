@@ -1,6 +1,6 @@
 # Release checklist
 
-**The name and tagline are provisional. Keep store publication on hold pending clearance.** This public-source screening began on 28–29 December 2026. On 1 January 2027 the UK music app listing and the Google Play use were still visible. Check [WIPO](https://www.wipo.int/en/web/global-brand-database/) and the relevant national registers before making a clearance decision.
+**The name and tagline are provisional. Keep store publication on hold pending clearance.** This public-source screening began on 28–29 December 2026. On 2 January 2027 both the [UK music app listing](https://apps.apple.com/gb/app/suna-make-your-own-song/id6825392087) and the [Google Play use](https://play.google.com/store/apps/details?id=com.unaryx.suna) were still visible. Check [WIPO](https://www.wipo.int/en/web/global-brand-database/) and the relevant national registers before making a clearance decision.
 
 ## Name and tagline
 
