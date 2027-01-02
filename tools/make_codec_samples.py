@@ -26,6 +26,16 @@ def make_transfer_sample():
                     str(transfer / "opus.webm")], check=True)
 
 
+def make_player_sample():
+    # Synthetic amplitude test with the project's existing cover copied byte for byte.
+    cover = Path(__file__).resolve().parents[1] / "site/assets/amber.jpg"
+    pulse = "aevalsrc=0.5*sin(2*PI*320*t)*(0.54+0.46*sin(2*PI*0.72*t)):s=22050:d=22"
+    subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", "-f", "lavfi", "-i", pulse,
+                    "-i", str(cover), "-map", "0:a", "-map", "1:v", "-c:a", "aac", "-b:a", "32k",
+                    "-c:v", "copy", "-disposition:v", "attached_pic", "-fflags", "+bitexact",
+                    str(OUT.parent / "player.m4a")], check=True)
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     tags = ["-metadata", "title=Switchback", "-metadata", "REPLAYGAIN_ALBUM_GAIN=-4.0 dB",
@@ -39,6 +49,7 @@ def main():
     encode("vorbis.ogg", "libvorbis")
     encode("opus.opus", "libopus", None, "-ac", "2", "-b:a", "128k", "-vbr", "off")
     make_transfer_sample()
+    make_player_sample()
     encode("apple.m4a", "alac")
     encode("windows.wma", "wmav2", None, "-b:a", "64k")
     for name in ("avc.mp4", "matroska.mkv", "quicktime.mov"):

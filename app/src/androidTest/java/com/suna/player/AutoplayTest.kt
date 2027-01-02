@@ -14,6 +14,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suna.player.data.*
+import com.suna.player.design.Artwork
 import com.suna.player.design.SunaTheme
 import com.suna.player.playback.*
 import com.suna.player.ui.*
@@ -34,6 +35,8 @@ class AutoplayTest {
     @get:Rule val screen = createAndroidComposeRule<ComponentActivity>()
     private val app get() = screen.activity.application as Suna
 
+    private val checkAlbumArt get() = android.os.Build.VERSION.SDK_INT == 34
+
     private suspend fun fixtures(media: TestMedia, app: Suna, varying: Boolean = false): List<Item> {
         grantMediaAccess()
         val bytes = 22 * 16_000
@@ -51,8 +54,10 @@ class AutoplayTest {
         }
         val names = listOf("Amber Light", "Morning Rain", "Silver Sky")
         val files = names.map { title ->
-            val file = "Suna-Autoplay-" + System.nanoTime() + ".wav"
-            media.create(file, "audio/wav") { it.write(wave) }
+            val withCover = varying && checkAlbumArt && title == names.first()
+            val file = "Suna-Autoplay-" + System.nanoTime() + if (withCover) ".m4a" else ".wav"
+            if (withCover) media.asset(file, "audio/mp4", "player.m4a")
+            else media.create(file, "audio/wav") { it.write(wave) }
             file to title
         }
         app.catalog.indexer.scan(app.settings.read(), force = true)
@@ -81,8 +86,20 @@ class AutoplayTest {
                 app.settings.set(Pref.gestures, true)
                 app.settings.set(Pref.online, false)
                 fixtures(media, app, varying = true).also { songs ->
-                    app.catalog.dao.save(Sidecar(songs.first().uri, (0..21).joinToString("\n") {
-                        "[00:${it.toString().padStart(2, '0')}.00]Line $it"
+                    if (checkAlbumArt) {
+                        val art = Artwork.get(app, songs.first(), null, 1024)
+                        assertEquals(640, art.bitmap?.width)
+                        val tint = checkNotNull(art.tint)
+                        assertTrue(tint.red > tint.blue)
+                    }
+                    val sample = listOf("Dawn at the window", "Clouds drift apart", "A line of gold",
+                        "Across the roofs", "Out past the towers", "The valley glows", "One quiet hour",
+                        "Before we go", "The hill road bends", "Above the river", "The sky turns pink",
+                        "Lights on the hillside", "The first bus climbs", "You take the window", "I keep the time",
+                        "We watch the rooftops", "Rise into the light", "The road runs east", "Beyond the pines",
+                        "A distant bell", "The morning train", "And home again")
+                    app.catalog.dao.save(Sidecar(songs.first().uri, sample.indices.joinToString("\n") {
+                        "[00:${it.toString().padStart(2, '0')}.00]${sample[it]}"
                     }))
                 }
             }
@@ -129,12 +146,12 @@ class AutoplayTest {
             screen.waitUntil(5_000) { engine.clock.value.position in 16_100..16_900 }
             screen.onRoot().captureFixture("waveform")
             screen.onNodeWithContentDescription("Lyrics").performScrollTo().performClick()
-            screen.waitUntil(10_000) { screen.onAllNodesWithText("Line 16").fetchSemanticsNodes().isNotEmpty() }
-            screen.onNodeWithText("Line 16").assertIsDisplayed().assertIsSelected()
+            screen.waitUntil(10_000) { screen.onAllNodesWithText("Rise into the light").fetchSemanticsNodes().isNotEmpty() }
+            screen.onNodeWithText("Rise into the light").assertIsDisplayed().assertIsSelected()
             screen.onRoot().captureFixture("lyrics")
-            screen.onNodeWithText("Line 17").assertIsDisplayed().performClick()
+            screen.onNodeWithText("The road runs east").assertIsDisplayed().performClick()
             screen.waitUntil(5_000) { engine.clock.value.position == 17_000L }
-            screen.onNodeWithText("Line 17").assertIsSelected()
+            screen.onNodeWithText("The road runs east").assertIsSelected()
             screen.runOnIdle { model.back() }
             val stage = screen.onNodeWithContentDescription("Album artwork")
             stage.performTouchInput { swipeLeft() }
