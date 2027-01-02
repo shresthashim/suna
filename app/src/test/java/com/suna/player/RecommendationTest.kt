@@ -18,6 +18,29 @@ class RecommendationTest {
     private val seed = song("1", "Lila", "Folk", "Cloud")
     private val stream = streamResult("123", "Away", "Lila", "Folk", 210, null)!!.item
 
+    @Test fun recommendationsFavorNewSongsByFamiliarArtistsAndOnlyUseVisibleDeviceMusic() {
+        val favorite = song("heart", "Lila", "Folk", favorite = true)
+        val moreFolk = song("folk", "Roko", "Folk")
+        val hidden = song("hidden").let { it.copy(mark = it.mark.copy(hidden = true)) }
+        val items = listOf(song("stranger"), stream, favorite, moreFolk, seed, hidden, song("lecture", video = true))
+        val picks = devicePicks(items, history = false, day)
+        assertEquals(seed, picks.first())
+        assertEquals(moreFolk, picks[1])
+        assertEquals(4, picks.size)
+        assertTrue(picks.none { it.online || it.video || it.mark.hidden })
+        assertEquals(picks, devicePicks(items, history = false, day))
+    }
+
+    @Test fun historyOffIgnoresBothPlaysAndTimestampsAndColdStartsStillHaveSongs() {
+        val known = song("known", "Lila", last = 10, plays = 5)
+        val songs = listOf(known, seed, song("other", "Mira"))
+        val neutral = songs.map { it.copy(mark = Mark(it.uri)) }
+        assertEquals(seed, devicePicks(songs, true, day).first())
+        assertEquals(devicePicks(neutral, false, day).map(Item::uri), devicePicks(songs, false, day).map(Item::uri))
+        assertEquals(3, devicePicks(neutral, false, day).size)
+        assertTrue(devicePicks(listOf(stream), true, day).isEmpty())
+    }
+
     @Test fun recommendationsExcludeSeedDuplicatesAndStreamsAndExplainTheirReason() {
         val next = song("2", "Lila", "Folk", "Cloud")
         val other = song("3", "Jack", "Folk")

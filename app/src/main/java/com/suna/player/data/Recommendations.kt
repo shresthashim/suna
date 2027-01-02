@@ -46,6 +46,54 @@ private fun diverse(ranked: List<Candidate>, limit: Int): List<Suggestion> {
     }
 }
 
+/** Construct separately for device music and online results. Nothing here builds a search request. */
+internal class SongPreferences(
+    items: List<Item>, private val history: Boolean, day: LocalDate = LocalDate.now(),
+) {
+    private val salt = day.toEpochDay().toInt()
+    private val artists = mutableMapOf<String, Int>()
+    private val genres = mutableSetOf<String>()
+
+    init {
+        for (item in items) {
+            if (!item.isMusic || item.needsDetails) continue
+            val plays = if (history) item.mark.plays.coerceIn(0, 5) else 0
+            val points = plays + if (item.mark.favorite) 6 else 0
+            if (points == 0) continue
+            item.performer?.let { artists[it] = ((artists[it] ?: 0) + points).coerceAtMost(12) }
+            item.media.genre.tag()?.let(genres::add)
+        }
+    }
+
+    fun rank(items: List<Item>, limit: Int = 24): List<Suggestion> {
+        if (limit <= 0) return emptyList()
+        val candidates = items.mapIndexedNotNull { index, item ->
+            if (!item.isMusic) return@mapIndexedNotNull null
+            val artist = artists[item.performer] ?: 0
+            val genre = item.media.genre.tag() in genres
+            val played = history && (item.mark.lastPlayed > 0 || item.mark.plays > 0)
+            val why = when {
+                artist > 0 -> "Artist you like"
+                genre -> "More " + item.media.genre
+                else -> ""
+            }
+            // Prefer discoveries over replaying the listener's existing favorites.
+            var points = artist + (if (genre) 3 else 0) - (if (played || item.mark.favorite) 14 else 0)
+            if (item.online) points -= index / 6
+            val tie = (item.uri.hashCode() xor salt) * 0x45d9f3b
+            Candidate(item, why, points, tie)
+        }
+        return diverse(candidates, limit)
+    }
+}
+
+internal val Item.isMusic get() = !mark.hidden && media.available && (!video || musicVideo)
+
+internal fun devicePicks(items: List<Item>, history: Boolean, day: LocalDate = LocalDate.now()): List<Item> {
+    val songs = items.filter { !it.online && it.isMusic }
+    return SongPreferences(songs, history, day).rank(songs).map(Suggestion::item)
+}
+
 /** Local metadata, playlist membership and listener-owned favorites only. Never send a seed to a service. */
 internal fun localRadio(
     seed: Item, accessible: List<Item>, playlists: Collection<List<Entry>>,
