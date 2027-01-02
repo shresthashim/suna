@@ -87,6 +87,12 @@ class OnlineSearchTest {
             screen.waitUntil(8_000) { screen.onAllNodesWithText("Play all").fetchSemanticsNodes().isNotEmpty() }
             screen.onNodeWithText("For you").assertIsSelected()
             screen.onRoot().captureFixture("discover")
+            if (android.os.Build.VERSION.SDK_INT >= 29) {
+                screen.onNodeWithContentDescription("Download mix").performClick()
+                screen.onNodeWithText("Queue 6").assertIsDisplayed()
+                screen.onNodeWithText("Cancel").performClick()
+                screen.runOnIdle { assertEquals(0, app.downloads.entries.value.count { !it.finished }) }
+            }
             screen.onNodeWithText("Nepali").performClick()
             screen.waitUntil(8_000) { screen.onAllNodesWithText("सुनको घाम").fetchSemanticsNodes().isNotEmpty() }
             screen.onNodeWithContentDescription("Download सुनको घाम").assertExists()

@@ -38,6 +38,7 @@ internal class DownloadQueue(private val app: Suna) {
     private class Running(val id: Long, val job: Job, val claimed: AtomicBoolean)
     private var running: Running? = null
     private var connecting = false
+    private var rescan = false
     private val changes = Channel<Unit>(Channel.CONFLATED)
     private val work = mutableMapOf<Long, Work>()
 
@@ -160,10 +161,13 @@ internal class DownloadQueue(private val app: Suna) {
         return id
     }
 
-    fun enqueueBatch(songs: List<StreamResult>, provider: Provider): Int {
+    fun enqueueBatch(
+        songs: List<StreamResult>, provider: Provider,
+        inspect: suspend (String) -> Original = app.music::inspectAudio, save: OriginalTransfer = app.music.saveAudio,
+    ): Int {
         val fast = app.settings.values.value?.get(Pref.fastDownload) == true
         val count = songs.filter { it.canDownloadIn(provider) }.distinctBy { it.item.uri }
-            .take(QUEUE_LIMIT).count { append(PendingSong(it.item, null, fast)) != null }
+            .take(QUEUE_LIMIT).count { append(PendingSong(it.item, null, fast), task = Work(null, inspect, save)) != null }
         if (count > 0) wake()
         return count
     }
@@ -255,6 +259,11 @@ internal class DownloadQueue(private val app: Suna) {
         } finally {
             running = null
             observeNetwork()
+            // Coalesce a burst of completed Music files instead of rescanning all sources per song.
+            if (rescan) {
+                rescan = false
+                app.catalog.scan(change = true)
+            }
         }
     }
 
@@ -279,7 +288,7 @@ internal class DownloadQueue(private val app: Suna) {
             val receipt = transfer(active, file, task, claimed)
             update(active.copy(state = TransferState.Complete, saved = receipt))
             work.remove(entry.id)
-            app.catalog.scan(change = true)
+            rescan = true
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (e: Exception) {

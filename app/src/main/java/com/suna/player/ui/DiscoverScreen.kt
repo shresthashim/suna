@@ -175,6 +175,7 @@ internal fun DiscoverScreen(feed: DiscoverFeed = ui.discover) {
                             Action(R.drawable.ic_shuffle, "Shuffle this mix") { model.play(tracks, shuffle = true) }
                             Action(R.drawable.ic_queue, "Add mix to queue") { model.engine?.enqueue(tracks) }
                             Action(R.drawable.ic_plus, "Save mix as playlist") { model.create(tracks, title) }
+                            BatchDownload(remember(songs) { songs.map(Pick::result) }, Provider.YouTube, compact = true)
                         }
                     }
                 }

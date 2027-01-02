@@ -78,6 +78,12 @@ internal fun MadeForYou(
                         Pill("Save playlist", false, R.drawable.ic_plus, compact = true) {
                             model.create(songs, station.label + " · " + day)
                         }
+                        if (source != null) BatchDownload(remember(songs, results) {
+                            songs.mapNotNull { song ->
+                                results[song.uri] ?: model.catalog.detailsFor(song.uri)
+                                    ?: if (source == Provider.YouTube) StreamResult(song, null) else null
+                            }
+                        }, source)
                     }
                 }
                 itemsIndexed(songs, key = { _, song -> song.uri }) { i, song ->

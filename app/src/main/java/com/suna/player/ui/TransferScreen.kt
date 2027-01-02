@@ -159,22 +159,28 @@ private fun TransferRow(entry: Transfer, queue: DownloadQueue) {
 }
 
 @Composable
-internal fun BatchDownload(songs: List<StreamResult>, provider: Provider) {
+internal fun BatchDownload(songs: List<StreamResult>, provider: Provider, compact: Boolean = false) {
     val model = ui
     val files = remember(songs, provider) {
         songs.filter { it.canDownloadIn(provider) }.distinctBy { it.item.uri }.take(QUEUE_LIMIT)
     }
     if (Build.VERSION.SDK_INT < 29 || files.isEmpty()) return
     var confirm by remember(files) { mutableStateOf(false) }
-    Pill("Download", false, R.drawable.ic_download) { confirm = true }
+    if (compact) Action(R.drawable.ic_download, "Download mix") { confirm = true }
+    else Pill("Download", false, R.drawable.ic_download) { confirm = true }
     if (confirm) AlertDialog(
         onDismissRequest = { confirm = false },
         title = { Text("Save to Music") },
         text = {
-            val selection = if (files.size == 1) "1 eligible song" else "${files.size} eligible songs"
+            val selection = when {
+                files.size == 1 -> "one song"
+                songs.size > QUEUE_LIMIT -> "the first ${files.size} eligible songs"
+                else -> "${files.size} songs"
+            }
             val source = if (provider == Provider.YouTube) "the best available format" else "each artist’s original file"
-            Text("Queue $selection from the loaded list. Suna saves $source to $MUSIC_DOWNLOADS, one song at a time. " +
-                "Downloads can use mobile data unless Wi-Fi only is on. You can leave Suna while they finish.")
+            Text("Queue $selection from the loaded list. Suna checks availability and saves $source to $MUSIC_DOWNLOADS, " +
+                "one song at a time. " + if (model.options[Pref.wifiDownloads]) "Wi-Fi only is on."
+                else "Downloads can use mobile data. You can leave Suna while they finish.")
         },
         confirmButton = {
             Button({

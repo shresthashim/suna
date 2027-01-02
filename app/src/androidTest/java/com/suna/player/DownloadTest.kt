@@ -191,6 +191,50 @@ class DownloadTest {
     }
 
 
+    @Test fun batchesRejectWrongProvidersAndDuplicatesAndContinueAfterAFileFails() {
+        if (Build.VERSION.SDK_INT < 29) return
+        val app = app
+        val initial = runBlocking { app.settings.read() }
+        val queue = screen.runOnUiThread { app.downloads }
+        val unique = "test" + System.nanoTime()
+        val songs = (0..3).map { n ->
+            streamResult("batch$n", "Rain $unique $n", "Mira", "", 4, null)!!.copy(downloadable = n != 0)
+        }
+        val wrong = youtubeResult("anotherSong", "Sun", "Mira", "", 4, null)!!
+        val calls = mutableListOf<String>()
+        try {
+            online(true)
+            screen.runOnIdle {
+                queue.clearFinished()
+                val count = queue.enqueueBatch(songs + songs + wrong, Provider.Audius, { uri ->
+                    calls.add(uri)
+                    if (uri == songs[2].item.uri) throw CatalogError(404)
+                    original.copy(track = songs.single { it.item.uri == uri })
+                }, transfer)
+                assertEquals(3, count)
+            }
+            screen.waitUntil(20_000) {
+                queue.entries.value.size == 3 && queue.entries.value.all { it.finished }
+            }
+            screen.runOnIdle { assertEquals(songs.drop(1).map { it.item.uri }, calls) }
+            val done = queue.entries.value
+            assertEquals(listOf(TransferState.Complete, TransferState.Failed, TransferState.Complete),
+                done.map { it.state })
+            for (receipt in done.mapNotNull { it.saved }) {
+                assertTrue(receipt.inMusic)
+                assertTrue(receipt.file.file.contains(unique))
+                assertArrayEquals(wave, app.contentResolver.openInputStream(receipt.file.uri.toUri())!!.use { it.readBytes() })
+            }
+        } finally {
+            val owned = queue.entries.value.filter { it.song.item.title.contains(unique) }
+            screen.runOnUiThread { owned.forEach { queue.cancel(it.id) } }
+            owned.mapNotNull { it.saved }.forEach {
+                if (it.file.file.contains(unique)) app.contentResolver.delete(it.file.uri.toUri(), null, null)
+            }
+            online(initial[Pref.online])
+        }
+    }
+
     @Test fun aPausedFinalWriteLeavesThePickerFileEmptyAndNoReceipt() {
         val (file, uri) = newDocument()
         try {
