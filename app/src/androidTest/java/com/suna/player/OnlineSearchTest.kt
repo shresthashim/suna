@@ -252,6 +252,62 @@ class OnlineSearchTest {
         }
     }
 
+    @Test fun onlineDailyPicksLoadOnlyAfterATapAndReuseTheirDiscoverPool() {
+        val app = screen.activity.application as Suna
+        val original = runBlocking { app.settings.read() }
+        val model = screen.runOnUiThread { ViewModelProvider(screen.activity)[Model::class.java] }
+        val requests = mutableListOf<Discovery>()
+        val ready = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val inputs = listOf("Amber Light", "Lakeside", "Between houses", "The orchard", "Evening walk")
+        val feed = DiscoverFeed(screen.activity.lifecycleScope, { app.onlineEnabled }, {}, { request, _, _ ->
+            requests += request
+            ready.await()
+            OnlinePage(inputs.mapIndexed { i, title ->
+                youtubeResult("dailyTrack$i", title, "Mira", "", 145, null)!!.copy(cover = null)
+            })
+        })
+        try {
+            runBlocking {
+                app.settings.set(Pref.languages, setOf("ne"))
+                app.settings.set(Pref.online, true)
+            }
+            screen.waitUntil(8_000) { model.options[Pref.online] && model.options[Pref.languages] == setOf("ne") }
+            screen.setContent {
+                CompositionLocalProvider(LocalModel provides model) {
+                    SunaTheme(model.options) {
+                        Surface(Modifier.fillMaxSize()) {
+                            androidx.compose.foundation.layout.Box(Modifier.systemBarsPadding()) {
+                                if (model.route.page == Page.Daily) com.suna.player.ui.MadeForYou(model.route.key, feed = feed)
+                                else OnlineScreen(feed = feed)
+                            }
+                        }
+                    }
+                }
+            }
+            screen.onNodeWithText("Made for You").assertIsDisplayed()
+            screen.runOnIdle { assertEquals(emptyList<Discovery>(), requests) }
+            screen.onNodeWithText("Made for You").performClick()
+            screen.onNodeWithContentDescription("Making your daily mix…").assertIsDisplayed()
+            screen.onRoot().captureFixture("daily-loading")
+            ready.complete(Unit)
+            screen.waitUntil(8_000) {
+                screen.onAllNodesWithContentDescription("Download Amber Light").fetchSemanticsNodes().isNotEmpty()
+            }
+            screen.onRoot().captureFixture("daily-online")
+            screen.onNodeWithContentDescription("Back").performClick()
+            screen.onNodeWithText("Made for You").performClick()
+            screen.waitUntil(8_000) { screen.onAllNodesWithText("Amber Light").fetchSemanticsNodes().isNotEmpty() }
+            screen.runOnIdle { assertEquals(listOf(SongLanguage.Nepali.search), requests) }
+        } finally {
+            ready.complete(Unit)
+            screen.runOnUiThread { feed.clear() }
+            runBlocking {
+                app.settings.set(Pref.languages, original[Pref.languages])
+                app.settings.set(Pref.online, original[Pref.online])
+            }
+        }
+    }
+
     @Test fun dailyStationSwitchesBetweenFamiliarAndUnheardMusic() {
         val app = screen.activity.application as Suna
         val model = screen.runOnUiThread { ViewModelProvider(screen.activity)[Model::class.java] }

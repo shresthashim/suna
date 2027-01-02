@@ -147,6 +147,45 @@ class LanguageMixTest {
         assertEquals(72, feed.pages.getValue(Nepali).size)
     }
 
+    @Test fun dailyMixReusesDiscoverySearchesAndNeverSendsListeningSignals() = runBlocking {
+        val calls = mutableListOf<Discovery>()
+        val audio = streamResult("sample", "Example", "Mira", "", 125, null)!!
+        var active = true
+        val feed = DiscoverFeed(this, { active }, {}, { request, _, _ ->
+            calls += request
+            when (request) {
+                Nepali.search -> OnlinePage(listOf(hit(1), hit(2), hit(3)))
+                English.search -> OnlinePage(listOf(hit(4), hit(2), hit(5, seconds = 3000)))
+                Discovery.Trending() -> OnlinePage(listOf(audio, hit(1)))
+                else -> throw IOException()
+            }
+        }, { 102L })
+        val choices = setOf("ne", "en")
+        val first = feed.daily(Provider.YouTube, choices)
+        assertEquals(listOf(1, 4, 2, 3).map { hit(it).item.uri }, first.songs.map { it.item.uri })
+        assertFalse(first.incomplete)
+        feed.open(choices)
+        feed.settled()
+        assertEquals(listOf(Nepali.search, English.search), calls)
+        repeat(2) { assertEquals(listOf(audio), feed.daily(Provider.Audius, choices).songs) }
+        assertEquals(Discovery.Trending(), calls.last())
+        assertEquals(3, calls.size)
+        val partial = feed.daily(Provider.YouTube, setOf("hi", "en"))
+        assertTrue(partial.incomplete)
+        assertEquals(2, partial.songs.size)
+        val song = hit(1).item
+        val saved = Item(streamBookmark(song.uri)!!, Mark(song.uri, favorite = true, title = "Private label"))
+        val hidden = hit(4).item
+        val inputs = dailyCandidates(listOf(saved, hidden.copy(mark = hidden.mark.copy(hidden = true)), audio.item),
+            first.songs, Provider.YouTube)
+        val daily = dailyPicks(inputs, Provider.YouTube, history = false, day)
+        assertEquals("Private label", daily.getValue(DailyStation.Replay).single().title)
+        assertTrue(daily.values.flatten().none { it.uri == hidden.uri || it.provider == Provider.Audius })
+        active = false
+        assertTrue(feed.daily(Provider.YouTube, choices).songs.isEmpty())
+        assertEquals(listOf(Nepali.search, English.search, Discovery.Trending(), Hindi.search), calls)
+    }
+
     @Test fun discoverCanPassTheSearchOffsetCeilingWithoutKeepingEveryPage() = runBlocking {
         val offsets = mutableListOf<Int>()
         val feed = DiscoverFeed(this, { true }, {}, { _, offset, _ ->

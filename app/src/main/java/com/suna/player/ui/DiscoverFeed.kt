@@ -3,17 +3,23 @@ package com.suna.player.ui
 import android.os.SystemClock
 import androidx.compose.runtime.*
 import com.suna.player.data.StreamResult
+import com.suna.player.data.Provider
+import com.suna.player.data.provider
+import com.suna.player.data.online
 import com.suna.player.online.*
 import kotlinx.coroutines.*
+
+internal data class DailyPool(val songs: List<StreamResult> = emptyList(), val incomplete: Boolean = false)
 
 /** Each mood/language pair owns its continuation. No requests originate in Home or tab rendering. */
 internal class DiscoverFeed(
     private val scope: CoroutineScope,
     private val enabled: () -> Boolean,
     private val remember: (List<StreamResult>) -> Unit,
-    discover: DiscoverPage,
-    now: () -> Long = SystemClock::elapsedRealtime,
+    private val discover: DiscoverPage,
+    private val now: () -> Long = SystemClock::elapsedRealtime,
 ) {
+    private var trending: Pair<Long, List<StreamResult>>? = null
     private val cache = SearchCache(scope, enabled, now, discover)
     private var job: Job? = null
     private var results by mutableStateOf(emptyMap<SongLanguage, SearchResults>())
@@ -33,6 +39,45 @@ internal class DiscoverFeed(
         private set
     var revision by mutableIntStateOf(0)
         private set
+
+    /** Only an explicit online Made for You visit asks for fresh candidates. The service receives
+     * the same public queries as Discover (or the Audius chart), never ranking inputs. */
+    suspend fun daily(source: Provider, saved: Set<String>): DailyPool = coroutineScope {
+        if (!enabled()) return@coroutineScope DailyPool()
+        val queries = if (source == Provider.YouTube) SongLanguage.choices(saved).map { it.search }
+            else listOf(Discovery.Trending())
+        val pages = queries.map { query ->
+            async {
+                try {
+                    if (query is Discovery.Search) cache.load(query, rolling = true).page.songs
+                    else {
+                        val recent = trending?.takeIf { now() - it.first in 0 until 300_000L }
+                        recent?.second ?: withTimeoutOrNull(20_000) {
+                            catalogRead(enabled) { discover(query, 0, null) }.songs.also {
+                                if (enabled()) trending = now() to it
+                            }
+                        }
+                    }
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (_: Exception) {
+                    null
+                }
+            }
+        }.awaitAll()
+        ensureActive()
+        if (!enabled()) return@coroutineScope DailyPool()
+        // Interleave languages before ranking. A longer response must not dominate the mix.
+        val groups = pages.filterNotNull()
+        val songs = buildList {
+            repeat(groups.maxOfOrNull { it.size } ?: 0) { index ->
+                groups.forEach { page -> page.getOrNull(index)?.let(::add) }
+            }
+        }.filter { it.item.online && it.item.provider == source && it.item.duration in 30_000..900_000L }
+            .distinctBy { it.item.uri }.take(90)
+        if (songs.isNotEmpty()) remember(songs)
+        DailyPool(songs, pages.any { it == null })
+    }
 
     fun select(language: SongLanguage?) {
         if (language == null || language in languages) filter = language
@@ -121,6 +166,7 @@ internal class DiscoverFeed(
     fun clear() {
         stop()
         cache.clear()
+        trending = null
         languages = emptyList()
         results = emptyMap()
         failed = emptySet()

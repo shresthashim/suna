@@ -257,11 +257,9 @@ private fun LazyListScope.onlineLibrary(model: Model, search: OnlineSearch, feed
     item {
         ScrollPills {
             val youtube = search.provider == Provider.YouTube
-            if (model.library.streams.any { it.provider == search.provider && !it.needsDetails }) {
-                Pill("Made for You", false, R.drawable.ic_wave, compact = true) {
-                    clearFocus()
-                    model.go(Page.Daily, key = search.provider.name)
-                }
+            Pill("Made for You", false, R.drawable.ic_wave, compact = true) {
+                clearFocus()
+                model.go(Page.Daily, key = search.provider.name)
             }
             Pill(if (youtube) "Global top 100" else "Trending", false, R.drawable.ic_radio, compact = true) {
                 clearFocus()

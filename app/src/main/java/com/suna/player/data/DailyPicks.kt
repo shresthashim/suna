@@ -10,6 +10,18 @@ internal enum class DailyStation(val label: String, val hint: String) {
     Deep("Deep cuts", "Unplayed songs and less familiar recordings"),
 }
 
+/** A fresh recording may fill a missing label. Local marks, including hidden state, always win. */
+internal fun dailyCandidates(
+    saved: List<Item>, fresh: List<StreamResult>, source: Provider,
+): List<Item> {
+    val known = saved.filter { it.online && it.provider == source }.associateBy { it.uri }
+    val incoming = fresh.filter { it.item.online && it.item.provider == source }.map { hit ->
+        val mark = known[hit.item.uri]?.mark
+        if (mark == null) hit.item else hit.item.copy(mark = mark)
+    }
+    return (incoming + known.values).distinctBy { it.uri }
+}
+
 /** Run only when the listener opens a mix. Never combine providers or send a local seed. */
 internal fun dailyPicks(
     items: List<Item>, source: Provider?, history: Boolean, day: LocalDate,
