@@ -34,13 +34,21 @@ class AutoplayTest {
     @get:Rule val screen = createAndroidComposeRule<ComponentActivity>()
     private val app get() = screen.activity.application as Suna
 
-    private suspend fun fixtures(media: TestMedia, app: Suna): List<Item> {
+    private suspend fun fixtures(media: TestMedia, app: Suna, varying: Boolean = false): List<Item> {
         grantMediaAccess()
         val bytes = 22 * 16_000
         val wave = ByteBuffer.allocate(44 + bytes).order(ByteOrder.LITTLE_ENDIAN)
             .put("RIFF".toByteArray()).putInt(36 + bytes).put("WAVEfmt ".toByteArray()).putInt(16)
             .putShort(1).putShort(1).putInt(8000).putInt(16000).putShort(2).putShort(16)
             .put("data".toByteArray()).putInt(bytes).array()
+        if (varying) {
+            // Alternating test pulses, with a distinct amplitude in each time window.
+            val samples = ByteBuffer.wrap(wave).order(ByteOrder.LITTLE_ENDIAN)
+            repeat(bytes / 2) { frame ->
+                val level = 600 + ((frame / 1800) * 7919 % 24000)
+                samples.putShort(44 + frame * 2, (if (frame % 2 == 0) level else -level).toShort())
+            }
+        }
         val names = listOf("Amber Light", "Morning Rain", "Silver Sky")
         val files = names.map { title ->
             val file = "Suna-Autoplay-" + System.nanoTime() + ".wav"
@@ -72,7 +80,7 @@ class AutoplayTest {
                 app.settings.set(Pref.autoplay, false)
                 app.settings.set(Pref.gestures, true)
                 app.settings.set(Pref.online, false)
-                fixtures(media, app).also { songs ->
+                fixtures(media, app, varying = true).also { songs ->
                     app.catalog.dao.save(Sidecar(songs.first().uri, (0..21).joinToString("\n") {
                         "[00:${it.toString().padStart(2, '0')}.00]Line $it"
                     }))
@@ -107,6 +115,12 @@ class AutoplayTest {
                 }
             }
             screen.waitUntil(12_000) { engine.pipeline.waveform.visible && engine.clock.value.duration > 20_000 }
+            screen.runOnIdle { engine.seek(0) }
+            screen.waitUntil(12_000) {
+                engine.pipeline.waveform.peaks(songs.first().uri)?.let { peaks ->
+                    (0 until peaks.length()).count { peaks[it] > 0 } >= 12
+                } == true
+            }
             screen.runOnIdle { engine.player.pause() }
             val wave = screen.onNodeWithContentDescription("Playback position")
             wave.assertIsDisplayed().performTouchInput { click(center) }
