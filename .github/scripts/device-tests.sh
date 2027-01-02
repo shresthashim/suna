@@ -65,7 +65,8 @@ if (( API_LEVEL >= 29 )); then
   fi
   if [[ "$SUITE" == download ]]; then
     adb logcat -d -v raw -s SunaDownload:I | grep -Fx 'Verified the CC0 recording and started local playback'
-    echo 'The Audius CC0 WAV matched the pinned bytes and played locally with online music off.' >> "$GITHUB_STEP_SUMMARY"
+    adb logcat -d -v raw -s SunaDownload:I | grep -Fx 'Streamed and sought through the CC0 fixture'
+    echo 'The CC0 fixture streamed, played after a seek, saved via Downloads, matched the pinned WAV and played with online music off.' >> "$GITHUB_STEP_SUMMARY"
     exit 0
   fi
   # Do not carry playback, preferences or services from the isolated test into the suite.

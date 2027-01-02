@@ -72,7 +72,7 @@ Select **download** to verify an artist-provided Audius original.
 gh workflow run device.yml --ref main -f suite=download -f api=34
 ```
 
-The emulator requests a [48-second CC0 test recording](https://audius.co/vocalremoverone/120-bpm-full-vs-drums-only-vs-drumless-48khz-cc0-stem-qa) from Audius. It checks the saved WAV against a pinned SHA-256, reads its bit depth, sample rate and channels, and starts local playback after turning online music off. It removes its own test file. The fixture and provider must remain available for this check to pass.
+The emulator requests a [48-second CC0 test recording](https://audius.co/vocalremoverone/120-bpm-full-vs-drums-only-vs-drumless-48khz-cc0-stem-qa) from Audius. It starts playback, seeks to 24 seconds, checks the advancing playhead, then queues the original in Downloads. It checks the saved WAV against a pinned SHA-256, reads its bit depth, sample rate and channels, and starts local playback after turning online music off. It removes its own test file. The fixture and provider must remain available for this check to pass.
 
 ### Verify a signed update
 

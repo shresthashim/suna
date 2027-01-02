@@ -849,14 +849,29 @@ class DownloadTest {
     private fun checkPublicDownload(model: Model) {
         check(Build.VERSION.SDK_INT >= 29 && !app.access().audio)
         val expectedBytes = 9_216_078L
-        val file = runBlocking {
-            withTimeout(60_000) {
-                val source = app.audius.inspectOriginal("audius:ygxPzlr")
-                assertEquals(OriginalType.Wave, source.type)
-                // Some Audius servers omit Content-Length on HEAD. Always check the saved file.
-                if (source.bytes != -1L) assertEquals(expectedBytes, source.bytes)
-                app.saveToDevice(source, null, { app.onlineEnabled }, app.audius::saveOriginal) {}
+        val source = runBlocking { withTimeout(45_000) { app.music.inspectAudio("audius:ygxPzlr") } }
+        assertEquals(OriginalType.Wave, source.type)
+        // Some Audius servers omit Content-Length on HEAD. Always check the saved file.
+        if (source.bytes != -1L) assertEquals(expectedBytes, source.bytes)
+        val engine = checkNotNull(app.engine.value)
+        screen.runOnUiThread { model.play(listOf(source.track.item), start = 0, expand = false) }
+        runBlocking {
+            withTimeout(40_000) {
+                engine.transport.first { it.playing && it.current?.uri == source.track.item.uri }
+                engine.clock.first { it.position in 1_000..20_000 }
             }
+        }
+        screen.runOnUiThread { engine.seek(24_000) }
+        runBlocking { withTimeout(30_000) { engine.clock.first { it.position in 25_000..45_000 } } }
+        screen.runOnUiThread { engine.player.pause() }
+        android.util.Log.i("SunaDownload", "Streamed and sought through the CC0 fixture")
+        val id = screen.runOnUiThread {
+            checkNotNull(app.downloads.enqueue(source, null, app.music::inspectAudio, app.music.saveAudio))
+        }
+        val file = runBlocking {
+            val rows = withTimeout(75_000) { app.downloads.entries.first { rows -> rows.any { it.id == id && it.finished } } }
+            val entry = rows.single { it.id == id }
+            checkNotNull(entry.saved) { entry.message.orEmpty() }
         }
         val uri = file.file.uri.toUri()
         try {
