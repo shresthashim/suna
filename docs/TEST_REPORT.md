@@ -27,6 +27,8 @@ The [app changes](https://github.com/shresthashim/suna/pull/83) and [artist name
 
 The [pre-merge build](https://github.com/shresthashim/suna/actions/runs/53272453918) passed 27 core and 173 app JVM tests, 52 repository checks, lint, profile validation and package inspection. The local build on the merge commit produced a 3,654,053-byte unsigned APK and an 8,221,094-byte Android App Bundle. Both passed inspection. The [startup and baseline profiles](PERFORMANCE.md#suna-140-playback-profiles) matched the minified profile APK. The dependency inventory contained 146 release coordinates.
 
+The [merge build](https://github.com/shresthashim/suna/actions/runs/53274412329) repeated both JVM suites, lint, profile matching and package inspection on the release revision. All 55 repository tests passed on GitHub and from the local source archive. The website update added a 56th check.
+
 ### Signed updates from 1.3.0
 
 The [in-place update test](../tools/upgrade_test.py) starts with the published 1.3.0 APK, skips onboarding, creates a playlist and installs the signed 1.4.0 APK over it. It checks the Android UID, offline default, playlist, onboarding and autoplay setting after restart. The Android 14 and 17 jobs also switch to airplane mode for the Discover retry, saved languages, Made for You entry, Wi-Fi preference and online opt-out.
@@ -69,9 +71,21 @@ The five Android runs on 2 January 2027 used the same [1.4.0 app and instrumenta
 
 ### Live catalog and CC0 checks
 
-A metadata-only check on 2 January requested two public YouTube Music search pages per language. “Nepali songs” returned 29 entries then 20, with 18 new identifiers. “English pop hits” returned 30 then 30, with 15 new identifiers. Both cursors advanced. These samples describe the responses at the time. The automated YouTube playback and download tests for this release used synthetic responses and audio.
+A metadata-only check on 2 January requested two public YouTube Music search pages per language. “Nepali songs” returned 29 entries then 20, with 18 new identifiers. “English pop hits” returned 30 then 30, with 15 new identifiers. Both cursors advanced. These samples describe the responses at the time. The repeatable Android suite uses synthetic responses and audio for YouTube playback and downloads.
 
 A separate [Android 14 run](https://github.com/shresthashim/suna/actions/runs/53269130530) played a [CC0 test recording](https://audius.co/vocalremoverone/120-bpm-full-vs-drums-only-vs-drumless-48khz-cc0-stem-qa) on Audius, sought to 24 seconds and checked that playback advanced past 25 seconds. The transfer service then saved the original WAV to Music. The byte count was 9,216,078. The SHA-256 matched the pinned fixture, with stereo, 16-bit and 48 kHz reported. With online music off and without a library grant, the saved file played locally.
+
+The [final Android 14 run](https://github.com/shresthashim/suna/actions/runs/53274734058) repeated the Audius stream, seek, download and offline replay on the release revision. A [separate YouTube test](https://github.com/shresthashim/suna/actions/runs/53274737763) on a hosted emulator stopped at a sign-in response before any file transfer. That run could not verify a live YouTube save on Android.
+
+On a Linux computer, the same revision’s Kotlin client could open the [Big Buck Bunny trailer](https://www.youtube.com/watch?v=GJVwbyAY4Sk) by the [Blender Foundation](https://peach.blender.org/about/). The test timed each save from the second recording lookup through closing the file. FFmpeg decoded the three files without errors at 44.1 kHz in stereo. The two M4A files matched byte for byte.
+
+| Trailer save | File size | Time on one connection |
+| --- | ---: | ---: |
+| M4A | 535,702 bytes | 16.575 s |
+| M4A with Fast Download | 535,702 bytes | 0.388 s |
+| AAC | 529,936 bytes | 1.605 s |
+
+These are single observations in that order. The service offered M4A and AAC for this trailer. The Opus tests used generated audio.
 
 [Startup and scrolling samples](PERFORMANCE.md#android-14-launch-and-scrolling) and [compatibility by release](COMPATIBILITY.md) give the scope of these measurements. No phone was attached for this release. Bluetooth and headphone checks were outside this pass.
 
