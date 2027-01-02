@@ -334,7 +334,8 @@ fun Tile(
     wide: Boolean = false, custom: String? = null, fallback: Int = R.drawable.album_sleeve, selected: Boolean = false,
     artist: Boolean = false, onLong: (() -> Unit)? = null, click: () -> Unit,
 ) {
-    Column(modifier.clip(RoundedCornerShape(12.dp))
+    // Round the press effect over the cover. The artist line needs both bottom corners.
+    Column(modifier.clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))
         .combinedClickable(onLongClick = onLong, onClick = click)) {
         Box {
             Cover(item, Modifier.fillMaxWidth().aspectRatio(if (wide) 16/9f else 1f)

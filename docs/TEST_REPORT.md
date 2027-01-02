@@ -16,18 +16,19 @@ Start with the [Android playback checks](COMPATIBILITY.md) for comparable result
 
 ## Mixes, playback and downloads on Android
 
-The five Android runs on 2 January 2027 used the same [1.4.0 app and instrumentation](https://github.com/shresthashim/suna/commit/8a707cf4428dacf7de9255f78438975acefb733e). Each used a disposable Android emulator. The [report checker](../tools/device_report.py) requires a start and successful finish for every expected method. Some scenarios return early on unsupported versions. For example, the Music destination requires API 29, and changing the Wi-Fi radio and testing notification permission are limited to the designated API 34 job.
+The five Android runs on 2 January 2027 used the same [1.4.0 app and instrumentation](https://github.com/shresthashim/suna/commit/2a74e82d0c2b0ddf7304a0b19c14207453e2dda3). Each used a disposable Android emulator. The [report checker](../tools/device_report.py) requires a start and successful finish for every expected method. Some scenarios return early on unsupported versions. For example, the Music destination requires API 29, and changing the Wi-Fi radio and testing notification permission are limited to the designated API 34 job.
 
 | Android · API | Tests | Samples with audio | First video frame | 2,000-item queue | Measurements |
 | --- | --- | --- | --- | --- | --- |
-| 8.0.0 · 26 | [110/110](https://github.com/shresthashim/suna/actions/runs/53269573659) | 11/16 | 236 ms | 628 ms | [JSON](measurements/connected/api26-1.4.0.json) |
-| 9 · 28 | [110/110](https://github.com/shresthashim/suna/actions/runs/53269578583) | 13/16 | 609 ms | 952 ms | [JSON](measurements/connected/api28-1.4.0.json) |
-| 10 · 29 | [110/110](https://github.com/shresthashim/suna/actions/runs/53269581665) | 13/16 | 343 ms | 774 ms | [JSON](measurements/connected/api29-1.4.0.json) |
-| 14 · 34 | [110/110](https://github.com/shresthashim/suna/actions/runs/53269570591) | 13/16 | 495 ms | 1359 ms | [JSON](measurements/connected/api34-1.4.0.json) |
-| 17 · 37 | [110/110](https://github.com/shresthashim/suna/actions/runs/53269584979) | 13/16 | 622 ms | 395 ms | [JSON](measurements/connected/api37-1.4.0.json) |
+| 8.0.0 · 26 | [111/111](https://github.com/shresthashim/suna/actions/runs/53272436544) | 11/16 | 244 ms | 600 ms | [JSON](measurements/connected/api26-1.4.0.json) |
+| 9 · 28 | [111/111](https://github.com/shresthashim/suna/actions/runs/53272441987) | 13/16 | 561 ms | 1096 ms | [JSON](measurements/connected/api28-1.4.0.json) |
+| 10 · 29 | [111/111](https://github.com/shresthashim/suna/actions/runs/53272439363) | 13/16 | 219 ms | 392 ms | [JSON](measurements/connected/api29-1.4.0.json) |
+| 14 · 34 | [111/111](https://github.com/shresthashim/suna/actions/runs/53272433676) | 13/16 | 555 ms | 1383 ms | [JSON](measurements/connected/api34-1.4.0.json) |
+| 17 · 37 | [111/111](https://github.com/shresthashim/suna/actions/runs/53272444675) | 13/16 | 910 ms | 458 ms | [JSON](measurements/connected/api37-1.4.0.json) |
 
-[Android 14](https://github.com/shresthashim/suna/actions/runs/53269570591) also tested the following paths.
+[Android 14](https://github.com/shresthashim/suna/actions/runs/53272433676) also tested the following paths.
 
+- The [artist name test](../app/src/androidTest/java/com/suna/player/TileTest.kt) compares a tile with the same text outside the card. The [old rounded container](https://github.com/shresthashim/suna/actions/runs/53272403860) dimmed or removed 13 pixels in “Asha”. The corrected tile lost zero pixels on all five images. The test includes Nepali script, double-sized text, taps and long presses. A [separate Android 14 run](https://github.com/shresthashim/suna/actions/runs/53272789621) captured Recently played, Recommended songs and the Library grid after playing sample recordings in airplane mode.
 - **Discover and Made for You**. [OnlineSearchTest](../app/src/androidTest/java/com/suna/player/OnlineSearchTest.kt) exercised the first 24 results, the continuation, mood selection, animated placeholders, daily mixes and retry. The [JVM suite](../app/src/test/java/com/suna/player/LanguageMixTest.kt) uses fixed dates and records which search terms reach each fake service. It checks that old selections cannot overwrite a new mix and that repeated pages stop loading.
 - **Now Playing**. [AutoplayTest](../app/src/androidTest/java/com/suna/player/AutoplayTest.kt) verified the tint of a real embedded JPEG, decoded signal peaks, touch and accessibility seeking, timed lines and swipes on both players. [ContrastTest](../app/src/test/java/com/suna/player/ContrastTest.kt) sampled 216 cover colors for each theme and accent, including the lyric panel and mini-player progress indicator.
 - **Downloads**. [DownloadTest](../app/src/androidTest/java/com/suna/player/DownloadTest.kt) covered background progress while the activity is stopped, duplicate and queue limits, pause, cancellation, failed files within a batch, Wi-Fi only, file bytes and opt-out. The workflow first verified notification cancellation on a fresh install. A second instrumentation process then reopened a pending Music entry paused, without the queued document grant. Opt-out cleared the journal.

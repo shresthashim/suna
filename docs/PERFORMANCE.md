@@ -27,6 +27,8 @@ The profiled cold run reached a usable library 49.8 ms sooner at the median. The
 
 Five scrolling runs produced 366 frames. CPU frame duration was 4.7 ms at the median and 17.1 ms at P95. Frame overrun was −10.1 ms at the median and +2.4 ms at P95. Some frames missed their deadlines. Compare changes on the same phone at the same refresh rate.
 
+A [second run](https://github.com/shresthashim/suna/actions/runs/53272450728) repeated all four cases with the final song card layout. The [372 sampled frames](measurements/api34-1.4.0-grid.json) had a median CPU duration of 6.3 ms and a P95 of 20.8 ms. Frame overrun at P95 was +5.6 ms. The median full display times were 1,941.5 ms cold without compilation, 1,950.2 ms cold with the profile and 249.0 ms warm. The order of the two cold medians changed between runs. Use these samples to locate slow frames and repeat the measurement on the same physical hardware before attributing a change to the layout.
+
 ### Suna 1.3.0 playback profiles
 
 Adding recommendations changed the Home collection method. Two startup rules in the previous profile no longer matched the APK. The [Android 14 collector](https://github.com/shresthashim/suna/actions/runs/53253256494) repeated launch, playback, queue and search on x86_64. The local profile APK matched all 1,806 startup rules and 2,528 combined baseline rules. The optimized APK also passed a strict profile dump. This checks profile coverage. Launch time needs a separate timed comparison.

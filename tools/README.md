@@ -15,6 +15,7 @@ The Python suite checks test-report parsing, release verification, local Markdow
 | Tool | Input and result |
 | --- | --- |
 | [verify_wrapper.py](verify_wrapper.py) | Before running Gradle, checks the wrapper JAR, launchers and distribution settings against the reviewed pins. |
+| [capture_library.py](capture_library.py) | Opens the sample collection on a disposable Android 14 emulator and captures the actual Home shelves and Library grid. |
 | [upgrade_test.py](upgrade_test.py) | On a fresh Actions emulator, installs Suna 1.3.0, creates a playlist, updates the APK in place and reopens the playlist. |
 | [junit_report.py](junit_report.py) | Reads the Gradle XML for both JVM suites. Prints a Markdown table and rejects missing, duplicate, failed or skipped results. |
 | [device_report.py](device_report.py) | Checks a [connected or direct run](../docs/COMPATIBILITY.md#run-the-apks-directly) against the running test device and prints a JSON summary. Keep raw device logs private. |
@@ -62,6 +63,16 @@ API 34 checks Wi-Fi gating on the disposable emulator. After the main suite, a s
 API 34 saves the synthetic Compose search, Discover, daily mixes, language picker, player, timed lyrics, queue, song menu, download manager, format offers, progress, recovery prompts and receipts in `suna-test-screens` for two days. Capture is off by default and only includes the named test content.
 
 To test a reviewed topic branch, replace `main` with its pushed branch name. Inspect each job in [Actions](https://github.com/shresthashim/suna/actions) and include links to the relevant runs in the pull request.
+
+### Check Home and Library cards
+
+The [card regression](../app/src/androidTest/java/com/suna/player/TileTest.kt) compares the rendered artist name with the same line outside the card. It checks square, wide and circular artwork, Nepali script, double-sized text, taps and long presses. The standard Android 14 run saves the test tile.
+
+For full-screen previews, run the **gallery** suite. It uses a fresh emulator in airplane mode, generates eleven items from [the sample collection](make_fixtures.py), opens the grid, plays two tracks and checks both Home shelves. Download `suna-test-screens` within two days. Inspect the bottom-left of the names Juniper, Mira and Anil before using screenshots in the gallery.
+
+```sh
+gh workflow run device.yml --ref main -f suite=gallery -f api=34
+```
 
 ### Verify a public download
 

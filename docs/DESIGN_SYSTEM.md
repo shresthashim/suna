@@ -26,7 +26,7 @@ Concentric grooves read well on sleeves but resemble a target at launcher size. 
 | Adaptive | Follow system brightness and pull a bounded tint from artwork |
 | Typography | Bundled Plus Jakarta Sans, native fallback for Devanagari. Display 34 sp, title 24, section 20, body 16, secondary 14, metadata 12 |
 | Rhythm | 4 dp unit, 8 dp icon gap, 12 dp row gap, 20–24 dp page edge |
-| Shape | 8 dp row covers, 16 dp sleeves, 24 dp hero and panels, round transport |
+| Shape | 8 dp row covers, 12 dp grid covers, 16 dp sleeves, 24 dp hero and panels, round transport |
 | Depth | Canvas 0 dp, player 2 dp, modal 6 dp. Avoid decorative shadows |
 | Motion | Press 120 ms, enter 240 ms, artwork 360 ms, system animation scale |
 | Accessibility | Named 48 dp controls, semantic selection and progress, scalable text, alternate actions for gestures. Verify truncation and contrast on-device |
@@ -34,6 +34,7 @@ Concentric grooves read well on sleeves but resemble a target at launcher size. 
 ## Listening and discovery
 
 - Keep Online in the main navigation once enabled. Put the service switch and download queue in one row. Keep search and filters above the first song. Discovery and chart shortcuts belong on the landing view.
+- Round the artwork on [Home and Library cards](../app/src/main/java/com/suna/player/ui/Home.kt). Keep the lower corners of the text area square so the first letter of the artist’s name stays visible. The [Android card test](../app/src/androidTest/java/com/suna/player/TileTest.kt) compares the pixels with a reference line.
 - Keep rows still during a refresh. Show cover and text placeholders only when there is no list to keep. Honor reduced motion and Battery Saver.
 - Sample the album image once for both the player gradient and the accent. Preserve control contrast, respect the artwork color switch and keep the AMOLED canvas black. Missing covers use the selected theme.
 - Keep taps and gestures interchangeable. A drag up from the seek bar slows scrubbing. On artwork the same horizontal movement changes songs. Timed lyrics center the active line and yield to manual scrolling.
