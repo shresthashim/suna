@@ -43,6 +43,10 @@ The [in-place update test](../tools/upgrade_test.py) starts with the published 1
 
 ### Mobile downloads for Suna 1.4.0
 
+GitHub published [1.4.0](https://github.com/shresthashim/suna/releases/tag/v1.4.0) as the latest stable release on 2 January 2027. Signed out, I checked the release page redirect and fetched the APK and checksum through both the latest and versioned URLs. Both APKs matched all 3,664,461 bytes of the signed file. Both checksum files matched the release copy. The update notices on the eight older releases keep the original notes and assets.
+
+The [website build](https://github.com/shresthashim/suna/actions/runs/53274680868) passed all 56 repository checks, the Chrome test, JVM tests, lint and package inspection.
+
 In local testing, Chromium 159, Firefox 162 and WebKit 27.2 passed the layout and playback checks. A separate axe-core 4.14.1 pass at widths of 390 and 1,280 pixels covered the main page, Discover, transfers, mixes, player gestures, lyrics, expanded questions and video dialog. It reported no violations of the selected WCAG A and AA rules. Several layered backgrounds needed a separate contrast check.
 
 The download section’s small text reached 4.26:1 over the decorative grooves at 768 pixels. Lightening the text raised the lowest sampled ratio to 5.74:1 across 379 rendered lines at 19 widths. The sample covered the introduction, selected Online control and install section in Chromium. It compared the CSS text color to the background at each letter. Manual screen reader testing remains open.
