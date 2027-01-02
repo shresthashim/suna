@@ -114,11 +114,12 @@ class OnlineSearchTest {
                 largeType.value = true
             }
             screen.onNodeWithText("Languages").performScrollTo().assertIsDisplayed().performClick()
-            val picker = screen.onNode(hasScrollAction() and hasAnyAncestor(isDialog()))
+            val inPicker = hasAnyAncestor(isDialog())
+            val picker = screen.onNode(hasScrollAction() and inPicker)
             picker.performScrollToNode(hasText("Hindi"))
-            screen.onNodeWithText("Hindi").performClick()
+            screen.onNode(hasText("Hindi") and inPicker).assertIsOn().performClick().assertIsOff()
             picker.performScrollToNode(hasText("German"))
-            screen.onNodeWithText("German").performClick().assertIsOn()
+            screen.onNode(hasText("German") and inPicker).assertIsDisplayed().performClick().assertIsOn()
             screen.onNodeWithText("Cancel").assertIsDisplayed().performClick()
             screen.runOnIdle {
                 assertEquals(setOf("hi", "ne", "en"), model.options[Pref.languages])
