@@ -2,6 +2,17 @@
 
 ## Current checks and scope
 
+### Suna 1.4.0 playback profiles
+
+The [Android 14 collection](https://github.com/shresthashim/suna/actions/runs/53268160992) covered launch and listening. Android SDK `profgen` matched all 1,926 startup rules and 2,632 combined baseline rules to the unminified profile APK. The [profile importer](../tools/import_profiles.py) verifies the complete pair before installation.
+
+The [benchmark workflow](../.github/scripts/benchmark.sh) installs the minified benchmark variant and runs four AndroidX cases on an API 34 emulator. It exports numeric metrics only. Use this for diagnosis. Physical phone launch time, energy use and frame pacing can differ.
+
+```sh
+gh workflow run device.yml --ref main -f suite=benchmark -f api=34
+gh workflow run device.yml --ref main -f suite=screenoff -f api=34
+```
+
 ### Suna 1.3.0 playback profiles
 
 Adding recommendations changed the Home collection method. Two startup rules in the previous profile no longer matched the APK. The [Android 14 collector](https://github.com/shresthashim/suna/actions/runs/53253256494) repeated launch, playback, queue and search on x86_64. The local profile APK matched all 1,806 startup rules and 2,528 combined baseline rules. The optimized APK also passed a strict profile dump. This checks profile coverage. Launch time needs a separate timed comparison.
