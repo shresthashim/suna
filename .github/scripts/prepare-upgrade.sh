@@ -15,8 +15,8 @@ fi
 baseline="$RUNNER_TEMP/installed.apk"
 candidate="$RUNNER_TEMP/candidate.apk"
 curl --fail --location --silent --show-error --retry 3 --proto '=https' \
-  https://github.com/shresthashim/suna/releases/download/v1.2.2/suna.apk -o "$baseline"
-echo "323c769ba10a70918936e36c45bb54b86a624048436f8f7916169504d00b9ccb  $baseline" | sha256sum --check
+  https://github.com/shresthashim/suna/releases/download/v1.3.0/suna.apk -o "$baseline"
+echo "7c797a95cca059ac5b6889b0c9e5ff5dc4f84ab2ff578b1405df79124e56095e  $baseline" | sha256sum --check
 if [[ -n "${DRAFT_URL:-}" ]]; then
   # The Actions token cannot read drafts. Accept only this repo's expiring asset link.
   [[ "$DRAFT_URL" == "https://release-assets.githubusercontent.com/github-production-release-asset/$GITHUB_REPOSITORY_ID/"* ]] || {
