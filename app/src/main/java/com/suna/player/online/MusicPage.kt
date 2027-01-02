@@ -111,9 +111,12 @@ internal fun musicQueue(json: JSONObject): List<StreamResult> =
 internal fun musicSongsPage(json: JSONObject, scope: Scope): OnlinePage {
     val shelf = json.firstNode("musicShelfRenderer") ?: json.firstNode("musicShelfContinuation")
         ?: return OnlinePage()
-    val token = shelf.optJSONArray("continuations").objects().firstOrNull()
-        ?.optJSONObject("nextContinuationData")?.str("continuation")?.takeIf { it.length in 1..4096 }
-    val rows = shelf.optJSONArray("contents").objects()
+    val contents = shelf.optJSONArray("contents").objects()
+    val token = (shelf.optJSONArray("continuations").objects().firstOrNull()
+        ?.optJSONObject("nextContinuationData")?.str("continuation")
+        ?: contents.lastOrNull()?.optJSONObject("continuationItemRenderer")?.firstNode("continuationCommand")?.str("token"))
+        ?.takeIf { it.length in 1..4096 }
+    val rows = contents
         .mapNotNull { it.optJSONObject("musicResponsiveListItemRenderer") }.take(RESULT_LIMIT)
     val result = if (scope == Scope.Songs || scope == Scope.Videos) {
         OnlinePage(songs = rows.mapNotNull { it.musicRow("", "") }.distinctBy { it.item.uri })

@@ -37,12 +37,22 @@ internal enum class SongLanguage(val code: String, val nativeName: String, phras
     }
 }
 
+/** Mood and language are both fixed catalog terms. Ranking signals never enter the phrase. */
+internal enum class Mood(val phrase: String) {
+    Chill("chill"), Workout("workout"), Focus("instrumental focus"), Romantic("romantic"),
+    Travel("road trip"), Party("party"), Sleep("relaxing sleep");
+
+    fun search(language: SongLanguage) =
+        Discovery.Search("${language.name} $phrase songs", Scope.Songs, Provider.YouTube)
+}
+
 internal data class Pick(val result: StreamResult, val language: SongLanguage, val why: String)
 
 /** Round-robin across the listener's selections so one large page never crowds out a smaller one. */
 internal fun languageMix(
     pages: Map<SongLanguage, List<StreamResult>>, streams: List<Item>, history: Boolean,
-    day: LocalDate = LocalDate.now(),
+    day: LocalDate = LocalDate.now(), limit: Int = RESULT_LIMIT,
+    existing: List<Pick> = emptyList(),
 ): List<Pick> {
     val known = streams.filter { it.online && it.provider == Provider.YouTube }.associateBy(Item::uri)
     val preferences = SongPreferences(known.values.toList(), history, day)
@@ -52,16 +62,27 @@ internal fun languageMix(
         val tracks = results.map { (uri, hit) ->
             known[uri]?.let { hit.item.copy(mark = it.mark) } ?: hit.item
         }
-        preferences.rank(tracks).map { (track, why) ->
+        preferences.rank(tracks, tracks.size).map { (track, why) ->
             Pick(results.getValue(track.uri).copy(item = track), language, why)
         }.toMutableList()
     }
     val seen = hashSetOf<String>()
     val labels = hashSetOf<Pair<String, String>>()
     return buildList {
-        while (size < RESULT_LIMIT && groups.any { it.isNotEmpty() }) {
+        // Keep visible rows anchored when a continuation brings a higher scoring song.
+        val current = groups.flatten().associateBy { it.result.item.uri }
+        for (old in existing) {
+            val item = old.result.item
+            val updated = current[item.uri] ?: continue
+            if (size >= limit) break
+            add(updated)
+            seen.add(item.uri)
+            labels.add(searchable(item.artist) to searchable(item.title))
+        }
+        groups.forEach { group -> group.removeAll { it.result.item.uri in seen } }
+        while (size < limit && groups.any { it.isNotEmpty() }) {
             for (group in groups) {
-                if (size == RESULT_LIMIT) break
+                if (size == limit) break
                 while (group.isNotEmpty()) {
                     val previous = lastOrNull()?.result?.item?.artist
                     val next = group.indexOfFirst { it.result.item.artist != previous }.coerceAtLeast(0)

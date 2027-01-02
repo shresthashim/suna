@@ -86,4 +86,22 @@ class RecommendationTest {
         assertEquals(listOf(liked, cutoff), forgottenFavorites(items, now))
         assertTrue(Library(items = items, history = false).quickMix(FORGOTTEN, null, emptyList()).tracks.isEmpty())
     }
+
+    @Test fun dailyStationsFollowFavoritesAndOptionalPlaysWithoutMixingSources() {
+        val tracks = listOf(song("liked", "Mira", favorite = true), song("recent", "Anil", plays = 5),
+            song("new", "Mira"), song("film", video = true), stream, seed)
+        val mixes = dailyPicks(tracks, null, true, day)
+        assertEquals(DailyStation.entries.toSet(), mixes.keys)
+        assertEquals(setOf(tracks[0], tracks[1]), mixes.getValue(DailyStation.Replay).toSet())
+        assertEquals(tracks[2], mixes.getValue(DailyStation.Deep).first())
+        assertTrue(mixes.values.flatten().none { it.online || it.video })
+        val noHistory = dailyPicks(tracks, null, false, day)
+        assertEquals(listOf(tracks[0]), noHistory.getValue(DailyStation.Replay))
+        assertTrue(dailyPicks(tracks, Provider.YouTube, true, day).isEmpty())
+        assertEquals(listOf(stream), dailyPicks(tracks, Provider.Audius, false, day).values.single())
+        val many = List(100) { song("song$it", "artist$it") }
+        val today = dailyPicks(many, null, true, day)
+        assertEquals(today, dailyPicks(many, null, true, day))
+        assertNotEquals(today, dailyPicks(many, null, true, day.plusDays(1)))
+    }
 }

@@ -102,4 +102,68 @@ class LanguageMixTest {
         feed.clear()
         assertTrue(feed.languages.isEmpty() && feed.pages.isEmpty() && feed.pending.isEmpty())
     }
+
+    @Test fun moodPagesKeepTheirPrefixAndRecoverOneFailedContinuation() = runBlocking {
+        val calls = mutableListOf<Pair<String, String?>>()
+        var fail = true
+        val feed = DiscoverFeed(this, { true }, {}, { target, offset, token ->
+            val query = (target as Discovery.Search).text
+            calls += query to token
+            if (token != null && fail) {
+                fail = false
+                throw IOException()
+            }
+            OnlinePage((1..24).map { hit(it + offset) }, more = true,
+                continuation = if (token == null) "next" else "last")
+        }, { 7L })
+        feed.open(setOf("ne"), Mood.Chill)
+        feed.settled()
+        assertEquals("Nepali chill songs", calls.single().first)
+        val first = languageMix(feed.pages, emptyList(), false, day)
+        assertEquals(24, first.size)
+        feed.more()
+        feed.more()
+        feed.settled()
+        assertEquals(setOf(Nepali), feed.failed)
+        assertEquals(24, feed.pages[Nepali]?.size)
+        feed.refresh(retry = true)
+        feed.settled()
+        val second = languageMix(feed.pages, emptyList(), false, day, 48, first)
+        assertEquals(48, second.size)
+        assertEquals(first, second.take(24))
+        assertEquals(listOf(null, "next", "next"), calls.map { it.second })
+        feed.more()
+        feed.settled()
+        assertFalse(feed.hasNext)
+        feed.more()
+        feed.settled()
+        assertEquals(4, calls.size)
+        feed.open(setOf("ne"), Mood.Workout)
+        feed.settled()
+        assertEquals("Nepali workout songs", calls.last().first)
+        feed.open(setOf("ne"), Mood.Chill)
+        feed.settled()
+        assertEquals(5, calls.size)
+        assertEquals(72, feed.pages.getValue(Nepali).size)
+    }
+
+    @Test fun duplicatePageStopsAndSwitchingMoodsDropsStaleWork() = runBlocking {
+        var calls = 0
+        val feed = DiscoverFeed(this, { true }, {}, { request, _, _ ->
+            calls++
+            if (request == Mood.Sleep.search(Hindi)) awaitCancellation()
+            OnlinePage(listOf(hit(4)), more = true, continuation = "token$calls")
+        }, { 100L })
+        feed.open(setOf("hi"), Mood.Sleep)
+        withTimeout(3000) { while (calls == 0) yield() }
+        feed.open(setOf("en"), Mood.Focus)
+        feed.settled()
+        feed.more()
+        feed.settled()
+        assertFalse(feed.hasNext)
+        assertEquals(setOf(English), feed.pages.keys)
+        assertEquals(1, feed.pages.getValue(English).size)
+        assertEquals(3, calls)
+        assertEquals(140, Mood.entries.flatMap { m -> SongLanguage.entries.map(m::search) }.distinct().size)
+    }
 }
