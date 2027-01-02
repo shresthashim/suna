@@ -2,6 +2,7 @@ package com.suna.player.ui
 
 import android.net.Uri
 import android.os.Build
+import android.os.SystemClock
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -32,8 +33,9 @@ internal class OnlineDownload(
 ) {
     private var job: Job? = null
     private var pending: Original? = null
-    private val _written = MutableStateFlow(0L)
-    val written = _written.asStateFlow()
+    private val _progress = MutableStateFlow(DownloadReading())
+    val progress = _progress.asStateFlow()
+    private var preferredFast: Boolean? = null
     var checking by mutableStateOf(false)
         private set
     var offer by mutableStateOf<Original?>(null)
@@ -66,10 +68,11 @@ internal class OnlineDownload(
                 if (found.track.item.uri != item.uri || !found.track.downloadable) throw DownloadUnavailable()
                 if (model.app.onlineEnabled) {
                     // Keep the listener's labels but use the recording's own length for packet checks.
-                    offer = if (item.provider == Provider.YouTube && !item.needsDetails) {
+                    val recording = if (item.provider == Provider.YouTube && !item.needsDetails) {
                         val labeled = item.copy(media = item.media.copy(duration = found.track.item.duration))
                         found.copy(track = found.track.copy(item = labeled))
                     } else found
+                    offer = recording.withPreference()
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -81,14 +84,29 @@ internal class OnlineDownload(
         }
     }
 
-    fun chooseFormat(format: DownloadFormat) {
-        val current = offer ?: return
-        if (format in current.choices) offer = current.choose(format)
+    private fun Original.withPreference(): Original {
+        val fast = preferredFast ?: (model.app.settings.values.value?.get(Pref.fastDownload) == true)
+        return copy(parallel = canUseRanges && fast)
     }
 
-    fun useRanges(enabled: Boolean) {
+    fun chooseFormat(format: DownloadFormat) {
         val current = offer ?: return
-        if (current.canUseRanges) offer = current.copy(parallel = enabled)
+        if (format in current.choices) offer = current.choose(format).withPreference()
+    }
+
+    fun fastDownload(enabled: Boolean) {
+        val current = offer ?: return
+        if (!current.canUseRanges) return
+        preferredFast = enabled
+        offer = current.copy(parallel = enabled)
+        // Dispatch writes in tap order, independently of dialog cancellation and rotation.
+        model.app.scope.launch {
+            try {
+                model.app.settings.set(Pref.fastDownload, enabled)
+            } catch (_: IOException) {
+                model.catalog.report("Couldn’t remember Fast Download")
+            }
+        }
     }
 
     fun chooseLocation() {
@@ -120,11 +138,12 @@ internal class OnlineDownload(
     private fun start(original: Original, uri: Uri?) {
         saving = original
         reason = null
-        _written.value = 0L
+        val meter = DownloadMeter(original.bytes)
+        _progress.value = DownloadReading()
         job = scope.launch {
             try {
                 val result = model.app.saveToDevice(original, uri, { model.app.onlineEnabled }, transfer) {
-                    if (isActive) _written.value = it
+                    if (isActive) _progress.value = meter.read(it, SystemClock.elapsedRealtime())
                 }
                 ensureActive()
                 model.catalog.scan(change = true)
@@ -138,7 +157,7 @@ internal class OnlineDownload(
                     if (alternative == null) model.catalog.report(message)
                     else {
                         reason = message
-                        offer = alternative
+                        offer = alternative.withPreference()
                     }
                 }
             } finally {
@@ -155,23 +174,48 @@ internal fun DownloadProgress(download: OnlineDownload) {
     download.saved?.let { return DownloadReceipt(it, download) }
     val file = download.saving
     if (!download.checking && file == null) return
-    val done by download.written.collectAsState()
+    val progress by download.progress.collectAsState()
     AlertDialog(onDismissRequest = download::cancel, properties = DialogProperties(dismissOnClickOutside = false),
+        icon = { Glyph(R.drawable.ic_download, tint = colors.primary) },
         title = { Text(if (file == null) "Checking availability" else "Downloading") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                if (file != null) Line(file.track.item.title, max = 2)
-                val amount = if (done == 0L) "0 KB" else fileSize(done)
-                if (file != null && file.bytes > 0) {
-                    LinearProgressIndicator({ (done.toFloat() / file.bytes).coerceIn(0f, 1f) }, Modifier.fillMaxWidth())
-                    Text(amount + " of " + fileSize(file.bytes))
-                } else {
-                    LinearProgressIndicator(Modifier.fillMaxWidth())
-                    if (file != null) Text(amount)
-                }
-            }
+            if (file == null) LinearProgressIndicator(Modifier.fillMaxWidth())
+            else TransferDetails(file, progress)
         },
         confirmButton = { TextButton(download::cancel) { Text("Cancel") } })
+}
+
+@Composable
+private fun TransferDetails(file: Original, reading: DownloadReading) {
+    val done = reading.bytes
+    val known = file.bytes > 0
+    val amount = if (done == 0L) "0 KB" else fileSize(done)
+    var waiting by remember(reading) { mutableStateOf(false) }
+    LaunchedEffect(reading) {
+        delay(5_000)
+        waiting = true
+    }
+    Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column {
+            Line(file.track.item.title, max = 2)
+            Small(file.track.item.artist, max = 2)
+        }
+        if (known) {
+            LinearProgressIndicator({ (done.toFloat() / file.bytes).coerceIn(0f, 1f) }, Modifier.fillMaxWidth())
+            Text("$amount of " + fileSize(file.bytes), style = type.bodyMedium)
+        } else {
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+            Text(amount, style = type.bodyMedium)
+        }
+        val info = when {
+            known && done >= file.bytes -> "Finishing…"
+            waiting -> "Waiting for data…"
+            done == 0L -> "Connecting…"
+            reading.bytesPerSecond == 0L -> "Measuring speed…"
+            else -> listOfNotNull(reading.rateLabel, reading.timeLabel).joinToString("  ·  ")
+        }
+        Text(info, style = type.titleSmall, color = colors.primary)
+    }
 }
 
 @Composable
@@ -217,13 +261,9 @@ private fun DownloadOffer(file: Original, download: OnlineDownload) {
                 }
                 if (file.canUseRanges) {
                     Spacer(Modifier.height(12.dp))
-                    Row(Modifier.fillMaxWidth().toggleable(file.parallel, role = Role.Switch,
-                        onValueChange = download::useRanges), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                            Text("Parallel download", style = type.titleSmall)
-                            Text("Two requests may be faster on some networks.",
-                                style = type.bodySmall, color = colors.onSurfaceVariant)
-                        }
+                    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(file.parallel, role = Role.Switch,
+                        onValueChange = download::fastDownload), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Fast Download", Modifier.weight(1f).padding(end = 12.dp), style = type.titleSmall)
                         Switch(checked = file.parallel, onCheckedChange = null)
                     }
                 }

@@ -57,6 +57,12 @@ sequenceDiagram
 
 `SunaDatabase` separates cached source rows from overrides, history, bookmarks and playlists. Missing sources become unavailable without cascading deletes. An entry can appear once per playlist and any number of times in a queue. Query results go through visibility and duplicate filtering on a dispatcher outside the UI thread. User edits affect Suna's library only.
 
+## Recommendations and language discovery
+
+[SongPreferences](../app/src/main/java/com/suna/player/data/Recommendations.kt) ranks accessible music using artist affinity, genres, favorites and a daily tie break. Home builds the profile from device songs on a background dispatcher. A separate profile for Discover uses referenced YouTube songs. Turning history off removes play counts and listening dates from both rankings.
+
+[DiscoverFeed](../app/src/main/java/com/suna/player/ui/DiscoverFeed.kt) starts on an explicit visit or picker action. [SongLanguage](../app/src/main/java/com/suna/player/online/LanguageMix.kt) maps stored codes to fixed public queries. At most three run concurrently, each with its own entry in a bounded five-minute cache. Failed requests leave successful pages intact. Returning results are interleaved in picker order. Suna removes repeated IDs and duplicate artist/title pairs and limits the mix to 24 tracks between 30 seconds and 15 minutes. Switching language tabs reranks in memory. Disabling online music cancels work and clears the pages and their cache.
+
 ## Online audio
 
 [SearchCache](../app/src/main/java/com/suna/player/online/SearchCache.kt) uses the provider, category and trimmed, case-sensitive text as the key. The main dispatcher owns up to 12 recent searches, 1,200 results and four active requests. Tabs can rejoin pending work. Each entry keeps its loaded pages, next cursor and scroll position for five minutes from the first response, measured with elapsed real time. Refresh replaces the entry only on success. Clearing search or disabling online music cancels pending requests and clears the cache. The cache holds no audio or stream URLs.
@@ -71,7 +77,7 @@ Disabling access cancels discovery and playback requests, clears session state a
 
 Search covers use the bounded in-memory image cache. A restored queue stays paused without contacting a service. Playback of a restored stream can resolve metadata for that item. The lyric lookup uses the online recording’s title and primary artist only after an explicit request. Local sidecars and embedded words win. The player and widget share the existing playback clock.
 
-[YouTubeAudio](../app/src/main/java/com/suna/player/online/YouTubeAudio.kt) selects audio for the requested recording ID. It offers the highest available bitrate per direct format within the file size limit and prefers stereo or mono Opus at 96 kbps or above. Direct saves start with a single GET. The transfer resolves a fresh source after confirmation. The recording’s duration takes precedence over cached search metadata. Temporary URLs never enter saved state, the library or the playback queue.
+[YouTubeAudio](../app/src/main/java/com/suna/player/online/YouTubeAudio.kt) selects audio for the requested recording ID. It offers the highest available bitrate per direct format within the file size limit and prefers stereo or mono Opus at 96 kbps or above. Direct saves default to one GET. The transfer resolves a fresh source after confirmation. The recording’s duration takes precedence over cached search metadata. Temporary URLs never enter saved state, the library or the playback queue.
 
 A direct M4A keeps its original bytes. When the player also advertises a valid playlist address, the format picker includes AAC without probing the segments. A segmented-only recording requires a playlist check before the picker opens. Saving AAC checks the fresh audio rendition for a finite, unencrypted track with matching duration. [AdtsWriter](../app/src/main/java/com/suna/player/online/AdtsWriter.kt) strips timed ID3 tags, validates frame lengths and configuration and compares the sample count with the playlist duration before publishing. A difference over 500 ms aborts the save.
 
@@ -79,7 +85,9 @@ A direct M4A keeps its original bytes. When the player also advertises a valid p
 
 [WebmAudio](../app/src/main/java/com/suna/player/online/WebmAudio.kt) uses Media3 to read a single WebM Opus track sequentially. [OpusFile](../app/src/main/java/com/suna/player/online/OpusFile.kt) puts the encoded packets into [Ogg pages](https://www.rfc-editor.org/rfc/rfc7845.html) with title and artist tags, pre-skip, final discard padding and a checksum per page. The input and saved file have independent 256 MiB limits. Only the container changes. The test fixture checks every packet and the final sample position.
 
-With **Parallel download** enabled for the current save, [AudioRanges](../app/src/main/java/com/suna/player/online/AudioRanges.kt) splits a direct recording of known size (256 KiB through 256 MiB) into two disjoint ranges. Both workers use 32 KiB buffers and write at explicit offsets in one private file that closes and deletes automatically. Staging requires free space for twice the source size plus 16 MiB. Small files, unknown sizes and insufficient space take the single-request path.
+With **Fast Download** enabled, [AudioRanges](../app/src/main/java/com/suna/player/online/AudioRanges.kt) splits a direct recording of known size (256 KiB through 256 MiB) into two disjoint ranges. Both workers use 32 KiB buffers and write at explicit offsets in one private file that closes and deletes automatically. Staging requires free space for twice the source size plus 16 MiB. Small files, unknown sizes and insufficient space take the single-request path. The switch defaults to off, persists in DataStore and applies only to eligible formats.
+
+[DownloadMeter](../app/src/main/java/com/suna/player/ui/DownloadMeter.kt) measures the cumulative source byte count against elapsed real time. It takes samples at least 500 ms apart, smooths bursts, discards the previous speed on a full retry and rounds remaining seconds up. Missing totals suppress the estimate. The dialog replaces stale readings with a waiting message after five seconds without progress.
 
 Both responses must carry HTTP 206, the exact requested offsets and total, the expected media type and no compression. Suna checks each body length and [compares validators](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.3.7.3). It requires matching strong entity tags. If both tags are absent, Suna accepts matching [Last-Modified dates](https://www.rfc-editor.org/rfc/rfc9110.html#section-8.8.2.2) only when each precedes its response date by at least 60 seconds. That margin is a conservative choice for clock differences. A single progress counter combines the reads. Only after both pass does the existing sequential writer read the file from the beginning.
 
@@ -160,6 +168,12 @@ If a transaction fails, the writer merges the pending changes and retries once a
 For a new shuffled queue, the first displayed item is the first one played. Choosing **Play next** inserts a contiguous block after the current occurrence in both orders. Appending adds to the end. Indexes distinguish multiple copies of a recording. These changes leave any saved playlist intact.
 
 [Room schema 2](../app/schemas/com.suna.player.data.SunaDatabase/2.json) adds a nullable shuffle rank to each saved queue row. On restore, rank gaps left by missing files are harmless. A version 1 session kept the shuffle flag only, so its first launch after the upgrade generates an order beginning with the current track. The [migration test](../app/src/androidTest/java/com/suna/player/MigrationTest.kt) uses the original schema and checks positions and repeated entries.
+
+### Infinite autoplay
+
+[AutoplayQueue](../app/src/main/java/com/suna/player/playback/AutoplayQueue.kt) belongs to the service. It coalesces Media3 callbacks, checks the actual play order and waits for the last song to be playing before requesting one more. It rechecks the current occurrence, settings and outstanding manual edits before appending. Media3 alone handles the transition. The extension never calls play or seek. A paused restore, ordinary video, loop, repeat or end-of-track timer cannot start an extension.
+
+[AutoplayRadio](../app/src/main/java/com/suna/player/playback/AutoplayRadio.kt) draws from a fresh permission-filtered device snapshot or the playing provider’s related results. It excludes the current song and prefers tracks outside the last 24. Small collections recycle the least recent alternative. A unique item tag identifies the suggested occurrence. A manual addition withdraws it and a manual move adopts it. Checkpoints exclude the unplayed tail and its shuffle rank until the transition. Only generated history is trimmed after 24 played suggestions in a session. User entries are preserved.
 
 ### Replacing one version
 

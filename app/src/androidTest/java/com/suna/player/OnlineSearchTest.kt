@@ -5,7 +5,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.lifecycle.ViewModelProvider
@@ -17,6 +20,10 @@ import com.suna.player.online.Discovery
 import com.suna.player.online.OnlineMix
 import com.suna.player.online.OnlinePage
 import com.suna.player.online.Scope
+import com.suna.player.online.SongLanguage
+import com.suna.player.ui.DiscoverFeed
+import com.suna.player.ui.DiscoverScreen
+import com.suna.player.ui.Page
 import com.suna.player.ui.LocalModel
 import com.suna.player.ui.Model
 import com.suna.player.ui.OnlineScreen
@@ -32,6 +39,100 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class OnlineSearchTest {
     @get:Rule val screen = createAndroidComposeRule<ComponentActivity>()
+
+    @Test fun discoverMixesRememberedLanguagesWithoutFetchingOnEveryTab() {
+        val app = screen.activity.application as Suna
+        val initial = runBlocking { app.settings.read() }
+        val model = screen.runOnUiThread { ViewModelProvider(screen.activity)[Model::class.java] }
+        val calls = mutableListOf<Discovery>()
+        val largeType = mutableStateOf(false)
+        val feed = DiscoverFeed(screen.activity.lifecycleScope, { app.onlineEnabled }, {}, { target, _, _ ->
+            calls += target
+            val (prefix, titles) = when (target) {
+                SongLanguage.Nepali.search -> "ne" to listOf("सुनको घाम", "Patan at dusk", "Himal ko Hawa")
+                SongLanguage.English.search -> "en" to listOf("Amber Light", "After the Rain", "Overland")
+                SongLanguage.Hindi.search -> "hi" to listOf("Aasmaan", "Baadal", "Savera")
+                else -> error("Unexpected request")
+            }
+            val artists = listOf("Mira", "Anil", "Tara")
+            OnlinePage(titles.mapIndexed { i, title ->
+                youtubeResult(prefix + "Discover" + i, title, artists[i], "", 185, null)!!.copy(cover = null)
+            })
+        })
+        try {
+            runBlocking {
+                app.settings.set(Pref.languages, emptySet())
+                app.settings.set(Pref.online, true)
+            }
+            screen.runOnIdle { model.go(Page.Online) }
+            screen.setContent {
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalModel provides model, LocalDensity provides
+                    if (largeType.value) Density(density.density, 2f) else density) {
+                    SunaTheme(model.options) {
+                        Surface(Modifier.fillMaxSize()) {
+                            androidx.compose.foundation.layout.Box(Modifier.systemBarsPadding()) {
+                                if (model.route.page == Page.Discover) DiscoverScreen(feed)
+                                else OnlineScreen(feed = feed)
+                            }
+                        }
+                    }
+                }
+            }
+            screen.waitUntil(8_000) { model.options[Pref.online] && model.options[Pref.languages].isEmpty() }
+            screen.onNodeWithText("Discover").performScrollTo().assertIsDisplayed()
+            screen.onRoot().captureFixture("online-library")
+            screen.runOnIdle { assertEquals(0, calls.size) }
+            screen.onNodeWithText("Discover").performClick()
+            screen.waitUntil(8_000) { screen.onAllNodesWithText("Play all").fetchSemanticsNodes().isNotEmpty() }
+            screen.onNodeWithText("For you").assertIsSelected()
+            screen.onRoot().captureFixture("discover")
+            screen.onNodeWithText("Nepali").performClick()
+            screen.waitUntil(8_000) { screen.onAllNodesWithText("सुनको घाम").fetchSemanticsNodes().isNotEmpty() }
+            screen.onNodeWithContentDescription("Download सुनको घाम").assertExists()
+            screen.onNodeWithText("English").performClick()
+            screen.waitUntil(8_000) { screen.onAllNodesWithText("Amber Light").fetchSemanticsNodes().isNotEmpty() }
+            screen.onNodeWithText("सुनको घाम").assertDoesNotExist()
+            screen.onNodeWithText("For you").performClick()
+            screen.onNodeWithText("Languages").performClick()
+            screen.onNodeWithText("Hindi").performScrollTo().performClick().assertIsOn()
+            screen.onNodeWithText("Punjabi").assertIsNotEnabled()
+            screen.onNode(isDialog()).captureFixture("languages")
+            screen.onNodeWithText("Apply").performClick()
+            screen.waitUntil(8_000) {
+                model.options[Pref.languages] == setOf("hi", "ne", "en") && feed.pending.isEmpty()
+            }
+            screen.runOnIdle {
+                assertEquals(listOf(SongLanguage.Nepali.search, SongLanguage.English.search, SongLanguage.Hindi.search), calls)
+            }
+            screen.onNodeWithContentDescription("Back").performClick()
+            screen.onNodeWithText("Discover").performScrollTo().performClick()
+            screen.onNodeWithText("Hindi").performScrollTo().performClick()
+            screen.waitUntil(8_000) { screen.onAllNodesWithText("Baadal").fetchSemanticsNodes().isNotEmpty() }
+            screen.runOnIdle {
+                assertEquals(3, calls.size)
+                largeType.value = true
+            }
+            screen.onNodeWithText("Languages").performScrollTo().assertIsDisplayed().performClick()
+            val inPicker = hasAnyAncestor(isDialog())
+            val picker = screen.onNode(hasScrollAction() and inPicker)
+            picker.performScrollToNode(hasText("Hindi"))
+            screen.onNode(hasText("Hindi") and inPicker).assertIsOn().performClick().assertIsOff()
+            picker.performScrollToNode(hasText("German"))
+            screen.onNode(hasText("German") and inPicker).assertIsDisplayed().performClick().assertIsOn()
+            screen.onNodeWithText("Cancel").assertIsDisplayed().performClick()
+            screen.runOnIdle {
+                assertEquals(setOf("hi", "ne", "en"), model.options[Pref.languages])
+                assertEquals(3, calls.size)
+            }
+        } finally {
+            screen.runOnUiThread { feed.clear() }
+            runBlocking {
+                app.settings.set(Pref.languages, initial[Pref.languages])
+                app.settings.set(Pref.online, initial[Pref.online])
+            }
+        }
+    }
 
     @Test fun songsAlbumsAndBackUseTwoRequestsUntilExplicitRefresh() {
         val app = screen.activity.application as Suna

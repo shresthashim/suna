@@ -119,8 +119,8 @@ cat "$RUNNER_TEMP/results.json"
 if [[ "$API_LEVEL" == 34 ]]; then
   # Only the named synthetic screens. Never collect a device recording or filesystem dump.
   mkdir -p "$RUNNER_TEMP/fixtures"
-  for screen in online-search download-offer download-saved track-menu youtube-offer youtube-saved \
-      m4a-offer parallel-offer recover-opus-retry recover-m4a-retry recover-m4a-saved; do
+  for screen in online-search online-library discover languages autoplay download-offer download-saved track-menu youtube-offer youtube-saved \
+      m4a-offer fast-offer download-progress recover-opus-retry recover-m4a-retry recover-m4a-saved; do
     adb exec-out run-as com.suna.player cat "files/$screen.png" > "$RUNNER_TEMP/fixtures/$screen.png"
     file "$RUNNER_TEMP/fixtures/$screen.png" | grep -F 'PNG image data'
   done

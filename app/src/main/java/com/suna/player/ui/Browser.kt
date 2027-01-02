@@ -86,7 +86,7 @@ fun Browser(route: Route, twoColumns: Boolean) {
             val rows = when {
                 cat == "Playlist" -> entries[route.key].orEmpty().mapNotNull { data.byId[it.uri] }
                 grouped -> data.items
-                else -> collection(data.items, cat, route.key)
+                else -> collection(data.items, cat, route.key, data.history)
             }
             val matches = if (text.isBlank()) rows else rows.filterIndexed { index, item ->
                 if (index % 128 == 0) ensureActive()

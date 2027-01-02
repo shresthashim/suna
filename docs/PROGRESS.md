@@ -325,3 +325,9 @@
 - Checked [live transfers](TEST_REPORT.md#live-file-requests-and-aac) and [86 Android cases](TEST_REPORT.md#download-recovery-on-android) on five emulator versions. The Android 14 Audius check passed. The live YouTube request on the emulator required sign-in. Added [format and recovery screenshots](GALLERY.md#search-and-save-to-your-phone).
 - Published [Suna 1.2.2](https://github.com/shresthashim/suna/releases/tag/v1.2.2) after [signed updates from 1.2.1](TEST_REPORT.md#signed-updates-from-121) passed on all five versions. Verified both [download routes](TEST_REPORT.md#mobile-downloads-for-suna-122) and refreshed the six historical release pages.
 - Deployed [the updated website and guides](https://github.com/shresthashim/suna/pull/78). [Seven mobile downloads](TEST_REPORT.md#mobile-downloads-for-suna-122) matched the signed APK. Verified both QR codes, all seven public release pages and the live site in three browsers.
+
+## 2027-01-02 · Recommendations, autoplay and transfer progress
+
+- Added local recommendations, a Discover mix with up to three of 20 song languages, and optional [infinite autoplay](ONLINE.md#infinite-autoplay). The [Android gallery](GALLERY.md#discover-and-keep-listening) shows the new controls.
+- Renamed the download switch to [Fast Download](ONLINE.md#download-speed), remembered both settings and added speed and time left. The full-file fallback resets the estimate.
+- [Five emulator runs](TEST_REPORT.md#discovery-autoplay-and-transfers-on-android) passed 94 cases each. [Live checks](TEST_REPORT.md#live-music-and-file-checks) covered language searches, related music, playback and downloads. Refreshed the [startup and playback profiles](PERFORMANCE.md#suna-130-playback-profiles).

@@ -21,10 +21,11 @@ import com.suna.player.design.Dimensions.edge
 import com.suna.player.domain.formatTime
 import kotlinx.coroutines.*
 
-val homeSections = listOf("Recently played", "Recently added", "Music videos", "Favorites",
+val homeSections = listOf("Recently played", "Recommended songs", "Recently added", "Music videos", "Favorites",
     "In rotation", "Rediscover", "Forgotten favorites", "Most played", "Smart playlists", "Listening stats")
 
-internal fun collection(items: List<Item>, name: String, key: String = ""): List<Item> = when (name) {
+internal fun collection(items: List<Item>, name: String, key: String = "", history: Boolean = true): List<Item> = when (name) {
+    "Recommended songs" -> devicePicks(items, history)
     "Songs" -> items.filterNot(Item::video)
     "Downloads" -> items.filter { it.downloaded }
     "Music videos" -> items.filter(Item::musicVideo)
@@ -69,7 +70,7 @@ fun Home(twoColumns: Boolean) {
         value = withContext(Dispatchers.Default) {
             val sections = homeSections.dropLast(2).filterNot(available::contains)
                 .filter { history || it !in setOf("In rotation", "Forgotten favorites", "Rediscover", "Recently played", "Most played") }
-                .associateWith { collection(items, it).take(10) }.toMutableMap()
+                .associateWith { collection(items, it, history = history).take(10) }.toMutableMap()
             // Keep adjacent shelves distinct. The full Rediscover view still includes every match.
             val favorites = sections["Forgotten favorites"].orEmpty()
             if (favorites.isNotEmpty() && "Rediscover" in sections) {

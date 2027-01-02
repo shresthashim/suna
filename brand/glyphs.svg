@@ -46,10 +46,12 @@
 <path id="edit" transform="translate(204 204)" stroke="#FFF7EA" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M3 21L4 16L17 3L21 7L8 20ZM14 6L18 10"/>
 <path id="remove" transform="translate(252 204)" stroke="#FFF7EA" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M3 6H21M9 6V3H15V6M6 6L7 21H17L18 6M10 10V17M14 10V17"/>
 <path id="wave" transform="translate(300 204)" stroke="#FFF7EA" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M2 10C8 1 13 13 22 4M2 15C8 6 13 18 22 9M2 20C8 11 13 23 22 14"/>
-<path id="liked" transform="translate(348 204)" fill="#FFF7EA" d="M12 20.5C9 18 2.5 13.5 2.5 8.5C2.5 3 9 2 12 6.5C15 2 21.5 3 21.5 8.5C21.5 13.5 15 18 12 20.5Z"/>
-<path id="play" transform="translate(396 204)" fill="#FFF7EA" d="M6 4Q6 2 8 3L21 11Q22.5 12 21 13L8 21Q6 22 6 20Z"/>
-<path id="pause" transform="translate(444 204)" fill="#FFF7EA" d="M5 4Q5 3 6 3H9Q10 3 10 4V20Q10 21 9 21H6Q5 21 5 20ZM14 4Q14 3 15 3H18Q19 3 19 4V20Q19 21 18 21H15Q14 21 14 20Z"/>
-<path id="next" transform="translate(12 252)" fill="#FFF7EA" d="M4 5Q4 3 6 4L16 11Q17 12 16 13L6 20Q4 21 4 19ZM17 5Q17 4 18 4H19Q20 4 20 5V19Q20 20 19 20H18Q17 20 17 19Z"/>
-<path id="previous" transform="translate(60 252)" fill="#FFF7EA" d="M20 5Q20 3 18 4L8 11Q7 12 8 13L18 20Q20 21 20 19ZM7 5Q7 4 6 4H5Q4 4 4 5V19Q4 20 5 20H6Q7 20 7 19Z"/>
-<path id="more" transform="translate(108 252)" fill="#FFF7EA" d="M3.3 12a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0 M10.3 12a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0 M17.3 12a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0"/>
+<path id="globe" transform="translate(348 204)" stroke="#FFF7EA" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M21.5 12A9.5 9.5 0 1 1 2.5 12A9.5 9.5 0 1 1 21.5 12M2.5 12H21.5M12 2.5C6.5 6 6.5 18 12 21.5C17.5 18 17.5 6 12 2.5Z"/>
+<path id="infinity" transform="translate(396 204)" stroke="#FFF7EA" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M12 12C9.8 9.1 8.4 7.5 6.5 7.5A4.5 4.5 0 0 0 6.5 16.5C10.2 16.5 13.8 7.5 17.5 7.5A4.5 4.5 0 0 1 17.5 16.5C15.6 16.5 14.2 14.9 12 12Z"/>
+<path id="liked" transform="translate(444 204)" fill="#FFF7EA" d="M12 20.5C9 18 2.5 13.5 2.5 8.5C2.5 3 9 2 12 6.5C15 2 21.5 3 21.5 8.5C21.5 13.5 15 18 12 20.5Z"/>
+<path id="play" transform="translate(12 252)" fill="#FFF7EA" d="M6 4Q6 2 8 3L21 11Q22.5 12 21 13L8 21Q6 22 6 20Z"/>
+<path id="pause" transform="translate(60 252)" fill="#FFF7EA" d="M5 4Q5 3 6 3H9Q10 3 10 4V20Q10 21 9 21H6Q5 21 5 20ZM14 4Q14 3 15 3H18Q19 3 19 4V20Q19 21 18 21H15Q14 21 14 20Z"/>
+<path id="next" transform="translate(108 252)" fill="#FFF7EA" d="M4 5Q4 3 6 4L16 11Q17 12 16 13L6 20Q4 21 4 19ZM17 5Q17 4 18 4H19Q20 4 20 5V19Q20 20 19 20H18Q17 20 17 19Z"/>
+<path id="previous" transform="translate(156 252)" fill="#FFF7EA" d="M20 5Q20 3 18 4L8 11Q7 12 8 13L18 20Q20 21 20 19ZM7 5Q7 4 6 4H5Q4 4 4 5V19Q4 20 5 20H6Q7 20 7 19Z"/>
+<path id="more" transform="translate(204 252)" fill="#FFF7EA" d="M3.3 12a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0 M10.3 12a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0 M17.3 12a1.7 1.7 0 1 0 3.4 0a1.7 1.7 0 1 0 -3.4 0"/>
 </svg>

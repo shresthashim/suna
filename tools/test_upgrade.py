@@ -2,10 +2,33 @@
 import unittest
 from unittest.mock import patch
 
-from upgrade_test import center, verify_offline_start, wait_for
+from upgrade_test import center, verify_autoplay_preference, verify_offline_start, wait_for
 
 
 class UpgradeControlTest(unittest.TestCase):
+    def test_nested_switch_state_is_checked_only_on_the_labeled_row(self):
+        xml = """<hierarchy>
+          <node package="com.suna.player" checkable="true" checked="true">
+            <node package="com.suna.player" text="Others" enabled="true" bounds="[60,12][100,22]"/>
+          </node>
+          <node package="com.suna.player" checkable="true" checked="false">
+            <node package="com.suna.player" text="Infinite autoplay" enabled="true" bounds="[20,40][120,60]"/>
+          </node></hierarchy>"""
+        self.assertEqual((70, 50), center(xml, "Infinite autoplay", checked=False))
+        self.assertIsNone(center(xml, "Infinite autoplay", checked=True))
+
+    @patch("upgrade_test.verify_install")
+    @patch("upgrade_test.wait_for")
+    @patch("upgrade_test.adb")
+    def test_autoplay_is_opt_in_and_survives_a_cold_start(self, adb, wait, install):
+        with patch("builtins.print"):
+            verify_autoplay_preference("1.3.0", 9)
+        self.assertEqual(2, install.call_count)
+        self.assertEqual(2, adb.call_count)
+        taps = [call.kwargs["checked"] for call in wait.call_args_list
+                if call.args == ("Infinite autoplay",) and call.kwargs.get("tap")]
+        self.assertEqual([False, True], taps)
+
     @patch("upgrade_test.wait_for")
     @patch("upgrade_test.adb")
     def test_signed_upgrade_observes_consent_without_enabling_online_music(self, adb, wait):

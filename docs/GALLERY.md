@@ -2,6 +2,16 @@
 
 The images show the running app on Android emulators. Captures use Android 15 unless a section names another version. [Generate the same local collection](../README.md#try-the-sample-library) on a test device. Tap any capture for its original dimensions.
 
+## Discover and keep listening
+
+Open **Search → Online → YouTube Music → Discover**. Your [language mix](ONLINE.md#discover-songs-by-language) starts with Nepali and English. Tap **Languages** to change it, then use **For you** or an individual tab. For music already on your phone, go to **Home → Recommended songs**.
+
+| [Play the mix](screenshots/discover.png) | [Choose up to three languages](screenshots/languages.png) | [Continue the queue](screenshots/autoplay.png) |
+| :---: | :---: | :---: |
+| ![Discover showing a mix of Nepali and English songs](screenshots/discover.png) | ![Nepali, English and Hindi selected in the language picker](screenshots/languages.png) | ![Infinite autoplay on, with Morning Rain marked Autoplay](screenshots/autoplay.png) |
+
+The [Android 14 run](https://github.com/shresthashim/suna/actions/runs/53254945701) used generated audio and fictional titles. In **Queue**, the row below Amber Light shows the song Suna has lined up. Remove that row to stop after the current song. [More autoplay controls](ONLINE.md#infinite-autoplay)
+
 ## Search and save to your phone
 
 The [Android 14 tests](https://github.com/shresthashim/suna/actions/runs/53134700122) captured Suna with fictional titles and generated audio. Start in **Search → Online → YouTube Music**. The arrow beside a result and the first action in its song menu open the same format picker. The menu leaves part of the screen visible above it, even with a long list of actions.
@@ -14,11 +24,17 @@ The [Android 14 tests](https://github.com/shresthashim/suna/actions/runs/5313470
 | :---: | :---: |
 | ![Opus selected at 128 kbps with Save to Music and Choose location](screenshots/youtube-offer.png) | ![The saved Opus file shows 48 kHz stereo audio and Play now](screenshots/youtube-saved.png) |
 
-The [Suna 1.2.2 Android 14 run](https://github.com/shresthashim/suna/actions/runs/53161878723) captured the YouTube Music format picker and receipts. **Parallel download** starts off. If the service declines the file, [try AAC](ONLINE.md#if-a-file-is-declined-after-save) when offered and confirm the new save.
+**Fast Download** starts off. Suna remembers your choice for eligible Opus and M4A files. The [transfer screen](ONLINE.md#download-speed) shows the measured speed and, when the size is known, the estimated time left. The rate below comes from a simulated transfer.
+
+| [Turn on Fast Download](screenshots/fast-offer.png) | [Follow the transfer](screenshots/download-progress.png) |
+| :---: | :---: |
+| ![Fast Download on for an M4A recording](screenshots/fast-offer.png) | ![Download progress with a speed of 94.7 KB per second and three seconds left](screenshots/download-progress.png) |
+
+If the service declines the file, [try AAC](ONLINE.md#if-a-file-is-declined-after-save) when offered and confirm the new save.
 
 | [Check the transfer setting](screenshots/m4a-offer.png) | [Choose another format](screenshots/recover-opus-retry.png) | [Play the AAC file](screenshots/recover-m4a-saved.png) |
 | :---: | :---: | :---: |
-| ![M4A selected with Parallel download off](screenshots/m4a-offer.png) | ![Try another format with AAC selected after an Opus refusal](screenshots/recover-opus-retry.png) | ![Saved AAC file in Music/Suna with Play now available](screenshots/recover-m4a-saved.png) |
+| ![M4A selected with Fast Download off](screenshots/m4a-offer.png) | ![Try another format with AAC selected after an Opus refusal](screenshots/recover-opus-retry.png) | ![Saved AAC file in Music/Suna with Play now available](screenshots/recover-m4a-saved.png) |
 
 Inside the **Audius** tab, the **Downloads** filter shows artist-enabled originals. Both catalogs can save to [Music/Suna](ONLINE.md#save-a-file-for-offline-listening).
 
@@ -28,11 +44,11 @@ Inside the **Audius** tab, the **Downloads** filter shows artist-enabled origina
 
 ## Search, rediscover and replay
 
-The [online welcome](screenshots/online-welcome.png) and catalog entry point are Android 14 captures at 576 × 1216. Both were captured before a search. The radio, calendar and lyrics screens below use a synthetic collection on Android 12 at the same size.
+The [online welcome](screenshots/online-welcome.png) and catalog entry point are Android 14 captures before a search. The radio, calendar and lyrics screens below use a synthetic collection on Android 12.
 
 | [Online music](screenshots/online-search.png) | [Song radio on this device](screenshots/local-radio.png) | [Play a day](screenshots/calendar.png) |
 | :---: | :---: | :---: |
-| ![YouTube Music and Audius tabs with a global chart](screenshots/online-search.png) | ![Four recommendations with artist and genre matches](screenshots/local-radio.png) | ![December heat map with December 16 selected and Play this day](screenshots/calendar.png) |
+| ![YouTube Music and Audius tabs with Discover and a global chart](screenshots/online-search.png) | ![Four recommendations with artist and genre matches](screenshots/local-radio.png) | ![December heat map with December 16 selected and Play this day](screenshots/calendar.png) |
 
 **Other versions** explains whether the current position will carry over. **Suggested for this mix** shows what the suggestions have in common with a playlist. Neither screen starts playback as you browse.
 

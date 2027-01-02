@@ -15,7 +15,7 @@ The Python suite checks test-report parsing, release verification, local Markdow
 | Tool | Input and result |
 | --- | --- |
 | [verify_wrapper.py](verify_wrapper.py) | Before running Gradle, checks the wrapper JAR, launchers and distribution settings against the reviewed pins. |
-| [upgrade_test.py](upgrade_test.py) | On a fresh Actions emulator, installs Suna 1.2.1, creates a playlist, updates the APK in place and reopens the playlist. |
+| [upgrade_test.py](upgrade_test.py) | On a fresh Actions emulator, installs Suna 1.2.2, creates a playlist, updates the APK in place and reopens the playlist. |
 | [junit_report.py](junit_report.py) | Reads the Gradle XML for both JVM suites. Prints a Markdown table and rejects missing, duplicate, failed or skipped results. |
 | [device_report.py](device_report.py) | Checks a [connected or direct run](../docs/COMPATIBILITY.md#run-the-apks-directly) against the running test device and prints a JSON summary. Keep raw device logs private. |
 | [import_profiles.py --check](import_profiles.py) | Checks the two [startup and baseline profiles](../docs/PERFORMANCE.md#collect-profiles-on-github) without changing them. Add `--apk` to verify class and method matches. |
@@ -50,7 +50,9 @@ For a fresh startup and playback profile, [select profile collection on API 34](
 
 Choose API 26, 28, 29, 34 or 37. API 28 uses the stable Google APIs image. The other targets use AOSP, including Android 17 on API 37.0. On API 29 and later, the job first saves and plays synthetic Opus, M4A and WAV recordings without granting library access. It also checks AAC recovery after separate Opus and M4A refusals. It then runs the entire suite. On API 29, the 10,000-row library and recovery tests run in a fresh process on the same emulator with its 16 MiB heap. The [report checker](device_report.py) requires both logs and every expected test exactly once across the two runs.
 
-API 34 saves the synthetic Compose search, song menu, download offers, recovery prompts and receipts in `suna-test-screens` for two days. Capture is off by default and only includes the named test content.
+The standard suite exercises autoplay with local WAV files and three in-memory HLS playlists. It plays real AAC test frames, then disables online music during the next related-song lookup. Language discovery uses fixed responses and counts requests when switching filters.
+
+API 34 saves the synthetic Compose search, Discover, language picker, queue, song menu, download offers, progress, recovery prompts and receipts in `suna-test-screens` for two days. Capture is off by default and only includes the named test content.
 
 To test a reviewed topic branch, replace `main` with its pushed branch name. Inspect each job in [Actions](https://github.com/shresthashim/suna/actions) and include links to the relevant runs in the pull request.
 
@@ -91,7 +93,7 @@ gh workflow run device.yml --ref "$RELEASE_REF" -f suite=upgrade -f api=34 \
 
 If only the test tooling has changed since signing, dispatch on the reviewed branch and pass `-f candidate_revision="$SIGNED_COMMIT"`. The job requires the full commit ID, verifies ancestry and compares the app, core, benchmark and Gradle inputs with the signed revision.
 
-The read-only job verifies the pinned 1.2.1 download and the candidate’s [signature, version and source revision](../docs/RELEASE.md#verify-a-github-download) before launching the emulator. It creates a playlist on 1.2.1, updates in place and opens the same playlist after the update. It also checks that the online welcome screen still asks for consent. No signing material is uploaded.
+The read-only job verifies the pinned 1.2.2 download and the candidate’s [signature, version and source revision](../docs/RELEASE.md#verify-a-github-download) before launching the emulator. It creates a playlist on 1.2.2, updates in place and opens the same playlist after the update. It checks that online music still asks for consent and infinite autoplay starts off. It switches autoplay on, restarts Suna, confirms the saved choice and switches it off again. No signing material is uploaded.
 
 After the draft jobs finish, remove the link even if a test failed.
 

@@ -95,6 +95,8 @@ fun SettingsScreen(page: Page) {
                     SettingSwitch("Stay paused after interruptions", Pref.pauseOnLoss,
                         "Otherwise Android can resume playback after a temporary loss of audio focus")
                     SettingSwitch("Smart shuffle", Pref.smart, "Spread artists across new shuffled queues")
+                    SettingSwitch("Infinite autoplay", Pref.autoplay,
+                        "Keep playing when the queue ends. Device songs stay local. Online songs use data to find and play related music on the same service.")
                     SettingSwitch("Subtitles", Pref.subtitles)
                     if (android.os.Build.VERSION.SDK_INT >= 31) {
                         SettingSwitch("Automatic picture-in-picture", Pref.autoPip, "Keep fullscreen video visible when leaving Suna")

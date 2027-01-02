@@ -13,7 +13,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 
 enum class Page { Home, Library, Search, Playlists, Collection, Player, Video, Sound, Settings, Queue,
-    Lyrics, Stats, Storage, About, Licenses, Info, Appearance, Behavior, Data, AddMedia, OrderPlaylist, Widgets, Online, Radio, ImportReview, Versions }
+    Lyrics, Stats, Storage, About, Licenses, Info, Appearance, Behavior, Data, AddMedia, OrderPlaylist, Widgets, Online, Discover, Radio, ImportReview, Versions }
 
 data class Route(val page: Page, val title: String = "", val key: String = "") {
     // Keep potentially large selections in the ViewModel, out of the saved state Bundle.
@@ -32,6 +32,8 @@ class Model(application: Application, savedState: SavedStateHandle) : AndroidVie
     internal val picker = DocumentPicker(savedState)
     val app = application as Suna
     internal val online = OnlineSearch(app.music, app.catalog, viewModelScope)
+    internal val discover = DiscoverFeed(viewModelScope, { app.onlineEnabled },
+        { app.catalog.rememberDetails(it) }, app.music::discover)
     internal val download = OnlineDownload(this, viewModelScope)
     val catalog = app.catalog
     val dao = catalog.dao
@@ -101,6 +103,7 @@ class Model(application: Application, savedState: SavedStateHandle) : AndroidVie
             app.settings.values.filterNotNull().collect {
                 if (!it[Pref.online]) {
                     online.disable()
+                    discover.clear()
                     download.cancel()
                     cancelLyrics()
                     if (options[Pref.online]) {

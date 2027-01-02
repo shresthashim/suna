@@ -228,8 +228,75 @@ class DownloadTest {
         exerciseSave(OriginalType.Opus)
     }
 
-    @Test fun optIntoParallelM4aAndPlayTheCombinedFileOffline() {
+    @Test fun optIntoFastDownloadAndPlayTheCombinedFileOffline() {
         exerciseSave(OriginalType.M4a, parallel = true)
+    }
+
+    @Test fun fastDownloadRetriesOneCompleteM4aWithoutForgettingThePreference() {
+        exerciseSave(OriginalType.M4a, parallel = true, rejectParts = true)
+    }
+
+    @Test fun fastDownloadSurvivesNewDialogsAndTheTransferShowsRateAndTime() {
+        val initial = runBlocking { app.settings.read() }
+        val model = screen.runOnUiThread { ViewModelProvider(screen.activity)[Model::class.java] }
+        val scope = screen.activity.lifecycleScope
+        val source = AudioFixture(parallel = true, withPlaylist = true, largeM4a = true)
+        val track = youtubeResult(source.id, "Amber light", "Mira", "", 90, null)!!.item
+        val (file, uri) = newDocument(".m4a")
+        fun fresh() = OnlineDownload(model, scope, source.client::inspect) { original, _, progress ->
+            progress(original.bytes / 10)
+            delay(700)
+            progress(original.bytes / 3)
+            awaitCancellation()
+        }
+        val active = androidx.compose.runtime.mutableStateOf(fresh())
+        fun reopen() {
+            screen.runOnIdle {
+                active.value.cancel()
+                active.value = fresh()
+                active.value.inspect(track)
+            }
+            screen.waitUntil(8_000) { active.value.offer != null }
+            screen.onNodeWithText("M4A").performClick()
+        }
+        try {
+            online(true)
+            rememberFast(false)
+            screen.setContent { SunaTheme(model.options) { DownloadProgress(active.value) } }
+            reopen()
+            screen.onNodeWithText("Fast Download").assertIsOff().performClick().assertIsOn()
+            screen.waitUntil(8_000) { app.settings.values.value?.get(Pref.fastDownload) == true }
+            screen.onNodeWithText("AAC").performClick()
+            screen.onNodeWithText("Fast Download").assertDoesNotExist()
+            screen.onNodeWithText("M4A").performClick()
+            screen.onNodeWithText("Fast Download").assertIsOn()
+            reopen()
+            screen.onNodeWithText("Fast Download").assertIsOn().performClick()
+            screen.waitUntil(8_000) { app.settings.values.value?.get(Pref.fastDownload) == false }
+            reopen()
+            screen.onNodeWithText("Fast Download").assertIsOff()
+            screen.onNodeWithText("Choose location").performClick()
+            screen.runOnIdle {
+                model.picker.started(checkNotNull(model.picker.pending))
+                active.value.save(checkNotNull(model.picker.finish()).id, uri)
+            }
+            screen.waitUntil(8_000) { active.value.progress.value.secondsLeft != null }
+            screen.onNode(hasText("/s", substring = true) and hasText("left", substring = true)).assertIsDisplayed()
+            screen.onNode(isDialog()).captureFixture("download-progress")
+            screen.onNodeWithText("Cancel").performClick()
+            screen.runOnIdle { assertNull(active.value.saving) }
+        } finally {
+            screen.runOnUiThread { active.value.cancel() }
+            file.delete()
+            rememberFast(initial[Pref.fastDownload])
+            online(initial[Pref.online])
+        }
+    }
+
+    private fun rememberFast(value: Boolean) = runBlocking {
+        app.settings.set(Pref.fastDownload, value)
+        withTimeout(8_000) { app.settings.values.first { it?.get(Pref.fastDownload) == value } }
+        Unit
     }
 
     @Test fun confirmAacAfterDeniedOpusAndPlayItOffline() {
@@ -240,22 +307,26 @@ class DownloadTest {
         exerciseSave(OriginalType.Aac, declined = OriginalType.M4a)
     }
 
-    private fun exerciseSave(type: OriginalType, declined: OriginalType? = null, parallel: Boolean = false) {
+    private fun exerciseSave(
+        type: OriginalType, declined: OriginalType? = null, parallel: Boolean = false, rejectParts: Boolean = false,
+    ) {
         val youtube = type != OriginalType.Wave
         val first = declined ?: type
-        val initial = runBlocking { app.settings.read()[Pref.online] }
+        val initial = runBlocking { app.settings.read() }
         val fresh = InstrumentationRegistry.getArguments().getString("sunaFreshInstall") == "true"
         if (fresh) assertFalse(app.access().audio)
         val model = screen.runOnUiThread { ViewModelProvider(screen.activity)[Model::class.java] }
         val activity = screen.activity
         val source = AudioFixture(parallel = true, withPlaylist = youtube, largeM4a = true)
+        if (rejectParts) source.rangeStatus = 416
         if (declined != null) source.status = 403
         // Simulate a stale result duration. The player returns the actual two-second clip.
         val result = if (youtube) youtubeResult(source.id, "Amber light", "Mira", "", 90, null)!!
             .copy(cover = null) else song
         val capture = when {
             declined != null -> "recover-" + declined.extension
-            parallel -> "parallel"
+            rejectParts -> "single-retry"
+            parallel -> "fast"
             type == OriginalType.Opus -> "youtube"
             youtube -> "m4a"
             else -> "download"
@@ -290,6 +361,7 @@ class DownloadTest {
         val link = screen.runOnUiThread { SessionLink(app) }
         var published: Uri? = null
         try {
+            rememberFast(false)
             online(true)
             runBlocking { withTimeout(10_000) { app.engine.filterNotNull().first().awaitRestored() } }
             if (fresh && InstrumentationRegistry.getArguments().getString("sunaPublicFixture") == "true") {
@@ -344,8 +416,9 @@ class DownloadTest {
                 screen.onNodeWithText("AAC").assertIsDisplayed()
                 screen.onNodeWithText("M4A").performClick()
                 screen.onNodeWithText("72 kbps", substring = true).assertIsDisplayed()
-                screen.onNodeWithText("Parallel download").assertIsOff()
-                if (parallel) screen.onNodeWithText("Parallel download").performClick().assertIsOn()
+                screen.onNodeWithText("Fast Download").assertIsOff()
+                screen.onNodeWithText("Two requests", substring = true).assertDoesNotExist()
+                if (parallel) screen.onNodeWithText("Fast Download").performClick().assertIsOn()
                 if (first == OriginalType.Opus) screen.onNodeWithText("Opus").performClick()
             } else screen.onNodeWithText("Download original").assertIsDisplayed()
             val offered = screen.runOnIdle { checkNotNull(download.offer) }
@@ -360,7 +433,7 @@ class DownloadTest {
                 screen.onNodeWithText("YouTube Music declined the ${declined.label} download (403).").assertIsDisplayed()
                 screen.onNodeWithText(declined.label).assertDoesNotExist()
                 screen.onNodeWithText("AAC").assertIsSelected()
-                screen.onNodeWithText("Parallel download").assertDoesNotExist()
+                screen.onNodeWithText("Fast Download").assertDoesNotExist()
                 val alternative = screen.runOnIdle { checkNotNull(download.offer) }
                 assertEquals(type, alternative.type)
                 assertEquals(offered.track, alternative.track)
@@ -396,8 +469,10 @@ class DownloadTest {
                 assertArrayEquals(wave, bytes)
                 screen.onNodeWithText("PCM · 16-bit · 48 kHz · Stereo").assertIsDisplayed()
             }
-            assertEquals(if (youtube && !parallel) 1 else 0, source.fullRequests)
-            assertEquals(if (parallel) 2 else 0, source.parts.get())
+            assertEquals(if (youtube && (!parallel || rejectParts)) 1 else 0, source.fullRequests)
+            if (rejectParts) assertTrue(source.parts.get() in 1..2)
+            else assertEquals(if (parallel) 2 else 0, source.parts.get())
+            if (youtube) assertEquals(parallel, runBlocking { app.settings.read()[Pref.fastDownload] })
             if (type != OriginalType.Aac) assertEquals(0, source.manifests.get())
             if (receipt.inMusic) {
                 screen.waitUntil(15_000) { model.library.byId.containsKey(receipt.file.uri) }
@@ -430,7 +505,8 @@ class DownloadTest {
             }
             published?.let { app.contentResolver.delete(it, null, null) }
             documents.forEach { it.delete() }
-            online(initial)
+            rememberFast(initial[Pref.fastDownload])
+            online(initial[Pref.online])
             app.catalog.scan(change = true)
         }
     }

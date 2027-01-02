@@ -78,8 +78,7 @@ internal class YouTubeAudio(
                     }
                 }
                 try {
-                    // Some hosts decline a full request after receiving ranges. Start with
-                    // one ordinary GET unless the listener opted in for this specific save.
+                    // Default to a single GET. Only eligible files use the listener's speed preference.
                     attempt(parallel = original.parallel)
                 } catch (error: IOException) {
                     // Retry at most once, with the same recording and format. Never replay a write.

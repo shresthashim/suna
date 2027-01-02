@@ -38,7 +38,9 @@ import androidx.compose.foundation.rememberScrollState
 import com.suna.player.online.*
 
 @Composable
-internal fun OnlineScreen(search: OnlineSearch = ui.online, download: OnlineDownload = ui.download) {
+internal fun OnlineScreen(
+    search: OnlineSearch = ui.online, download: OnlineDownload = ui.download, feed: DiscoverFeed = ui.discover,
+) {
     val model = ui
     DisposableEffect(search) { onDispose { search.cancel() } }
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -116,7 +118,7 @@ internal fun OnlineScreen(search: OnlineSearch = ui.online, download: OnlineDown
                     RowAction(prompt,
                         R.drawable.ic_radio, "Play available songs inside Suna") { submit() }
                 }
-                search.category == Scope.Songs -> onlineLibrary(model, search) { focus.clearFocus() }
+                search.category == Scope.Songs -> onlineLibrary(model, search, feed) { focus.clearFocus() }
                 search.category == Scope.Playlists -> item {
                     RowAction("Discover playlists", R.drawable.ic_lists,
                         "Search by name or paste a public playlist link. Review songs before saving.")
@@ -241,7 +243,14 @@ internal fun ProviderLinks(modifier: Modifier = Modifier) {
     }
 }
 
-private fun LazyListScope.onlineLibrary(model: Model, search: OnlineSearch, clearFocus: () -> Unit) {
+private fun LazyListScope.onlineLibrary(model: Model, search: OnlineSearch, feed: DiscoverFeed, clearFocus: () -> Unit) {
+    if (search.provider == Provider.YouTube) item {
+        DiscoverCard {
+            clearFocus()
+            feed.open(model.options[Pref.languages])
+            model.go(Page.Discover)
+        }
+    }
     item {
         Box(Modifier.padding(horizontal = edge, vertical = 8.dp)) {
             val youtube = search.provider == Provider.YouTube

@@ -75,18 +75,7 @@ internal fun LazyListScope.onlineResults(
     }
     itemsIndexed(page.songs, key = { _, hit -> hit.item.uri }) { index, hit ->
         val track = tracks[index]
-        val cover by produceState<Art?>(null, hit.item.uri, hit.cover) {
-            value = Artwork.onlineCover(model.app, hit)
-        }
-        val save: (@Composable () -> Unit)? = if (hit.canDownloadIn(request.provider)) {
-            {
-                Action(R.drawable.ic_download, "Download " + track.title, tint = colors.primary) {
-                    download.inspect(track)
-                }
-                Action(R.drawable.ic_more, "Options for " + track.title, size = 20.dp) { model.track(track) }
-            }
-        } else null
-        TrackRow(track, art = cover, subtitle = track.artist, tail = save) {
+        OnlineSong(hit, track, request.provider, download) {
             if (selection) model.play(tracks, index) else model.play(listOf(track))
         }
     }
@@ -111,6 +100,26 @@ internal fun LazyListScope.onlineResults(
     if (page.more && !search.loading && search.error == null) item {
         TextButton({ search.load(more = true) }, Modifier.fillMaxWidth()) { Text("Load more") }
     }
+}
+
+@Composable
+internal fun OnlineSong(
+    hit: StreamResult, track: Item, provider: Provider, download: OnlineDownload,
+    subtitle: String = track.artist, click: () -> Unit,
+) {
+    val model = ui
+    val cover by produceState<Art?>(null, hit.item.uri, hit.cover) {
+        value = Artwork.onlineCover(model.app, hit)
+    }
+    val save: (@Composable () -> Unit)? = if (hit.canDownloadIn(provider)) {
+        {
+            Action(R.drawable.ic_download, "Download " + track.title, tint = colors.primary) {
+                download.inspect(track)
+            }
+            Action(R.drawable.ic_more, "Options for " + track.title, size = 20.dp) { model.track(track) }
+        }
+    } else null
+    TrackRow(track, art = cover, subtitle = subtitle, tail = save, click = click)
 }
 
 @Composable

@@ -197,6 +197,7 @@ private fun MainContent(snackbar: SnackbarHostState) {
                                 Page.Lyrics -> LyricsScreen()
                                 Page.Widgets -> WidgetsScreen(target.title)
                                 Page.Online -> OnlineScreen()
+                                Page.Discover -> DiscoverScreen()
                                 Page.Radio -> LocalRadio(target.key)
                                 Page.ImportReview -> ImportReview()
                                 Page.Versions -> Versions(target.key)
