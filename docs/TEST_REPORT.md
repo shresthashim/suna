@@ -47,6 +47,14 @@ Physical device checks remain open. See the [phone checklist](RELEASE.md#on-devi
 
 The latest release redirected to [1.3.0](https://github.com/shresthashim/suna/releases/tag/v1.3.0). The latest and version-specific APKs and checksum files matched the draft byte for byte. The downloaded copy passed the GitHub release verifier again. Five earlier stable releases and both previews link to the latest version and keep their original assets.
 
+In signed-out Chromium at 393 × 852 with touch input, all seven downloads matched the verified file. Four came from the README, two from the website and one from the release page. Both QR codes decoded to the latest release URL.
+
+[GitHub Pages](https://github.com/shresthashim/suna/actions/runs/53259235786) published [the website](https://github.com/shresthashim/suna/commit/5d85607620d01290d0c6816a7fcf449f02d4c872) from the [merged site directory](https://github.com/shresthashim/suna/tree/691b17bfa49086a02edddf3117da77aeb082dc32/site). All 34 website URLs and 34 GitHub files checked matched their local copies. The expanded suite of 52 repository tests passed with the new upgrade checks and screenshot comparisons.
+
+Chromium 159, Firefox 162 and WebKit 27.2 passed the [browser checks](WEBSITE.md#check-a-change) locally and on the live page. The layout checks covered 16 screen sizes from 320 to 1,920 pixels wide. Other checks included the hero copy, phone edges, keyboard and touch controls, the new feature tour, the FAQ screenshots, the video demo, widgets and links with JavaScript disabled.
+
+An axe-core 4.14.1 scan found zero violations in 12 states across three widths and flagged contrast for manual review. The first comparison was unstable during resizing. We opened a fresh page at each of 52 widths, waited for fonts and the matching sky image to load, then compared the hero lettering with its background. The lowest sampled contrast ratio was 5.67 to 1 at 719 pixels wide. This covers a subset of accessibility needs.
+
 ## Discovery, autoplay and transfers on Android
 
 On 2 January 2027, five x86_64 emulator runs used the same [app and tests](https://github.com/shresthashim/suna/commit/482dac0637a7a58d0f81acbd4c2727c76328f2ff). Each passed 94 cases. The [report checker](../tools/device_report.py) compared the instrumentation output with the runner log and the expected tests. The figures below describe individual emulator runs. They do not predict phone performance.
