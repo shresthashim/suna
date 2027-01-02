@@ -64,9 +64,9 @@ class Suna : Application() {
                     if (usedOnline) {
                         music.clear()
                         Artwork.trim(hidden = true)
-                        // Open a paused journal from a previous process so opt-out clears it too.
-                        downloads.clear()
                     }
+                    // Clear paused saves even if the last process died just after opt-out.
+                    downloads.clear()
                     launch(Dispatchers.IO) { covers.clear() }
                 }
                 usedOnline = enabled

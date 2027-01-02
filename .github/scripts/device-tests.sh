@@ -32,7 +32,7 @@ fi
 options=()
 evidence=()
 if [[ "$API_LEVEL" == 34 ]]; then
-  options+=(-e sunaFixtures true)
+  options+=(-e sunaFixtures true -e sunaNetworkFixture true)
 fi
 if (( API_LEVEL >= 29 )); then
   # Run before any other test can grant music library access to the app.

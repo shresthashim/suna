@@ -30,6 +30,17 @@ class DownloadJournalTest {
         }
     }
 
+    @Test fun staleAndFutureLabelsExpireWhileTheSongAndFormatCanStillBeRestarted() {
+        val bytes = encodePending(listOf(first))
+        for (now in listOf(first.addedAt - 1, first.addedAt + TITLE_LIFETIME_MS)) {
+            val recovered = decodePending(bytes, now).single()
+            assertNotEquals(item.title, recovered.item.title)
+            assertEquals(item.uri, recovered.item.uri)
+            assertEquals(first.format, recovered.format)
+            assertEquals(first.addedAt, recovered.addedAt)
+        }
+    }
+
     @Test fun discardOversizedTruncatedAndUnrecognizedEntries() {
         val data = encodePending(listOf(first))
         for (length in data.indices) assertTrue(decodePending(data.copyOf(length)).isEmpty())

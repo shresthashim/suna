@@ -51,14 +51,17 @@ internal class DownloadQueue(private val app: Suna) {
             val journal = withContext(Dispatchers.IO) { DownloadJournal(app) }
             val stored = withContext(Dispatchers.IO) { journal.read() }
             val enabled = app.settings.values.filterNotNull().first()[Pref.online]
-            if (enabled && app.onlineSession == generation && Build.VERSION.SDK_INT >= 29) {
+            // A previous process can be restored only if the user has never opted out
+            // since this launch. A slow disk read must not erase newly queued songs.
+            if (enabled && generation == 0L && app.onlineSession == generation && Build.VERSION.SDK_INT >= 29) {
                 val fresh = updates.value
                 val restored = stored.filter { song -> fresh.none { it.song.item.uri == song.item.uri } }
                     .take((QUEUE_LIMIT - fresh.count { !it.finished }).coerceAtLeast(0))
                     .map { Transfer(++nextId, it, true, TransferState.Paused, message = "Interrupted · restart to save") }
                 updates.value = fresh + restored
             }
-            if (!enabled || app.onlineSession != generation) clear()
+            // Compact a stale or interrupted journal using the current state, including new work.
+            if (stored.isNotEmpty() || !enabled || app.onlineSession != generation) changes.trySend(Unit)
             for (change in changes) {
                 val pending = updates.value.filter { it.inMusic && !it.finished }.map { it.song }
                 try {
@@ -228,6 +231,10 @@ internal class DownloadQueue(private val app: Suna) {
     fun restart(id: Long) {
         val item = updates.value.find { it.id == id && it.inMusic && !it.active } ?: return
         if (!app.onlineEnabled || item.state == TransferState.Complete || item.alternative != null) return
+        if (item.finished && updates.value.count { !it.finished } >= QUEUE_LIMIT) {
+            app.catalog.report("Download queue full. Finish or cancel another song first.")
+            return
+        }
         update(item.copy(state = TransferState.Queued, message = null, reading = DownloadReading()))
         wake()
     }
@@ -283,7 +290,7 @@ internal class DownloadQueue(private val app: Suna) {
             }
             currentCoroutineContext().ensureActive()
             val active = entry.copy(state = TransferState.Saving, original = file,
-                song = entry.song.copy(format = file.type, fast = file.parallel))
+                song = entry.song.copy(item = file.track.item, format = file.type, fast = file.parallel))
             update(active)
             val receipt = transfer(active, file, task, claimed)
             update(active.copy(state = TransferState.Complete, saved = receipt))

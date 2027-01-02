@@ -191,6 +191,79 @@ class DownloadTest {
     }
 
 
+    @Test fun retryingAFailureCannotOverflowThePendingJournal() {
+        if (Build.VERSION.SDK_INT < 29) return
+        val initial = runBlocking { app.settings.read() }
+        val queue = screen.runOnUiThread { app.downloads }
+        val songs = List(QUEUE_LIMIT) { n ->
+            streamResult("full$n", "Rain $n", "Mira", "", 4, null)!!.copy(downloadable = true)
+        }
+        try {
+            online(true)
+            val failed = screen.runOnIdle {
+                queue.clearFinished()
+                checkNotNull(queue.enqueue(original, null, { original }) { _, _, _ -> throw IOException() })
+            }
+            screen.waitUntil(8_000) { queue.entries.value.singleOrNull()?.state == TransferState.Failed }
+            screen.runOnIdle {
+                assertEquals(QUEUE_LIMIT, queue.enqueueBatch(songs, Provider.Audius, { awaitCancellation() }, transfer))
+                queue.restart(failed)
+                val entries = queue.entries.value
+                assertEquals(TransferState.Failed, entries.single { it.id == failed }.state)
+                assertEquals(QUEUE_LIMIT, entries.count { !it.finished })
+                queue.cancel(entries.last().id)
+                queue.restart(failed)
+                assertEquals(QUEUE_LIMIT, queue.entries.value.count { !it.finished })
+                assertEquals(TransferState.Queued, queue.entries.value.single { it.id == failed }.state)
+                queue.clear()
+            }
+        } finally {
+            screen.runOnUiThread { queue.clear() }
+            online(initial[Pref.online])
+        }
+    }
+
+    @Test fun wifiOnlyKeepsMusicQueuedUntilTheListenerAllowsMobileData() {
+        // Only the disposable CI emulator can request a radio change.
+        if (InstrumentationRegistry.getArguments().getString("sunaNetworkFixture") != "true") return
+        val emulator = InstrumentationRegistry.getInstrumentation().uiAutomation
+        fun shell(command: String) = android.os.ParcelFileDescriptor
+            .AutoCloseInputStream(emulator.executeShellCommand(command)).bufferedReader().use { it.readText().trim() }
+        check(shell("getprop ro.kernel.qemu") == "1" || shell("getprop ro.boot.qemu") == "1")
+        val wifi = shell("settings get global wifi_on") == "1"
+        val connectivity = checkNotNull(app.getSystemService(android.net.ConnectivityManager::class.java))
+        val initial = runBlocking { app.settings.read() }
+        val queue = screen.runOnUiThread { app.downloads }
+        val started = CompletableDeferred<Unit>()
+        val blocked: OriginalTransfer = { _, _, _ -> started.complete(Unit); awaitCancellation() }
+        try {
+            online(true)
+            shell("svc wifi disable")
+            screen.waitUntil(12_000) {
+                connectivity.getNetworkCapabilities(connectivity.activeNetwork)
+                    ?.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) != true
+            }
+            runBlocking { app.settings.set(Pref.wifiDownloads, true) }
+            screen.waitUntil(5_000) { app.settings.values.value?.get(Pref.wifiDownloads) == true }
+            screen.runOnIdle {
+                queue.clearFinished()
+                queue.visible(true)
+                assertNotNull(queue.enqueue(original, null, { original }, blocked))
+                assertEquals(TransferState.Waiting, queue.entries.value.single().state)
+                assertFalse(started.isCompleted)
+            }
+            runBlocking { app.settings.set(Pref.wifiDownloads, false) }
+            screen.waitUntil(8_000) { started.isCompleted && queue.entries.value.singleOrNull()?.active == true }
+            runBlocking { app.settings.set(Pref.wifiDownloads, true) }
+            screen.waitUntil(5_000) { queue.entries.value.singleOrNull()?.state == TransferState.Waiting }
+        } finally {
+            screen.runOnUiThread { queue.clear(); queue.visible(false) }
+            if (wifi) shell("svc wifi enable")
+            runBlocking { app.settings.set(Pref.wifiDownloads, initial[Pref.wifiDownloads]) }
+            online(initial[Pref.online])
+        }
+    }
+
     @Test fun batchesRejectWrongProvidersAndDuplicatesAndContinueAfterAFileFails() {
         if (Build.VERSION.SDK_INT < 29) return
         val app = app

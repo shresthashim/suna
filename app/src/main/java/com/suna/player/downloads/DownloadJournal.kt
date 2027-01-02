@@ -11,6 +11,7 @@ internal data class PendingSong(
     val item: Item,
     val format: OriginalType?,
     val fast: Boolean,
+    val addedAt: Long = System.currentTimeMillis(),
 ) {
     init { require(item.online) }
 }
@@ -26,7 +27,9 @@ internal fun encodePending(songs: List<PendingSong>): ByteArray {
         out.writeInt(songs.size)
         for (song in songs) {
             out.writeUTF(song.item.uri)
-            val keepLabels = song.item.provider == Provider.YouTube
+            out.writeLong(song.addedAt)
+            val keepLabels = song.item.provider == Provider.YouTube && song.addedAt > 0 &&
+                System.currentTimeMillis() - song.addedAt in 0 until TITLE_LIFETIME_MS
             out.writeUTF(if (keepLabels) song.item.title.take(200) else "")
             out.writeUTF(if (keepLabels) song.item.artist.take(200) else "")
             out.writeUTF(song.format?.name.orEmpty())
@@ -36,7 +39,7 @@ internal fun encodePending(songs: List<PendingSong>): ByteArray {
     return bytes.toByteArray()
 }
 
-internal fun decodePending(bytes: ByteArray): List<PendingSong> = runCatching {
+internal fun decodePending(bytes: ByteArray, now: Long = System.currentTimeMillis()): List<PendingSong> = runCatching {
     require(bytes.size <= 96 * 1024)
     DataInputStream(bytes.inputStream()).use { input ->
         require(input.readInt() == VERSION)
@@ -44,12 +47,15 @@ internal fun decodePending(bytes: ByteArray): List<PendingSong> = runCatching {
         require(count in 0..QUEUE_LIMIT)
         List(count) {
             val media = requireNotNull(streamBookmark(input.readUTF()))
+            val addedAt = input.readLong()
             val title = input.readUTF()
             val artist = input.readUTF()
             require(title.length <= 200 && artist.length <= 200)
             val format = input.readUTF().takeIf { it.isNotEmpty() }?.let(OriginalType::valueOf)
-            val labels = if (title.isBlank() || media.source == AUDIUS) media else media.copy(title = title, artist = artist)
-            PendingSong(Item(labels), format, input.readBoolean())
+            val fresh = addedAt > 0 && now - addedAt in 0 until TITLE_LIFETIME_MS
+            val labels = if (fresh && title.isNotBlank() && media.source != AUDIUS)
+                media.copy(title = title, artist = artist) else media
+            PendingSong(Item(labels), format, input.readBoolean(), addedAt)
         }.also { require(input.read() == -1) }.distinctBy { it.item.uri }
     }
 }.getOrDefault(emptyList())
