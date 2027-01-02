@@ -167,7 +167,15 @@ class Catalog(
             }
         }
         scope.launch(Dispatchers.IO) {
-            combine(onlineEnabled, streamIds, details, ::Triple).collect { (enabled, ids, labels) ->
+            // Browsing another page rarely changes the small subset eligible for disk. Avoid
+            // a Room transaction (and a read of every stored title) for each search response.
+            combine(onlineEnabled, streamIds, details) { enabled, ids, results ->
+                val references = if (enabled) ids.filter { youtubeId(it) != null } else emptyList()
+                val labels = references.mapNotNull { uri ->
+                    results[uri]?.takeIf { it.cover != null }?.let { uri to it }
+                }.toMap()
+                Triple(enabled, references, labels)
+            }.distinctUntilChanged().collect { (enabled, ids, labels) ->
                 try {
                     db.withTransaction { dao.syncStreamTitles(enabled, ids, labels, System.currentTimeMillis()) }
                 } catch (_: android.database.sqlite.SQLiteException) {

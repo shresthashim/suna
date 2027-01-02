@@ -107,8 +107,8 @@ internal fun OnlineSong(
     subtitle: String = track.artist, click: () -> Unit,
 ) {
     val model = ui
-    val cover by produceState<Art?>(null, hit.item.uri, hit.cover) {
-        value = Artwork.onlineCover(model.app, hit)
+    val cover by key(hit.item.uri, hit.cover) {
+        produceState<Art?>(null) { value = Artwork.onlineCover(model.app, hit) }
     }
     val save: (@Composable () -> Unit)? = if (hit.canDownloadIn(provider)) {
         {

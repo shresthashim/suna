@@ -57,6 +57,7 @@ internal class Http(private val enabled: () -> Boolean, private val open: (URL) 
         limit: Int,
         types: List<String>,
         io: CoroutineDispatcher = Dispatchers.IO,
+        response: (HttpsURLConnection) -> Unit = {},
         configure: (HttpsURLConnection) -> Unit = {},
     ) = request(url, io) { request, active ->
         configure(request)
@@ -65,6 +66,7 @@ internal class Http(private val enabled: () -> Boolean, private val open: (URL) 
         if (status != 200) throw CatalogError(status)
         if (request.contentLengthLong > limit || types.none { request.contentType?.startsWith(it, true) == true })
             throw IOException()
+        response(request)
         val buffer = ByteArray(8192)
         val bytes = ByteArrayOutputStream()
         request.inputStream.use { input ->

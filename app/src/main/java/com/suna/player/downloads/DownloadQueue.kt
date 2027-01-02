@@ -45,18 +45,19 @@ internal class DownloadQueue(private val app: Suna) {
     private class Work(val uri: Uri?, val inspect: suspend (String) -> Original, val save: OriginalTransfer)
 
     init {
+        val generation = app.onlineSession
         app.scope.launch {
             val journal = withContext(Dispatchers.IO) { DownloadJournal(app) }
             val stored = withContext(Dispatchers.IO) { journal.read() }
             val enabled = app.settings.values.filterNotNull().first()[Pref.online]
-            if (enabled && Build.VERSION.SDK_INT >= 29) {
+            if (enabled && app.onlineSession == generation && Build.VERSION.SDK_INT >= 29) {
                 val fresh = updates.value
                 val restored = stored.filter { song -> fresh.none { it.song.item.uri == song.item.uri } }
                     .take((QUEUE_LIMIT - fresh.count { !it.finished }).coerceAtLeast(0))
                     .map { Transfer(++nextId, it, true, TransferState.Paused, message = "Interrupted · restart to save") }
                 updates.value = fresh + restored
             }
-            if (!enabled) clear()
+            if (!enabled || app.onlineSession != generation) clear()
             for (change in changes) {
                 val pending = updates.value.filter { it.inMusic && !it.finished }.map { it.song }
                 try {
@@ -205,7 +206,7 @@ internal class DownloadQueue(private val app: Suna) {
         updates.value = updates.value.filterNot { it.finished }
     }
 
-    private fun clear() {
+    fun clear() {
         updates.value = emptyList()
         work.clear()
         running?.let { interrupt(it.id) }

@@ -39,9 +39,11 @@ internal class MusicServices(cacheDirectory: () -> File, private val enabled: ()
         playback.clear()
     }
 
-    suspend fun cover(key: String): ByteArray? {
+    suspend fun cover(key: String, cache: (String?, String?) -> Unit = { _, _ -> }): ByteArray? {
         val url = youtubeCoverUrl(key) ?: return audius.cover(key)
-        return audius.http.bytes(url, 650_000, listOf("image/"), art)
+        return audius.http.bytes(url, 650_000, listOf("image/"), art, response = {
+            cache(it.getHeaderField("Cache-Control"), it.getHeaderField("Age"))
+        })
     }
 
     suspend fun details(uris: List<String>): List<StreamResult> = withContext(Dispatchers.Default) {

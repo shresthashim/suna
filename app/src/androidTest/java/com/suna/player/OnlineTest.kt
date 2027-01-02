@@ -7,6 +7,7 @@ import androidx.media3.datasource.DataSpec
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.suna.player.data.Pref
+import com.suna.player.design.Artwork
 import com.suna.player.online.Audius
 import com.suna.player.online.ProviderLyrics
 import com.suna.player.online.parseResults
@@ -29,6 +30,39 @@ import org.junit.runner.RunWith
 @OptIn(UnstableApi::class)
 @RunWith(AndroidJUnit4::class)
 class OnlineTest {
+    @Test fun savedArtworkSurvivesMemoryPressureWithoutOpeningTheNetworkAndClearsOnOptOut() = runBlocking {
+        val app = ApplicationProvider.getApplicationContext<Suna>()
+        val previous = app.settings.read()[Pref.online]
+        val item = com.suna.player.data.youtubeResult("savedCover1", "Test", "Artist", "", 80, null)!!.item
+        val image = android.graphics.Bitmap.createBitmap(640, 640, android.graphics.Bitmap.Config.ARGB_8888)
+        image.eraseColor(android.graphics.Color.rgb(38, 60, 220))
+        val bytes = java.io.ByteArrayOutputStream().apply {
+            image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, this)
+        }.toByteArray()
+        image.recycle()
+        try {
+            app.settings.set(Pref.online, true)
+            withTimeout(5000) { app.settings.values.first { it?.get(Pref.online) == true } }
+            app.covers.write(item.uri, bytes, 60_000L)
+            Artwork.trim(hidden = true)
+            val small = Artwork.get(app, item, null, 192)
+            assertEquals(320, small.bitmap?.width)
+            assertTrue(checkNotNull(small.tint).blue > .75f)
+            Artwork.trim(hidden = true)
+            val full = Artwork.get(app, item, null, 1024)
+            assertEquals(640, full.bitmap?.width)
+            assertEquals(small.tint, full.tint)
+            app.settings.set(Pref.online, false)
+            withTimeout(8_000) {
+                while (app.onlineEnabled || app.covers.read(item.uri) != null) kotlinx.coroutines.delay(40)
+            }
+            assertNull(Artwork.get(app, item, null, 192).bitmap)
+        } finally {
+            app.settings.set(Pref.online, previous)
+        }
+    }
+
+
     @Test fun disablingOnlineMusicClearsLyricsAndRejectsLateResults() = runBlocking {
         val app = ApplicationProvider.getApplicationContext<Suna>()
         val catalog = app.catalog
