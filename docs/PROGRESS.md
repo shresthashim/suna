@@ -333,3 +333,11 @@
 - [Five emulator runs](TEST_REPORT.md#discovery-autoplay-and-transfers-on-android) passed 94 cases each. [Live checks](TEST_REPORT.md#live-music-and-file-checks) covered language searches, related music, playback and downloads. Refreshed the [startup and playback profiles](PERFORMANCE.md#suna-130-playback-profiles).
 - [PR #80](https://github.com/shresthashim/suna/pull/80) merged the app changes. Published [Suna 1.3.0](https://github.com/shresthashim/suna/releases/tag/v1.3.0) after [signed upgrades from 1.2.2](TEST_REPORT.md#signed-updates-from-122) on five Android versions. Verified the public APK and updated all seven previous release pages.
 - Deployed the [shorter hero, new previews and guides](https://github.com/shresthashim/suna/pull/81). Checked the [live website and seven mobile downloads](TEST_REPORT.md#mobile-downloads-for-suna-130), including both APK buttons and both release QR codes.
+
+## 2027-01-02 · Daily mixes and background downloads
+
+- Added independent daily stations for device music, YouTube Music and Audius. Added seven mood filters, language continuations and a compact Online tab after opt-in. Ranking stays local.
+- Moved file saves into a user-started foreground service with a queue, Wi-Fi only, optional notifications and private recovery for interrupted Music saves. [Guide](ONLINE.md#manage-downloads)
+- Added waveform seeking, animated timed lyrics, artwork-based contrast and swipes on both players. The visible waveform uses the audio already being decoded. Reduced background updates and bounded eligible image storage.
+- [Android 14](https://github.com/shresthashim/suna/actions/runs/53269570591) checked cancellation through a progress notification and a real app process restart. A [separate CC0 test](https://github.com/shresthashim/suna/actions/runs/53269130530) streamed and sought through a recording before saving, checking the WAV and playing offline.
+- Refreshed the [startup and playback profiles](PERFORMANCE.md#suna-140-playback-profiles). Measured [launch and library scrolling](PERFORMANCE.md#android-14-launch-and-scrolling) in a minified variant.

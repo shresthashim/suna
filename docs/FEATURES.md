@@ -94,6 +94,6 @@ Enable **Search → Online** to listen without granting access to local media. A
 ## Release and compatibility
 
 - [Build verification](TEST_REPORT.md), [performance measurements](PERFORMANCE.md), [dependency inventory](DEPENDENCIES.md) and the [release checklist](RELEASE.md) cover different parts of the handoff.
-- The Android manifest includes Internet access for optional online features. There is no microphone access, Suna account, advertising SDK or analytics SDK. Choose local storage when exporting.
+- The Android manifest includes Internet access for optional online features, network state for Wi-Fi only and a data sync service for downloads. Progress notifications are optional on Android 13 and up. There is no microphone access, Suna account, advertising SDK or analytics SDK. Choose local storage when exporting.
 - **Android Auto is outside this build.** The playback service is private. There is no browse service for a car host.
 - The [GitHub APK](RELEASE.md#github-apk) uses a dedicated signing key with upgrade support for the original previews. Store review, name clearance and [physical device checks](KNOWN_ISSUES.md) remain separate.
