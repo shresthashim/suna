@@ -52,3 +52,11 @@ Reviewed 31 December 2026 against the [Looptone public site](https://looptone.ve
 - Looptone’s [song discovery](https://github.com/eren1106/looptone/blob/3c4c4f7f6729f1e264d57dea002127c9e4f541e8/README.md#finding-songs) informed the primary YouTube Music catalog. Suna uses Kotlin, Android HTTPS and [Media3 HLS](https://developer.android.com/media/media3/exoplayer/hls) in one Android playback session. Audius is a Suna addition.
 - The [Android Sharesheet](https://developer.android.com/training/sharing/send) receives a validated public song page as plain text. It excludes provider media URLs and private file paths.
 - Looptone's [statistics](https://github.com/eren1106/looptone/blob/3c4c4f7f6729f1e264d57dea002127c9e4f541e8/apps/native/server/src/stats.rs) and [playlist suggestions](https://github.com/eren1106/looptone/blob/3c4c4f7f6729f1e264d57dea002127c9e4f541e8/apps/ui/src/library/suggest.ts) informed local discovery. Suna keeps aggregate totals separate from optional daily song details. [Playback checks](TEST_REPORT.md#discovery-and-day-replay) document what the local database recorded before and after enabling replay.
+
+## Background downloads and playback power
+
+Reviewed 2 January 2027. The [Android data sync timeout guidance](https://developer.android.com/develop/background-work/services/fgs/timeout) informed the download service’s timeout handling. It closes foreground work and leaves interrupted Music saves ready for a user-initiated restart. Its notification is independent of the player’s media session.
+
+[Media3 wake modes](https://developer.android.com/reference/androidx/media3/common/C) distinguish the needs of local playback and network playback. Suna switches modes with the playing item. A sustained emulator test checks playback position and process counters. Measuring battery drain still requires a physical device.
+
+The [Audius API terms](https://audius.co/documents/ApiTerms.pdf) informed the choice to keep Audius artwork and labels in memory. Only YouTube images with explicit freshness can enter the bounded disk cache. [Cache and queue behavior](ONLINE.md#turn-it-off)
