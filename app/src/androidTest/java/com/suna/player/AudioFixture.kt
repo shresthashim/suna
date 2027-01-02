@@ -124,6 +124,8 @@ internal class AudioFixture(
             })
     }, transport, ranges) { enabled }
 
+    val playback by lazy { com.suna.player.online.MusicPlayback(client, transport) { enabled } }
+
     open class Response(url: URL, val status: Int, val mime: String, val bytes: ByteArray) :
         HttpsURLConnection(url) {
         override fun getResponseCode() = status

@@ -117,6 +117,30 @@ class YouTubeRecordingTest {
         assertArrayEquals(audio + audio, output.toByteArray())
     }
 
+    @Test fun aTransientSegmentFailureRetainsFreshPlaylistsUntilAccessIsDenied() {
+        val fixture = AudioFixture(withPlaylist = true)
+        val player = fixture.playback
+        val part = "sunapart://music/${fixture.id}/0.aac"
+        player.read(fixture.uri)
+        assertEquals(2, fixture.manifests.get())
+        fixture.segmentStatus = 503
+        assertThrows(java.io.IOException::class.java) { player.read(part) }
+        fixture.segmentStatus = 200
+        assertArrayEquals(fixture.adts, player.read(part))
+        assertEquals(1, fixture.players)
+        assertEquals(2, fixture.manifests.get())
+        fixture.segmentStatus = 403
+        assertThrows(UnavailableMusic::class.java) { player.read(part) }
+        assertEquals(3, fixture.segments.get())
+        fixture.segmentStatus = 200
+        player.read(fixture.uri)
+        assertEquals(2, fixture.players)
+        fixture.enabled = false
+        player.clear()
+        assertThrows(java.io.IOException::class.java) { player.read(part) }
+        assertEquals(3, fixture.segments.get())
+    }
+
     @Test fun playlistMustStillBeFinitePublicAndCompleteBeforeOpeningTheFile() = runBlocking {
         val source = AudioFixture(withPlaylist = true)
         val offer = source.client.inspect(source.uri)
