@@ -39,8 +39,13 @@ class ScreenOffTest {
         grantMediaAccess(video = true)
         TestMedia().use { files ->
             val filename = "Suna-Screen-Off-" + System.nanoTime() + ".mp4"
-            val uri = files.asset(filename, "video/mp4", "fixture.mp4")
-            val item = Item(Media(uri.toString(), "lab", filename, "Movies", true, duration = 12_000))
+            files.asset(filename, "video/mp4", "fixture.mp4")
+            // Use real source and grant identities. A synthetic "lab" source is removed by
+            // the service when MainActivity refreshes scoped storage on the first launch.
+            val item = runBlocking {
+                app.catalog.indexer.scan(app.settings.read(), force = true)
+                app.catalog.snapshot().items.single { it.media.file == filename }
+            }
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                 val engine = runBlocking {
                     val engine = withTimeout(15_000) { app.engine.filterNotNull().first() }
@@ -48,7 +53,11 @@ class ScreenOffTest {
                     engine
                 }
                 var transitions = 0
+                var lastReason = -1
                 val listener = object : Player.Listener {
+                    override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                        lastReason = reason
+                    }
                     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                         if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) transitions++
                     }
@@ -85,7 +94,10 @@ class ScreenOffTest {
                                 val player = engine.player
                                 assertSame(engine, app.engine.value)
                                 assertNull(player.playerError)
-                                assertTrue(player.playWhenReady)
+                                assertTrue("Stopped after $samples checks, reason $lastReason, " +
+                                    "queue ${player.mediaItemCount}, state ${player.playbackState}, " +
+                                    "repeat ${player.repeatMode}, position ${player.currentPosition}, " +
+                                    "error ${engine.transport.value.error}", player.playWhenReady)
                                 assertTrue(C.TRACK_TYPE_VIDEO in player.trackSelectionParameters.disabledTrackTypes)
                                 assertFalse(engine.pipeline.waveform.visible)
                                 assertFalse(engine.pipeline.meter)
@@ -117,5 +129,6 @@ class ScreenOffTest {
                 }
             }
         }
+        runBlocking { app.catalog.indexer.scan(app.settings.read(), change = true) }
     }
 }
