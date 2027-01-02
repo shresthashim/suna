@@ -81,6 +81,8 @@ A separate [Android 14 run](https://github.com/shresthashim/suna/actions/runs/53
 
 The [first 20-minute run](https://github.com/shresthashim/suna/actions/runs/53267165239) passed all 120 checks. In 1,200,147 ms the playhead reached 1,201,036 ms across 100 repeats, including playback before the first observation. Process CPU time increased by 41,840 ms. Proportional set size went from 161,483 to 163,258 KiB. These are process observations on a virtual device. Power draw and manufacturer background limits still need a physical phone.
 
+The [final app run](https://github.com/shresthashim/suna/actions/runs/53272447706) passed another 120 checks with the Android 14 screen asleep for 1,200,148 ms. The playhead reached 1,201,042 ms after 100 repeats. Process CPU increased by 54,802 ms. Proportional set size went from 161,611 to 162,779 KiB. The same Media3 session kept playing, with the video track, waveform and level meter disabled. This used a local video in Listen mode. An online stream on a physical phone still needs a separate long-duration test.
+
 ## Suna 1.3.0 on GitHub
 
 [Stable APK](https://github.com/shresthashim/suna/releases/download/v1.3.0/suna.apk) · [Source `a32453a`](https://github.com/shresthashim/suna/commit/a32453a640987222ed998aa7385c5b443e8d1940) · [Release notes](https://github.com/shresthashim/suna/releases/tag/v1.3.0) · [Android checks](#discovery-autoplay-and-transfers-on-android)
