@@ -2,6 +2,10 @@
 
 ## Current checks and scope
 
+### Suna 1.3.0 playback profiles
+
+Adding recommendations changed the Home collection method. Two startup rules in the previous profile no longer matched the APK. The [Android 14 collector](https://github.com/shresthashim/suna/actions/runs/53253256494) repeated launch, playback, queue and search on x86_64. The local profile APK matched all 1,806 startup rules and 2,528 combined baseline rules. This checks profile coverage. Launch time needs a separate timed comparison.
+
 ### Suna 1.2.2 playback profiles
 
 The [verification build](https://github.com/shresthashim/suna/actions/runs/53160752739) matched all 1,695 startup and 2,348 baseline rules against the profile APK after the download changes. The optimized APK also passed a local strict profile dump. The existing profiles still cover the recorded journeys.
