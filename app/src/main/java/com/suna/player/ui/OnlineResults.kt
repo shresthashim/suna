@@ -41,7 +41,7 @@ internal fun LazyListScope.onlineResults(
         }
     }
     if (!empty || mix != null) item {
-        Section(heading)
+        if (request !is Discovery.Search || lists || downloads) Section(heading)
         val hint = when {
             mix != null -> buildString {
                 if (mix.author.isNotBlank()) append(mix.author + " · ")
@@ -81,8 +81,7 @@ internal fun LazyListScope.onlineResults(
     }
     when {
         search.loading -> item {
-            LinearProgressIndicator(Modifier.padding(horizontal = edge, vertical = 12.dp).fillMaxWidth())
-            Small("Loading from $source…", Modifier.padding(horizontal = edge))
+            LoadingSongs("Loading from $source…", if (empty) 5 else 1)
         }
         search.error != null -> item {
             RowAction("Try again", R.drawable.ic_refresh, search.error) { search.retry() }

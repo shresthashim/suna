@@ -44,20 +44,28 @@ internal fun OnlineScreen(
     val model = ui
     DisposableEffect(search) { onDispose { search.cancel() } }
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Header("Online music", model::back) {
-            if (model.options[Pref.online] && search.request is Discovery.Search) {
-                Action(R.drawable.ic_refresh, "Refresh search results", enabled = !search.loading) {
-                    search.load(refresh = true)
-                }
-            }
-            Action(R.drawable.ic_lock, "Privacy settings") { model.go(Page.Data) }
-        }
         if (!model.options[Pref.online]) {
+            Header("Online music", model::back) {
+                Action(R.drawable.ic_lock, "Privacy settings") { model.go(Page.Data) }
+            }
             OnlineWelcome()
             return@Column
         }
         val provider = search.provider
         val focus = LocalFocusManager.current
+        Row(Modifier.widthIn(max = 800.dp).fillMaxWidth().padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Action(R.drawable.ic_back, "Back", click = model::back)
+            ProviderPicker(provider, Modifier.weight(1f)) {
+                focus.clearFocus()
+                search.select(it)
+            }
+            if (search.request is Discovery.Search) {
+                Action(R.drawable.ic_refresh, "Refresh search results", enabled = !search.loading) {
+                    search.load(refresh = true)
+                }
+            } else Action(R.drawable.ic_lock, "Privacy settings") { model.go(Page.Data) }
+        }
         // Keep each result list's place in memory only, alongside its loaded pages.
         val position = search.position
         val state = remember(position) { LazyListState(position.index, position.offset) }
@@ -76,12 +84,6 @@ internal fun OnlineScreen(
         LazyColumn(Modifier.widthIn(max = 800.dp).fillMaxSize(), state,
             contentPadding = PaddingValues(bottom = 40.dp)) {
             item {
-                ProviderPicker(provider) {
-                    focus.clearFocus()
-                    search.select(it)
-                }
-            }
-            item {
                 OutlinedTextField(search.query, search::edit,
                     Modifier.fillMaxWidth().padding(horizontal = edge, vertical = 6.dp),
                     label = { Text("Search ${provider.label}") },
@@ -99,7 +101,7 @@ internal fun OnlineScreen(
             if (request == null || request is Discovery.Search) item {
                 ScrollPills {
                     provider.categories.forEach { category ->
-                        Pill(category.label, category == search.category) {
+                        Pill(category.label, category == search.category, compact = true) {
                             focus.clearFocus()
                             search.change(category)
                         }
@@ -146,10 +148,10 @@ internal fun OnlineScreen(
 }
 
 @Composable
-private fun ProviderPicker(current: Provider, select: (Provider) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = edge, vertical = 6.dp)
+private fun ProviderPicker(current: Provider, modifier: Modifier, select: (Provider) -> Unit) {
+    Row(modifier.padding(horizontal = 4.dp, vertical = 4.dp)
         .clip(RoundedCornerShape(18.dp)).background(colors.surfaceContainerHigh)
-        .selectableGroup().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        .selectableGroup().padding(3.dp), verticalAlignment = Alignment.CenterVertically) {
         Provider.entries.forEach { source ->
             val selected = source == current
             val fill by animateColorAsState(if (selected) colors.primary else colors.surfaceContainerHigh,
@@ -252,27 +254,28 @@ private fun LazyListScope.onlineLibrary(model: Model, search: OnlineSearch, feed
         }
     }
     item {
-        Box(Modifier.padding(horizontal = edge, vertical = 8.dp)) {
+        ScrollPills {
             val youtube = search.provider == Provider.YouTube
-            RadioGraphic(if (youtube) "Global top 100" else "Trending this week",
-                if (youtube) "See chart" else "Explore Audius") {
+            if (model.library.streams.any { it.provider == search.provider && !it.needsDetails }) {
+                Pill("Made for You", false, R.drawable.ic_wave, compact = true) {
+                    clearFocus()
+                    model.go(Page.Daily, key = search.provider.name)
+                }
+            }
+            Pill(if (youtube) "Global top 100" else "Trending", false, R.drawable.ic_radio, compact = true) {
                 clearFocus()
                 search.open(Discovery.Trending(provider = search.provider))
             }
-        }
-    }
-    item {
-        ScrollPills {
-            val choices = if (search.provider == Provider.YouTube) listOf("Today", "This week") else genres
+            val choices = if (youtube) listOf("Today", "This week") else genres
             choices.forEach { genre ->
-                Pill(genre, false) {
+                Pill(genre, false, compact = true) {
                     clearFocus()
                     search.open(Discovery.Trending(genre, search.provider))
                 }
             }
         }
     }
-    val streams = model.library.streams
+    val streams = model.library.streams.filter { it.provider == search.provider }
     val saved = streams.filter { it.mark.favorite }.sortedBy { it.title.lowercase() }
     val recent = if (model.options[Pref.history]) streams.filter { it.mark.lastPlayed > 0 }
         .sortedByDescending { it.mark.lastPlayed }.take(12) else emptyList()
@@ -298,9 +301,9 @@ private fun LazyListScope.onlineLibrary(model: Model, search: OnlineSearch, feed
             TrackRow(track) { model.play(recent, index) }
         }
     }
-    if (saved.isEmpty()) item {
+    if (saved.isEmpty() && recent.isEmpty()) item {
         RowAction("Online favorites", R.drawable.ic_heart,
-            "Tap the heart on a stream to find it here. Playing it again uses data.")
+            "Tap the heart on a song to keep it here.")
     }
 }
 

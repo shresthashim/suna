@@ -96,6 +96,18 @@ fun Home(twoColumns: Boolean) {
                 Action(R.drawable.ic_settings, "Settings") { model.go(Page.Settings) }
             }
         }
+        if (items.isNotEmpty() || model.options[Pref.online]) item("mixes") {
+            ScrollPills {
+                if (items.isNotEmpty()) Pill("Made for You", false, R.drawable.ic_wave, compact = true) {
+                    model.go(Page.Daily)
+                }
+                if (model.options[Pref.online]) Pill("Discover", false, R.drawable.ic_globe, compact = true) {
+                    model.discover.open(model.options[Pref.languages])
+                    model.go(Page.Discover)
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+        }
         model.scan.problem?.let { problem ->
             item("problem") { RowAction("Library access", R.drawable.ic_info, problem) { model.go(Page.Storage) } }
         }

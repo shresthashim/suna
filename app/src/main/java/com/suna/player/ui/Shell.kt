@@ -165,7 +165,8 @@ private fun MainContent(snackbar: SnackbarHostState) {
         val rail = maxWidth >= 700.dp
         val twoColumns = maxWidth >= (if (largeText) 1100.dp else 880.dp)
         val player = route.page == Page.Player
-        val nav = !full && route.page in primaryPages.keys + Page.Collection
+        val nav = route.page in primaryPages.keys + Page.Collection ||
+            (route.page == Page.Online && model.root == Page.Online && model.options[Pref.online])
         val typing = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
         val showMini = !full && route.page != Page.Lyrics && model.current != null && model.chosen.isEmpty() &&
             !(typing && route.page in listOf(Page.AddMedia, Page.Search, Page.Online))
@@ -198,6 +199,7 @@ private fun MainContent(snackbar: SnackbarHostState) {
                                 Page.Widgets -> WidgetsScreen(target.title)
                                 Page.Online -> OnlineScreen()
                                 Page.Discover -> DiscoverScreen()
+                                Page.Daily -> MadeForYou(target.key)
                                 Page.Radio -> LocalRadio(target.key)
                                 Page.ImportReview -> ImportReview()
                                 Page.Versions -> Versions(target.key)
@@ -227,6 +229,10 @@ private fun MainContent(snackbar: SnackbarHostState) {
 @Composable
 private fun Navigation(rail: Boolean) {
     val model = ui
+    val destinations = if (model.options[Pref.online]) linkedMapOf(
+        Page.Home to R.drawable.ic_home, Page.Online to R.drawable.ic_radio, Page.Search to R.drawable.ic_search,
+        Page.Library to R.drawable.ic_library, Page.Playlists to R.drawable.ic_lists,
+    ) else primaryPages
     @Composable fun NavItem(page: Page, icon: Int, modifier: Modifier) {
         val selected = model.root == page
         val tint by animateColorAsState(if (selected) colors.primary else colors.onSurfaceVariant,
@@ -239,17 +245,17 @@ private fun Navigation(rail: Boolean) {
             Glyph(icon, if (labels) null else page.name, tint = tint)
             if (labels) Text(page.name, Modifier.padding(horizontal = 3.dp), color = tint, style = type.labelSmall,
                 textAlign = TextAlign.Center, maxLines = 1,
-                autoSize = if (largeText) TextAutoSize.StepBased(8.sp, 11.sp, .25.sp) else null)
+                autoSize = if (largeText || destinations.size == 5) TextAutoSize.StepBased(8.sp, 11.sp, .25.sp) else null)
         }
     }
     if (rail) {
         Column(Modifier.width(92.dp).fillMaxHeight().verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally) {
             Image(painterResource(R.drawable.suna), "Suna", Modifier.size(76.dp))
-            primaryPages.forEach { (page, icon) -> NavItem(page, icon, Modifier.fillMaxWidth()) }
+            destinations.forEach { (page, icon) -> NavItem(page, icon, Modifier.fillMaxWidth()) }
         }
     } else Row(Modifier.fillMaxWidth().padding(horizontal = if (largeText) 2.dp else 8.dp)) {
-        primaryPages.forEach { (page, icon) -> NavItem(page, icon, Modifier.weight(1f)) }
+        destinations.forEach { (page, icon) -> NavItem(page, icon, Modifier.weight(1f)) }
     }
 }
 

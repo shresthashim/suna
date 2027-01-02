@@ -197,4 +197,88 @@ class OnlineSearchTest {
             runBlocking { app.settings.set(Pref.online, initial) }
         }
     }
+
+    @Test fun scrollingAppendsWithoutRetypingAndMoodChangesUseIndependentPages() {
+        val app = screen.activity.application as Suna
+        val initial = runBlocking { app.settings.read()[Pref.online] }
+        val model = screen.runOnUiThread { ViewModelProvider(screen.activity)[Model::class.java] }
+        val requests = mutableListOf<Pair<String, String?>>()
+        val feed = DiscoverFeed(screen.activity.lifecycleScope, { app.onlineEnabled }, {}, { query, start, token ->
+            val phrase = (query as Discovery.Search).text
+            requests += phrase to token
+            val mood = "chill" in phrase
+            OnlinePage(List(24) { n ->
+                val num = start + n
+                val title = if (mood) "Quiet lake $num" else "Sunrise $num"
+                youtubeResult(num.toString().padStart(11, '0'), title, "Band $n", "", 160, null)!!.copy(cover = null)
+            }, more = start == 0, continuation = if (start == 0) "second" else null)
+        })
+        try {
+            runBlocking {
+                app.settings.set(Pref.online, true)
+                withTimeout(8_000) { app.settings.values.first { it?.get(Pref.online) == true } }
+            }
+            screen.runOnUiThread { feed.open(setOf("ne")) }
+            screen.setContent {
+                CompositionLocalProvider(LocalModel provides model) {
+                    SunaTheme(model.options) {
+                        Surface(Modifier.fillMaxSize()) {
+                            androidx.compose.foundation.layout.Box(Modifier.systemBarsPadding()) { DiscoverScreen(feed) }
+                        }
+                    }
+                }
+            }
+            screen.waitUntil(8_000) { screen.onAllNodesWithText("Play all").fetchSemanticsNodes().isNotEmpty() }
+            val list = screen.onNode(hasScrollToIndexAction())
+            list.performScrollToIndex(23)
+            screen.waitUntil(8_000) { feed.pages[SongLanguage.Nepali]?.size == 48 }
+            screen.waitForIdle()
+            list.performScrollToIndex(40)
+            screen.onRoot().captureFixture("more-songs")
+            list.performScrollToIndex(0)
+            screen.onNodeWithText("Chill").performScrollTo().performClick()
+            screen.waitUntil(8_000) {
+                screen.onAllNodesWithText("Quiet lake", substring = true).fetchSemanticsNodes().isNotEmpty()
+            }
+            screen.onNodeWithText("Chill").assertIsSelected()
+            screen.onRoot().captureFixture("mood")
+            screen.runOnIdle {
+                assertEquals(listOf("Nepali songs" to null, "Nepali songs" to "second",
+                    "Nepali chill songs" to null), requests)
+            }
+        } finally {
+            screen.runOnUiThread { feed.clear() }
+            runBlocking { app.settings.set(Pref.online, initial) }
+        }
+    }
+
+    @Test fun dailyStationSwitchesBetweenFamiliarAndUnheardMusic() {
+        val app = screen.activity.application as Suna
+        val model = screen.runOnUiThread { ViewModelProvider(screen.activity)[Model::class.java] }
+        val tracks = listOf("River stones", "Dawn lights", "Kite season", "Bloom", "Hilltop", "Jasmine").mapIndexed { n, title ->
+            val media = Media("content://test/$n", "device", "$title.flac", "Music", false,
+                artist = if (n % 2 == 0) "Mira" else "Anil", duration = 128000)
+            Item(media, Mark(media.uri, favorite = n <= 1))
+        }
+        screen.setContent {
+            CompositionLocalProvider(LocalModel provides model) {
+                SunaTheme(model.options) {
+                    Surface(Modifier.fillMaxSize()) {
+                        androidx.compose.foundation.layout.Box(Modifier.systemBarsPadding()) {
+                            com.suna.player.ui.MadeForYou("", tracks)
+                        }
+                    }
+                }
+            }
+        }
+        screen.waitUntil(8_000) { screen.onAllNodesWithText("Play all").fetchSemanticsNodes().isNotEmpty() }
+        screen.onRoot().captureFixture("made-for-you")
+        screen.onNodeWithText("On repeat").performScrollTo().performClick()
+        screen.onNodeWithText("River stones").assertIsDisplayed()
+        screen.onNodeWithText("Kite season").assertDoesNotExist()
+        screen.onNodeWithText("Deep cuts").performScrollTo().performClick()
+        screen.onNodeWithText("River stones").assertDoesNotExist()
+        screen.onNodeWithText("Save playlist").performScrollTo().assertHasClickAction()
+        assertEquals(app, model.app)
+    }
 }
