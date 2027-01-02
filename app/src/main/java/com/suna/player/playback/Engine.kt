@@ -90,6 +90,9 @@ class Engine(private val app: Suna) : Player.Listener {
     private var additions: Job? = null
     private var recovery: Job? = null
     private var surfaceWait: Job? = null
+    private val automatic = AutoplayQueue(scope, player, { state }, { app.settings.values.value ?: settings },
+        { operation?.isActive == true || additions?.isActive == true }, app::autoplaySong)
+    internal val autoplayStatus get() = automatic.status
     private val powerChanges = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             // Query the system so a broadcast never supplies the policy.
@@ -150,6 +153,7 @@ class Engine(private val app: Suna) : Player.Listener {
                     reconcileAccess("Online playback is off. Your playlists are saved.") { !it.online }
                 }
                 applySettings()
+                automatic.changed()
             }
         }
         scope.launch {
@@ -347,6 +351,8 @@ class Engine(private val app: Suna) : Player.Listener {
             val message = "Couldn't open this selection. Refresh your library and try again."
             if (state.current == null) _transport.value = state.copy(error = message)
             catalog.report(message)
+        } finally {
+            automatic.changed()
         }
     }
 
@@ -366,6 +372,7 @@ class Engine(private val app: Suna) : Player.Listener {
         shuffle: Boolean = false, start: Long? = null) {
         if (index !in items.indices) return
         selection++
+        automatic.withdraw(replacing = true)
         failures = 0
         operation?.cancel()
         additions?.cancel()
@@ -395,6 +402,7 @@ class Engine(private val app: Suna) : Player.Listener {
     fun enqueue(items: List<Item>, next: Boolean = false) {
         if (items.isEmpty()) return
         if (player.mediaItemCount == 0 && operation?.isActive != true) return play(items, 0)
+        automatic.withdraw()
         val generation = selection
         val previous = additions ?: operation
         additions = requestPlayback {
@@ -450,6 +458,7 @@ class Engine(private val app: Suna) : Player.Listener {
         else -> Player.REPEAT_MODE_OFF
     } }
     fun shuffle() {
+        automatic.withdraw()
         if (!player.shuffleModeEnabled && state.queue.isNotEmpty()) {
             player.useOrder(newOrder(state.queue, settings[Pref.smart], player.currentMediaItemIndex))
         }
@@ -459,6 +468,7 @@ class Engine(private val app: Suna) : Player.Listener {
     fun move(from: Int, to: Int) {
         val order = state.order
         if (from !in state.queue.indices || to !in state.queue.indices || from == to) return
+        automatic.moving(state.queue[order.getOrNull(from) ?: from], to == state.queue.lastIndex)
         if (order.isEmpty()) player.moveMediaItem(from, to)
         else player.useOrder(order.toMutableList().apply { add(to, removeAt(from)) })
     }
@@ -473,6 +483,7 @@ class Engine(private val app: Suna) : Player.Listener {
             if (!app.onlineEnabled || replacement.needsDetails) return false
             catalog.rememberStreams(listOf(replacement))
         } else if (!replacement.uri.startsWith("content://") || !replacement.media.available) return false
+        automatic.withdraw()
         val start = if (current.sameTiming(replacement)) resumeAt(player.currentPosition, replacement.duration) else 0L
         val order = player.playOrder()
         val resume = player.playWhenReady && player.playbackState != Player.STATE_ENDED
@@ -501,6 +512,7 @@ class Engine(private val app: Suna) : Player.Listener {
             else -> { catalog.report("Choose an end point after A"); state }
         }
         updateCrossfade()
+        automatic.changed()
         timingChanges.trySend(Unit)
     }
 
@@ -508,6 +520,7 @@ class Engine(private val app: Suna) : Player.Listener {
         val deadline = minutes?.let { SystemClock.elapsedRealtime() + it * 60_000L }
         _transport.value = state.copy(sleepUntil = deadline, endOfTrack = end, fadeSleep = fade)
         player.pauseAtEndOfMediaItems = end
+        automatic.changed()
         updateCrossfade()
         if (!end && minutes == null) player.volume = 1f
         timingChanges.trySend(Unit)
@@ -549,12 +562,16 @@ class Engine(private val app: Suna) : Player.Listener {
         if (!initialized || (!queueChanged && state.queue.isEmpty())) return
         val remember = settings[Pref.remember]
         val position = if (!remember || player.playbackState == Player.STATE_ENDED) 0 else player.currentPosition.coerceAtLeast(0)
-        val items = if (queueChanged || restoredRanksChanged) state.queue else null
+        val staged = automatic.hasStagedTail()
+        val items = if (queueChanged || restoredRanksChanged) {
+            if (staged) state.queue.dropLast(1) else state.queue
+        } else null
+        val order = if (staged && items != null) state.order.filter { it < items.size } else state.order
         restoredRanksChanged = false
         val saved = Playback(current = player.currentMediaItemIndex, position = position,
             shuffle = player.shuffleModeEnabled, repeatMode = player.repeatMode, listen = state.listen)
         val resume = if (remember) player.currentMediaItem?.let { Resume(it.mediaId, position) } else null
-        snapshots.save(items, saved, resume, state.order)
+        snapshots.save(items, saved, resume, order)
         lastSave = SystemClock.elapsedRealtime()
     }
 
@@ -601,6 +618,7 @@ class Engine(private val app: Suna) : Player.Listener {
                 Player.EVENT_PLAY_WHEN_READY_CHANGED)) checkOutput()
         publish()
         updateCrossfade()
+        automatic.changed()
         if (changed || events.containsAny(Player.EVENT_IS_PLAYING_CHANGED, Player.EVENT_POSITION_DISCONTINUITY,
                 Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_PLAYBACK_PARAMETERS_CHANGED))
             timingChanges.trySend(Unit)
@@ -618,6 +636,7 @@ class Engine(private val app: Suna) : Player.Listener {
     }
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+        if (automatic.consumed(mediaItem)) queueChanged = true
         decoders.nextItem()
         surfaceWait?.cancel()
         // Media3 already points at the next item. Credit the outgoing queue occurrence.

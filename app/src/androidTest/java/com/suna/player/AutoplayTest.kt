@@ -1,0 +1,186 @@
+package com.suna.player
+
+import androidx.activity.ComponentActivity
+import androidx.annotation.OptIn
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.lifecycle.ViewModelProvider
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.suna.player.data.*
+import com.suna.player.design.SunaTheme
+import com.suna.player.playback.*
+import com.suna.player.ui.*
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(AndroidJUnit4::class)
+@OptIn(UnstableApi::class)
+class AutoplayTest {
+    @get:Rule val screen = createAndroidComposeRule<ComponentActivity>()
+    private val app get() = screen.activity.application as Suna
+
+    private suspend fun fixtures(media: TestMedia, app: Suna): List<Item> {
+        grantMediaAccess()
+        val bytes = 22 * 16_000
+        val wave = ByteBuffer.allocate(44 + bytes).order(ByteOrder.LITTLE_ENDIAN)
+            .put("RIFF".toByteArray()).putInt(36 + bytes).put("WAVEfmt ".toByteArray()).putInt(16)
+            .putShort(1).putShort(1).putInt(8000).putInt(16000).putShort(2).putShort(16)
+            .put("data".toByteArray()).putInt(bytes).array()
+        val names = listOf("Amber Light", "Morning Rain", "Silver Sky")
+        val files = names.map { title ->
+            val file = "Suna-Autoplay-" + System.nanoTime() + ".wav"
+            media.create(file, "audio/wav") { it.write(wave) }
+            file to title
+        }
+        app.catalog.indexer.scan(app.settings.read(), force = true)
+        val library = app.catalog.snapshot().items
+        return files.map { (file, title) ->
+            val found = library.single { it.media.file == file }
+            val mark = Mark(found.uri, title = title, artist = "Mira", album = "Suna after dark")
+            app.catalog.dao.save(mark)
+            found.copy(mark = mark)
+        }
+    }
+
+    private suspend fun Engine.await(condition: (Transport) -> Boolean) = withTimeout(15_000) {
+        transport.first(condition)
+    }
+
+    @Test fun naturalTransitionsKeepPlayingAndOnlyPlayedSongsEnterTheCheckpoint() {
+        val app = app
+        val initial = runBlocking { app.settings.read() }
+        val model = screen.runOnUiThread { ViewModelProvider(screen.activity)[Model::class.java] }
+        val link = screen.runOnUiThread { SessionLink(app) }
+        val media = TestMedia()
+        try {
+            val engine = runBlocking {
+                app.settings.set(Pref.autoplay, false)
+                app.settings.set(Pref.online, false)
+                val songs = fixtures(media, app)
+                val engine = withTimeout(10_000) { app.engine.filterNotNull().first() }
+                engine.awaitRestored()
+                withContext(Dispatchers.Main) {
+                    engine.player.repeatMode = Player.REPEAT_MODE_OFF
+                    engine.play(listOf(songs.first()), 0, start = 0)
+                }
+                engine.await { it.playing && it.current == songs.first() }
+                engine
+            }
+            screen.setContent {
+                CompositionLocalProvider(LocalModel provides model) {
+                    SunaTheme(model.options) {
+                        Surface(Modifier.fillMaxSize()) {
+                            Box(Modifier.systemBarsPadding()) { QueueScreen() }
+                        }
+                    }
+                }
+            }
+            screen.onNodeWithText("Infinite autoplay").assertIsOff().performClick()
+            screen.waitUntil(12_000) { model.state.queue.size == 2 && engine.autoplayStatus.value == AutoplayStatus.Ready }
+            screen.onNodeWithText("Infinite autoplay").assertIsOn()
+            screen.onNodeWithText("Autoplay · Mira").assertIsDisplayed()
+            screen.onRoot().captureFixture("autoplay")
+            runBlocking {
+                val saved = app.playbackWriter.readPlayback(app.catalog.dao::savedPlayback)
+                assertEquals(1, saved?.rows?.size)
+                repeat(2) { count ->
+                    val before = engine.transport.value
+                    withContext(Dispatchers.Main) { engine.seek(21_200) }
+                    val after = engine.await { it.playing && it.index == count + 1 && it.queue.size == count + 3 }
+                    assertEquals(before.queue.last(), after.current)
+                }
+                val queue = engine.transport.value.queue
+                assertEquals(3, queue.take(3).map(Item::uri).distinct().size)
+                assertFalse(queue.any(Item::online))
+                assertEquals(3, app.playbackWriter.readPlayback(app.catalog.dao::savedPlayback)?.rows?.size)
+            }
+            screen.onNodeWithText("Infinite autoplay").performClick()
+            screen.waitUntil(8_000) { model.state.queue.size == 3 && !model.options[Pref.autoplay] }
+            assertTrue(engine.transport.value.playing)
+        } finally {
+            cleanUp(app, initial, link, media)
+        }
+    }
+
+    @Test fun shuffleRepeatSleepLoopAndManualAdditionsTakePrecedence() {
+        val app = app
+        val initial = runBlocking { app.settings.read() }
+        val link = screen.runOnUiThread { SessionLink(app) }
+        val media = TestMedia()
+        try {
+            runBlocking {
+                app.settings.set(Pref.autoplay, true)
+                val songs = fixtures(media, app)
+                val engine = withTimeout(10_000) { app.engine.filterNotNull().first() }
+                engine.awaitRestored()
+                val player = engine.player
+                withContext(Dispatchers.Main) {
+                    player.repeatMode = Player.REPEAT_MODE_OFF
+                    engine.play(songs.take(2), 0, shuffle = true, start = 0)
+                }
+                val initialQueue = engine.await { it.playing && it.shuffle && it.queue.size == 2 }
+                withContext(Dispatchers.Main) { engine.next() }
+                val extended = engine.await { it.playing && it.queue.size == 3 }
+                assertEquals(initialQueue.order + 2, extended.order)
+                assertEquals(songs.last().uri, extended.queue.last().uri)
+                withContext(Dispatchers.Main) { engine.loop() }
+                engine.await { it.queue.size == 2 }
+                withContext(Dispatchers.Main) {
+                    player.repeatMode = Player.REPEAT_MODE_ALL
+                    engine.sleep(null, end = true)
+                    engine.jump(initialQueue.order.last())
+                    engine.play(songs.take(1), 0, start = 0)
+                }
+                engine.await { it.playing && it.queue.size == 1 && it.loopA == null && it.endOfTrack }
+                withContext(Dispatchers.Main) { engine.sleep(null) }
+                engine.await { !it.endOfTrack && it.repeat == Player.REPEAT_MODE_ALL }
+                withContext(Dispatchers.Main) { player.repeatMode = Player.REPEAT_MODE_OFF }
+                val offered = engine.await { it.queue.size == 2 }.queue.last()
+                val manual = songs.first { it.uri != offered.uri && it.uri != songs.first().uri }
+                withContext(Dispatchers.Main) { engine.enqueue(listOf(manual), next = true) }
+                engine.await { it.queue == listOf(songs.first(), manual) }
+                withContext(Dispatchers.Main) { engine.next() }
+                engine.await { it.playing && it.current == manual && it.queue.size == 3 }
+                withContext(Dispatchers.Main) { engine.sleep(null, end = true) }
+                engine.await { it.queue.size == 2 && it.endOfTrack }
+                withContext(Dispatchers.Main) { engine.seek(21_200) }
+                engine.await { !it.playing && it.queue.size == 2 }
+                withContext(Dispatchers.Main) { assertFalse(player.playWhenReady) }
+            }
+        } finally {
+            cleanUp(app, initial, link, media)
+        }
+    }
+
+    private fun cleanUp(app: Suna, initial: Options, link: SessionLink, media: TestMedia) {
+        screen.runOnUiThread {
+            app.engine.value?.let {
+                it.player.pause()
+                it.sleep(null)
+                it.player.repeatMode = Player.REPEAT_MODE_OFF
+                it.player.shuffleModeEnabled = false
+                it.player.clearMediaItems()
+            }
+            link.close()
+        }
+        media.close()
+        runBlocking {
+            app.settings.set(Pref.autoplay, initial[Pref.autoplay])
+            app.settings.set(Pref.online, initial[Pref.online])
+            app.catalog.indexer.scan(initial, change = true)
+        }
+    }
+}

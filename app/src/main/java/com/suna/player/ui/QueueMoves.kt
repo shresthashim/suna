@@ -43,6 +43,7 @@ private fun LazyListState.closest(y: Float) =
 internal fun QueueList(
     items: List<Item>, current: Int, state: LazyListState, modifier: Modifier,
     jump: (Int) -> Unit, move: (Int, Int) -> Unit, remove: ((Int) -> Unit)?,
+    suggested: Int = -1,
 ) {
     var lifted by remember(items) { mutableStateOf<Drag?>(null) }
     val handle = remember { HandlePress() }
@@ -105,7 +106,8 @@ internal fun QueueList(
                 val from = lifted?.index
                 Box(Modifier.background(if (index == current) colors.primaryContainer else colors.background)) {
                     Box(Modifier.graphicsLayer { alpha = if (from == index) 0f else 1f }) {
-                        TrackRow(item, tail = {
+                        val credit = if (index == suggested) "Autoplay · " + item.artist else item.credit
+                        TrackRow(item, subtitle = credit, tail = {
                             if (items.size > 1) {
                                 val choices = remember(index, current, items.size) { moves(index, current, items.lastIndex) }
                                 ReorderHandle(item.title, index, choices, handle) { move(index, it) }
