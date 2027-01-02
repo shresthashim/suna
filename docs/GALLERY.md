@@ -2,33 +2,51 @@
 
 The images show the running app on Android emulators. Captures use Android 15 unless a section names another version. [Generate the same local collection](../README.md#try-the-sample-library) on a test device. Tap any capture for its original dimensions.
 
+## Daily mixes and player controls
+
+These [Android 14 screens](https://github.com/shresthashim/suna/actions/runs/53269570591) use fictional titles, original artwork and synthetic test audio. After enabling **Search → Online**, you can open **Online** from the main navigation bar. Tap **Made for You** on Home or in the selected service.
+
+| [Online](screenshots/online-nav.png) | [Today on your phone](screenshots/made-for-you.png) | [Today on YouTube Music](screenshots/daily-online.png) |
+| :---: | :---: | :---: |
+| ![Online tab with both service names and the download manager](screenshots/online-nav.png) | ![Your blend, On repeat and Deep cuts](screenshots/made-for-you.png) | ![Today’s mix with individual download arrows](screenshots/daily-online.png) |
+
+Drag up while seeking to slow the playhead. In **Lyrics**, tap a timed line to jump to it. The [player controls](ONLINE.md#player-gestures) include touch and accessibility actions.
+
+| [Cover colors and waveform](screenshots/waveform.png) | [Follow the current line](screenshots/lyrics.png) | [Work in the background](screenshots/downloads.png) |
+| :---: | :---: | :---: |
+| ![Player controls tinted to match the embedded mountain cover](screenshots/waveform.png) | ![The current timed lyric in orange](screenshots/lyrics.png) | ![Downloads with an active song, a queued song and Wi-Fi preference](screenshots/downloads.png) |
+
 ## Discover and keep listening
 
-Open **Search → Online → YouTube Music → Discover**. Your [language mix](ONLINE.md#discover-songs-by-language) starts with Nepali and English. Tap **Languages** to change it, then use **For you** or an individual tab. For music already on your phone, go to **Home → Recommended songs**.
+Open **Online → YouTube Music → Discover**. Your [language mix](ONLINE.md#discover-songs-by-language) starts with Nepali and English. Tap **Languages** to change it, then use **For you** or an individual tab. For music already on your phone, go to **Home → Recommended songs**.
 
 | [Play the mix](screenshots/discover.png) | [Choose up to three languages](screenshots/languages.png) | [Continue the queue](screenshots/autoplay.png) |
 | :---: | :---: | :---: |
 | ![Discover showing a mix of Nepali and English songs](screenshots/discover.png) | ![Nepali, English and Hindi selected in the language picker](screenshots/languages.png) | ![Infinite autoplay on, with Morning Rain marked Autoplay](screenshots/autoplay.png) |
 
-The [Android 14 run](https://github.com/shresthashim/suna/actions/runs/53254945701) used generated audio and fictional titles. In **Queue**, the row below Amber Light shows the song Suna has lined up. Remove that row to stop after the current song. [More autoplay controls](ONLINE.md#infinite-autoplay)
+The [Android 14 run](https://github.com/shresthashim/suna/actions/runs/53269570591) used generated audio and fictional titles. In **Queue**, the row below Amber Light shows the song Suna has lined up. Remove that row to stop after the current song. [More autoplay controls](ONLINE.md#infinite-autoplay)
+
+Choose a [mood](screenshots/mood.png), then [scroll beyond the first 24 songs](screenshots/more-songs.png) for more recommendations. While a new daily mix loads, [placeholders](screenshots/daily-loading.png) mark the space where the songs will appear.
 
 ## Search and save to your phone
 
-The [Android 14 tests](https://github.com/shresthashim/suna/actions/runs/53134700122) captured Suna with fictional titles and generated audio. Start in **Search → Online → YouTube Music**. The arrow beside a result and the first action in its song menu open the same format picker. The menu leaves part of the screen visible above it, even with a long list of actions.
+The [Android 14 tests](https://github.com/shresthashim/suna/actions/runs/53269570591) captured Suna with fictional titles and generated audio. Start in **Online → YouTube Music**. The arrow beside a result and the first action in its song menu open the same format picker. The menu leaves part of the screen visible above it, even with a long list of actions.
 
-| [Find a recording](screenshots/online-results.png) | [Open the song menu](screenshots/track-menu.png) |
+| [Find a recording](screenshots/online-search.png) | [Open the song menu](screenshots/track-menu.png) |
 | :---: | :---: |
-| ![YouTube Music results with orange download arrows](screenshots/online-results.png) | ![The Download audio action directly under the song title and handle](screenshots/track-menu.png) |
+| ![YouTube Music results with orange download arrows](screenshots/online-search.png) | ![The Download audio action directly under the song title and handle](screenshots/track-menu.png) |
 
 | [Choose Opus, M4A or AAC](screenshots/youtube-offer.png) | [Play the local copy](screenshots/youtube-saved.png) |
 | :---: | :---: |
 | ![Opus selected at 128 kbps with Save to Music and Choose location](screenshots/youtube-offer.png) | ![The saved Opus file shows 48 kHz stereo audio and Play now](screenshots/youtube-saved.png) |
 
+Choose **Run in background** to close the progress dialog and keep saving. Open the [download manager](ONLINE.md#manage-downloads) with the arrow at the top of Online.
+
 **Fast Download** starts off. Suna remembers your choice for eligible Opus and M4A files. The [transfer screen](ONLINE.md#download-speed) shows the measured speed and, when the size is known, the estimated time left. The rate below comes from a simulated transfer.
 
 | [Turn on Fast Download](screenshots/fast-offer.png) | [Follow the transfer](screenshots/download-progress.png) |
 | :---: | :---: |
-| ![Fast Download on for an M4A recording](screenshots/fast-offer.png) | ![Download progress with a speed of 94.7 KB per second and three seconds left](screenshots/download-progress.png) |
+| ![Fast Download on for an M4A recording](screenshots/fast-offer.png) | ![Current transfer speed, estimated time left and the Run in background button](screenshots/download-progress.png) |
 
 If the service declines the file, [try AAC](ONLINE.md#if-a-file-is-declined-after-save) when offered and confirm the new save.
 
@@ -46,9 +64,9 @@ Inside the **Audius** tab, the **Downloads** filter shows artist-enabled origina
 
 The [online welcome](screenshots/online-welcome.png) and catalog entry point are Android 14 captures before a search. The radio, calendar and lyrics screens below use a synthetic collection on Android 12.
 
-| [Online music](screenshots/online-search.png) | [Song radio on this device](screenshots/local-radio.png) | [Play a day](screenshots/calendar.png) |
+| [Online music](screenshots/online-nav.png) | [Song radio on this device](screenshots/local-radio.png) | [Play a day](screenshots/calendar.png) |
 | :---: | :---: | :---: |
-| ![YouTube Music and Audius tabs with Discover and a global chart](screenshots/online-search.png) | ![Four recommendations with artist and genre matches](screenshots/local-radio.png) | ![December heat map with December 16 selected and Play this day](screenshots/calendar.png) |
+| ![YouTube Music and Audius tabs with Discover and a global chart](screenshots/online-nav.png) | ![Four recommendations with artist and genre matches](screenshots/local-radio.png) | ![December heat map with December 16 selected and Play this day](screenshots/calendar.png) |
 
 **Other versions** explains whether the current position will carry over. **Suggested for this mix** shows what the suggestions have in common with a playlist. Neither screen starts playback as you browse.
 

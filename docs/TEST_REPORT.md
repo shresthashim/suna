@@ -2,6 +2,7 @@
 
 Start with the [Android playback checks](COMPATIBILITY.md) for comparable results across versions. The dated checkpoints below record what changed and which checks ran at each stage. Test totals grew as new cases were added.
 
+- [Suna 1.4.0 on GitHub](#suna-140-on-github) · [Signed updates](#signed-updates-from-130) · [Mobile links](#mobile-downloads-for-suna-140)
 - [Mixes, playback and downloads on Android](#mixes-playback-and-downloads-on-android) · [Live catalog and CC0 checks](#live-catalog-and-cc0-checks) · [Screen-off playback](#screen-off-playback-on-android-14)
 - [Suna 1.3.0 on GitHub](#suna-130-on-github) · [Signed updates](#signed-updates-from-122) · [Mobile links](#mobile-downloads-for-suna-130) · [Discovery, autoplay and transfers on Android](#discovery-autoplay-and-transfers-on-android) · [Live music and file checks](#live-music-and-file-checks)
 - [Suna 1.2.2 on GitHub](#suna-122-on-github) · [Signed updates](#signed-updates-from-121) · [Mobile links](#mobile-downloads-for-suna-122) · [Download recovery on Android](#download-recovery-on-android) · [Live file requests](#live-file-requests-and-aac)
@@ -13,6 +14,26 @@ Start with the [Android playback checks](COMPATIBILITY.md) for comparable result
 - [Permissions and recovery](#permissions-document-selection-and-storage-recovery) · [Limited access](#guidance-for-limited-libraries) · [SD cards](#removable-storage) · [Changing media IDs](#reconnecting-a-card-on-android-81)
 - [Mixed playlists](#mixed-playlist-editing) · [Shuffle and Play next](#play-next-during-shuffle) · [Power and interruptions](#power-interruptions-and-output)
 - [Large collections](PERFORMANCE.md#runtime-pass) · [Startup measurements](PERFORMANCE.md) · [Release checks](RELEASE.md)
+
+## Suna 1.4.0 on GitHub
+
+[Stable APK](https://github.com/shresthashim/suna/releases/download/v1.4.0/suna.apk) · [Source `c8be2e6`](https://github.com/shresthashim/suna/commit/c8be2e6a447a66e160c6440c7accc0870fc9fbbb) · [Release notes](https://github.com/shresthashim/suna/releases/tag/v1.4.0) · [Android checks](#mixes-playback-and-downloads-on-android)
+
+The [app changes](https://github.com/shresthashim/suna/pull/83) merged on 2 January 2027. The signed APK is `com.suna.player` version 1.4.0, code 10, **3,664,461 bytes**. The [GitHub verifier](../tools/verify_github.py) confirmed the version, optimized manifest, source revision, native alignment, update capabilities and expected certificates from API 26 through 37.
+
+```text
+4db89687a07689edebafd8da564b16ba5482957986181ee5e46e10bcdb27a58a  suna.apk
+```
+
+The [pre-merge build](https://github.com/shresthashim/suna/actions/runs/53269588200) passed 27 core and 173 app JVM tests, 52 repository checks, lint, profile validation and package inspection. The local build on the merge commit produced a 3,654,053-byte unsigned APK and an 8,222,396-byte Android App Bundle. Both passed inspection. The [startup and baseline profiles](PERFORMANCE.md#suna-140-playback-profiles) matched the minified profile APK. The dependency inventory contained 146 release coordinates.
+
+### Signed updates from 1.3.0
+
+The [in-place update test](../tools/upgrade_test.py) starts with the published 1.3.0 APK, skips onboarding, creates a playlist and installs the signed 1.4.0 APK over it. It checks the Android UID, offline default, playlist, onboarding and autoplay setting after restart. The Android 14 and 17 jobs also switch to airplane mode for the Discover retry, saved languages, Made for You entry, Wi-Fi preference and online opt-out.
+
+### Mobile downloads for Suna 1.4.0
+
+The [website checks](WEBSITE.md#check-a-change) exercise the two APK buttons, three descriptions, both phone edges, keyboard and pointer controls, screenshot dimensions and script-free fallback. The mobile download check compares the bytes of each file with the signed APK.
 
 ## Mixes, playback and downloads on Android
 

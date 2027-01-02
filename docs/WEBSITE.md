@@ -2,13 +2,13 @@
 
 [Visit the landing page](https://shresthashim.github.io/suna/) · [Browse the source](../site/) · [Download the Android APK](https://github.com/shresthashim/suna/releases/latest/download/suna.apk)
 
-The first screen introduces YouTube Music, background playback and offline downloads. The feature tour includes the [language mix and autoplay queue](GALLERY.md#discover-and-keep-listening), Audius and the local library. **How to stream** shows where to enable online music in Suna. The website has no search backend. Its requests stay on the Pages site until a visitor follows an external link.
+The first screen introduces YouTube Music, background playback and offline downloads. The feature tour includes [daily mixes and the waveform](GALLERY.md#daily-mixes-and-player-controls), [background downloads](ONLINE.md#manage-downloads), the [language mix and autoplay queue](GALLERY.md#discover-and-keep-listening), Audius and the local library. **How to stream** shows where to enable online music in Suna. The website has no search backend. Its requests stay on the Pages site until a visitor follows an external link.
 
 ## Preview locally
 
 The **Save songs offline** feature shows the [YouTube Music format chooser](screenshots/youtube-offer.png) from an Android 14 test with synthetic audio. The [site copy](../site/assets/youtube-offer.png) ships with the static page. It shows Opus, M4A and AAC without contacting a provider.
 
-The FAQ shows language choices, **Fast Download**, transfer speed and estimated time left. The [Android captures](GALLERY.md#search-and-save-to-your-phone) use synthetic media. Keep live timings in the [test record](TEST_REPORT.md#live-music-and-file-checks) with file size and network conditions. They vary by server and connection.
+The desktop tour keeps the phone in view beside the selected feature. On small screens each image follows its explanation. The hero and search description stay fixed across this release. The FAQ shows language choices, **Fast Download**, transfer speed and estimated time left. The [Android captures](GALLERY.md#search-and-save-to-your-phone) use synthetic media. Keep live timings in the [test record](TEST_REPORT.md#live-music-and-file-checks) with file size and network conditions. They vary by server and connection.
 
 Serve the directory over HTTP so the browser can load the SVG symbols and captions from the same origin. There is no build step.
 
@@ -30,7 +30,7 @@ npm --prefix tools run check:site -- http://127.0.0.1:8000/ chromium
 
 To check another engine, replace `chromium` in the last two commands with `firefox` or `webkit`. To check a deployment, replace the local URL with `https://shresthashim.github.io/suna/`. Keep the trailing slash. You can also set `BROWSER_PATH` to the full path of an installed Chrome or Chromium executable and skip the browser installation step for Chromium.
 
-Also check the phone edges visually, scan the release QR code from the desktop layout and download the APK from the mobile layout in a signed-out browser. Check that both download buttons reach the current release asset. The automatic checks inspect both links, the feature previews and the FAQ screenshots without downloading the app.
+Also check the phone edges visually, scan the release QR code from the desktop layout and download the APK from the mobile layout in a signed-out browser. Check that both download buttons reach the current release asset. The browser checks cover both links, all three descriptions, each preview’s dimensions and the FAQ screenshots without downloading the app. The repository tests also check that each control icon resolves in the SVG file.
 
 ## Publish after merging
 

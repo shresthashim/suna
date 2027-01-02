@@ -57,7 +57,14 @@ async function checkControls(page) {
       return image.complete && image.naturalWidth > 0;
     });
     assert.equal(await current.count(), 1);
-    const preview = await current.locator('img').boundingBox();
+    const image = current.locator('img');
+    const source = await image.getAttribute('src');
+    const [declared, decoded] = await image.evaluate(img => [
+      [Number(img.getAttribute('width')), Number(img.getAttribute('height'))],
+      [img.naturalWidth, img.naturalHeight],
+    ]);
+    assert.deepEqual(declared, decoded, source + ' needs the dimensions of the Android capture');
+    const preview = await image.boundingBox();
     assert.ok(preview && preview.x >= 0 && preview.x + preview.width <= page.viewportSize().width);
     if (await current.locator('.receipt').count()) {
       const frame = await current.locator('.receipt').boundingBox();
@@ -95,6 +102,12 @@ async function checkControls(page) {
   assert.match(faq, /estimated time left/);
   assert.match(faq, /Infinite autoplay/);
   assert.match(faq, /Recommended songs/);
+  assert.match(faq, /Made for You/);
+  assert.match(faq, /Run in background/);
+  assert.doesNotMatch(faq, /keep Suna open/i);
+  assert.match(await page.locator('#transfers-text').textContent(), /Wi-Fi only/);
+  assert.match(await page.locator('#wave-text').textContent(), /waveform/);
+  assert.match(await page.locator('#daily-text').textContent(), /Made for You/);
   assert.match(await page.locator('#discover-text').textContent(), /Nepali and English/);
   assert.match(await page.locator('#autoplay-text').textContent(), /Play next/);
   assert.match(faq, /Try another format/);
@@ -133,6 +146,11 @@ async function run() {
     await checkLayout(page);
     assert.doesNotMatch(await page.locator('body').textContent(), /Find a download on Audius|SHA-?256/i);
     assert.equal(await page.getByRole('link', { name: 'Suna सुन, back to top' }).count(), 1);
+    const description = page.locator('meta[name="description"]');
+    assert.equal(await description.getAttribute('content'),
+      'Stream YouTube Music, discover songs in 20 languages and keep listening with infinite autoplay. Download songs for offline playback on Android. Free, with no ads.');
+    assert.equal(await page.locator('meta[property="og:description"]').getAttribute('content'),
+      'Stream YouTube Music on Android. Mix songs in up to three languages, try infinite autoplay and save music for offline listening. No ads or account.');
     const hero = await page.locator('.hero p').textContent();
     assert.equal(hero.trim(), 'Stream YouTube Music with the screen off. Save songs for offline listening. No accounts. No ads.');
     for (const width of [1440, 393, 320]) {

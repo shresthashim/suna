@@ -44,4 +44,13 @@
   <symbol id="infinity" viewBox="0 0 24 24">
     <path d="M12 12C9.8 9.1 8.4 7.5 6.5 7.5A4.5 4.5 0 0 0 6.5 16.5C10.2 16.5 13.8 7.5 17.5 7.5A4.5 4.5 0 0 1 17.5 16.5C15.6 16.5 14.2 14.9 12 12Z"/>
   </symbol>
+  <symbol id="transfers" viewBox="0 0 24 24">
+    <path d="M3 5H14M3 11H11M3 17H8M17 8V21M12 16L17 21L22 16"/>
+  </symbol>
+  <symbol id="daily" viewBox="0 0 24 24">
+    <path d="M2 8Q5 3 12 6T22 4M2 14Q5 9 12 12T22 10M2 20Q5 15 12 18T22 16"/>
+  </symbol>
+  <symbol id="wave" viewBox="0 0 24 24">
+    <path d="M2 10V14M6 6V18M10 3V21M14 9V15M18 5V19M22 10V14"/>
+  </symbol>
 </svg>
