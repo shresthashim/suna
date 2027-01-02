@@ -31,6 +31,14 @@ Concentric grooves read well on sleeves but resemble a target at launcher size. 
 | Motion | Press 120 ms, enter 240 ms, artwork 360 ms, system animation scale |
 | Accessibility | Named 48 dp controls, semantic selection and progress, scalable text, alternate actions for gestures. Verify truncation and contrast on-device |
 
+## Listening and discovery
+
+- Keep Online in the main navigation once enabled. Put the service switch and download queue in one row. Keep search and filters above the first song. Discovery and chart shortcuts belong on the landing view.
+- Keep rows still during a refresh. Show cover and text placeholders only when there is no list to keep. Honor reduced motion and Battery Saver.
+- Sample the album image once for both the player gradient and the accent. Preserve control contrast, respect the artwork color switch and keep the AMOLED canvas black. Missing covers use the selected theme.
+- Keep taps and gestures interchangeable. A drag up from the seek bar slows scrubbing. On artwork the same horizontal movement changes songs. Timed lyrics center the active line and yield to manual scrolling.
+- Give each pending song a visible state and a labeled action. A paused file says it will restart. Show file sizes, speed and time remaining only when known.
+
 ## Masters
 
 Run `python3 tools/identity.py` to rebuild vector sources and Android paths. Keep wordmarks unmodified and leave one letter height around the lockup where possible. The feature graphic uses the bundled [Plus Jakarta Sans](https://github.com/google/fonts/tree/main/ofl/plusjakartasans) under its included OFL. Review informed by [unslop, Damir Sokolovsky](https://heydamir.design/unslop), CC BY 4.0.
