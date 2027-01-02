@@ -134,4 +134,21 @@ if [[ "$API_LEVEL" == 34 ]]; then
     adb exec-out run-as com.suna.player cat "files/$screen.png" > "$RUNNER_TEMP/fixtures/$screen.png"
     file "$RUNNER_TEMP/fixtures/$screen.png" | grep -F 'PNG image data'
   done
+
+  # Interrupt a synthetic transfer and inspect the queue from a new process.
+  # The general suite and screenshots above must be complete before resetting this emulator.
+  adb shell am force-stop com.suna.player
+  adb shell pm clear com.suna.player | grep -Fx Success
+  restart='com.suna.player.DownloadTest#interruptedMusicSaveRestoresPausedWithoutReusingTheDocumentGrant'
+  for phase in prepare restore; do
+    result="$RUNNER_TEMP/download-$phase.txt"
+    adb shell am instrument -w -r --no-window-animation -e sunaRestart "$phase" -e class "$restart" \
+      com.suna.player.test/androidx.test.runner.AndroidJUnitRunner > "$result"
+    grep -Fxq 'INSTRUMENTATION_CODE: -1' "$result" && grep -Fxq 'OK (1 test)' "$result" || {
+      tail -40 "$result"
+      exit 1
+    }
+    adb shell am force-stop com.suna.player
+  done
+  echo 'Pending Music save reopened paused. Picker grant excluded. Opt-out cleared the journal.' | tee -a "$GITHUB_STEP_SUMMARY"
 fi

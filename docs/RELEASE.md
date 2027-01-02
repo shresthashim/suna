@@ -90,6 +90,10 @@ Use a test phone and non-personal media. Record the Android version, phone model
 
 If a step fails, use the [public report form](https://github.com/shresthashim/suna/issues/new?template=bug-report.yml) with a short description. Leave personal files, raw logs, identifiers and private paths out of reports.
 
+15. Open **Online → Downloads**. Queue a mix, pause one pending song, leave the app and check progress. Verify **Download on Wi-Fi only**, optional notifications, restart, cancellation and clearing history. Confirm that a failed save lets the next song start. Interrupt a save, reopen Downloads and check that only Music saves can return paused.
+16. Check **Made for You** with history on and off. Try device music in airplane mode. With connectivity, select a mood in **Discover**, scroll beyond 24 results and try a single language. Confirm there are no repeated rows.
+17. Play a file with a cover and timed lyrics. Swipe sideways and down on the artwork. Expand the mini-player by swiping up. Try the waveform at normal and fine speed, tap a lyric and scroll ahead. Repeat with artwork colors, gestures and motion off.
+
 ## Build and inspect locally
 
 Use the SDK and JDK from [the setup guide](../README.md#build-and-install). Add the Android command-line tools, platform tools and Build Tools 36.0.0 directories to `PATH`, plus Python 3 and GNU readelf. Use [Command-line Tools 20.0](PERFORMANCE.md#reproduce-a-profile) for `profgen print`. Obtain [Google bundletool 1.18.3](https://github.com/google/bundletool/releases/tag/1.18.3), verify its published digest and set `BUNDLETOOL` to the path of its all-in-one JAR.

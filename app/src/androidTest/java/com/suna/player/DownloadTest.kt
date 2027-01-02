@@ -191,6 +191,56 @@ class DownloadTest {
     }
 
 
+    @Test fun interruptedMusicSaveRestoresPausedWithoutReusingTheDocumentGrant() {
+        if (Build.VERSION.SDK_INT < 29) return
+        val phase = InstrumentationRegistry.getArguments().getString("sunaRestart")
+        val initial = runBlocking { app.settings.read() }
+        val queue = screen.runOnUiThread { app.downloads }
+        val pending = File(app.noBackupFilesDir, "pending-downloads")
+        val recording = youtubeResult("restartSong", "Morning", "Mira", "", 4, null)!!.copy(downloadable = true)
+        val file = Original(recording, OriginalType.M4a, 512_000, parallel = true)
+        val blocked: OriginalTransfer = { _, _, _ -> awaitCancellation() }
+        if (phase == "restore") {
+            assertTrue(initial[Pref.online])
+            screen.waitUntil(8_000) { queue.entries.value.isNotEmpty() }
+            val item = queue.entries.value.single()
+            assertEquals(TransferState.Paused, item.state)
+            assertTrue(item.inMusic)
+            assertEquals(recording.item.uri, item.song.item.uri)
+            assertEquals(recording.item.title, item.song.item.title)
+            assertEquals(OriginalType.M4a, item.song.format)
+            assertTrue(item.song.fast)
+            assertNull(item.original)
+            online(false)
+            screen.waitUntil(5_000) { queue.entries.value.isEmpty() && !pending.exists() }
+            return
+        }
+        val (document, uri) = newDocument()
+        try {
+            online(true)
+            screen.runOnIdle {
+                queue.clearFinished()
+                assertNotNull(queue.enqueue(file, null, { file }, blocked))
+                assertNotNull(queue.enqueue(original, uri, { original }, blocked))
+            }
+            screen.waitUntil(10_000) {
+                queue.entries.value.firstOrNull()?.active == true &&
+                    runCatching { decodePending(pending.readBytes()).single().item.uri == recording.item.uri }
+                        .getOrDefault(false)
+            }
+            assertEquals(0L, document.length())
+            if (phase == "prepare") return
+            online(false)
+            screen.waitUntil(5_000) { queue.entries.value.isEmpty() && !pending.exists() }
+        } finally {
+            if (phase != "prepare") {
+                screen.runOnUiThread { queue.clear() }
+                document.delete()
+                online(initial[Pref.online])
+            }
+        }
+    }
+
     @Test fun retryingAFailureCannotOverflowThePendingJournal() {
         if (Build.VERSION.SDK_INT < 29) return
         val initial = runBlocking { app.settings.read() }
