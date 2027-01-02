@@ -157,8 +157,16 @@ class AutoplayTest {
                 withContext(Dispatchers.Main) { engine.sleep(null, end = true) }
                 engine.await { it.queue.size == 2 && it.endOfTrack }
                 withContext(Dispatchers.Main) { engine.seek(21_200) }
-                engine.await { !it.playing && it.queue.size == 2 }
-                withContext(Dispatchers.Main) { assertFalse(player.playWhenReady) }
+                // Seeking can publish a transient buffering event with isPlaying=false.
+                // Wait for the one-shot timer itself to clear before inspecting the player.
+                val stopped = engine.await { !it.endOfTrack && !it.showPause }
+                assertEquals(manual, stopped.current)
+                assertEquals(listOf(songs.first(), manual), stopped.queue)
+                withContext(Dispatchers.Main) {
+                    assertFalse(player.playWhenReady)
+                    assertFalse(player.isPlaying)
+                    assertEquals(1f, player.volume, .01f)
+                }
             }
         } finally {
             cleanUp(app, initial, link, media)

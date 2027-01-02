@@ -232,6 +232,10 @@ class DownloadTest {
         exerciseSave(OriginalType.M4a, parallel = true)
     }
 
+    @Test fun fastDownloadRetriesOneCompleteM4aWithoutForgettingThePreference() {
+        exerciseSave(OriginalType.M4a, parallel = true, rejectParts = true)
+    }
+
     @Test fun fastDownloadSurvivesNewDialogsAndTheTransferShowsRateAndTime() {
         val initial = runBlocking { app.settings.read() }
         val model = screen.runOnUiThread { ViewModelProvider(screen.activity)[Model::class.java] }
@@ -303,7 +307,9 @@ class DownloadTest {
         exerciseSave(OriginalType.Aac, declined = OriginalType.M4a)
     }
 
-    private fun exerciseSave(type: OriginalType, declined: OriginalType? = null, parallel: Boolean = false) {
+    private fun exerciseSave(
+        type: OriginalType, declined: OriginalType? = null, parallel: Boolean = false, rejectParts: Boolean = false,
+    ) {
         val youtube = type != OriginalType.Wave
         val first = declined ?: type
         val initial = runBlocking { app.settings.read() }
@@ -312,12 +318,14 @@ class DownloadTest {
         val model = screen.runOnUiThread { ViewModelProvider(screen.activity)[Model::class.java] }
         val activity = screen.activity
         val source = AudioFixture(parallel = true, withPlaylist = youtube, largeM4a = true)
+        if (rejectParts) source.rangeStatus = 416
         if (declined != null) source.status = 403
         // Simulate a stale result duration. The player returns the actual two-second clip.
         val result = if (youtube) youtubeResult(source.id, "Amber light", "Mira", "", 90, null)!!
             .copy(cover = null) else song
         val capture = when {
             declined != null -> "recover-" + declined.extension
+            rejectParts -> "single-retry"
             parallel -> "fast"
             type == OriginalType.Opus -> "youtube"
             youtube -> "m4a"
@@ -461,8 +469,10 @@ class DownloadTest {
                 assertArrayEquals(wave, bytes)
                 screen.onNodeWithText("PCM · 16-bit · 48 kHz · Stereo").assertIsDisplayed()
             }
-            assertEquals(if (youtube && !parallel) 1 else 0, source.fullRequests)
-            assertEquals(if (parallel) 2 else 0, source.parts.get())
+            assertEquals(if (youtube && (!parallel || rejectParts)) 1 else 0, source.fullRequests)
+            if (rejectParts) assertTrue(source.parts.get() in 1..2)
+            else assertEquals(if (parallel) 2 else 0, source.parts.get())
+            if (youtube) assertEquals(parallel, runBlocking { app.settings.read()[Pref.fastDownload] })
             if (type != OriginalType.Aac) assertEquals(0, source.manifests.get())
             if (receipt.inMusic) {
                 screen.waitUntil(15_000) { model.library.byId.containsKey(receipt.file.uri) }
