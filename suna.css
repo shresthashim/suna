@@ -78,7 +78,7 @@ button, label, summary { cursor: pointer; }
   top: 0;
   z-index: 3;
   border-bottom: 1px solid #ffffff14;
-  background: #100d0bf5;
+  background: var(--ink);
 }
 .bar, footer { font-size: .9375rem; font-weight: 600; color: #ddd6cf; }
 .bar { min-height: calc(var(--bar) - 1px); }
@@ -227,15 +227,14 @@ h1 {
   background: #111;
   box-shadow: 0 0 0 5px #080706;
 }
-.phone img:is([src$="discover.png"], [src$="online-search.png"], [src$="autoplay.png"]) {
+.phone img[width="576"] {
   object-fit: contain;
   object-position: center 40%;
   padding-top: 0;
 }
 /* Extend the status bar under the corner radius so the Android clock stays intact. */
-.phone img[src$="now-playing.webp"] { background-color: #543526; }
+.phone img[src$="waveform.png"] { background: linear-gradient(#452c22 10%, #111110 80%); }
 .phone img[src$="listen.webp"] { background-color: #452325; }
-.phone img[src$="lyrics-player.png"] { background-color: #442b21; }
 .phones .phone { position: absolute; }
 .phones .center { width: 37%; left: 31.5%; z-index: 1; }
 .phones .left, .phones .right { width: 33%; top: 11%; }
@@ -266,15 +265,15 @@ label { display: flex; align-items: center; }
   position: relative;
   display: flex;
   align-items: center;
-  gap: 18px;
-  min-height: 76px;
-  padding: 20px 32px 20px 0;
+  gap: 16px;
+  min-height: 64px;
+  padding: 16px 32px 16px 0;
   font-size: 1.25rem;
-  letter-spacing: -.025em;
+  letter-spacing: -.01em;
   line-height: 1.4;
-  font-weight: 650;
+  font-weight: 600;
 }
-.choices label svg { color: var(--soft); }
+.choices label svg { width: 24px; height: 24px; color: var(--soft); }
 .choices label::after {
   content: "";
   margin-left: auto;
@@ -290,12 +289,12 @@ label { display: flex; align-items: center; }
 .choices input:checked + label, .choices input:checked + label svg { color: var(--accent); }
 .choices input:checked + label::after { transform: rotate(135deg); border-color: currentColor; }
 input:not(:checked) + label + .feature, input:not(:checked) + label + figure { display: none; }
-.feature p { padding: 0 20px 24px 43px; }
+.feature p { padding: 0 20px 24px 40px; }
 #watch-demo {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  margin: -16px 0 16px 43px;
+  margin: -12px 0 16px 40px;
   min-height: 44px;
   font-weight: 650;
   color: var(--accent);
@@ -306,14 +305,21 @@ input:not(:checked) + label + .feature, input:not(:checked) + label + figure { d
   position: absolute;
   inset: 0 auto 0 0;
   width: 46%;
+}
+/* Keep the current phone visible as the listener reads the feature list. */
+.sleeve {
+  position: sticky;
+  top: var(--bar);
+  height: calc(100vh - var(--bar));
+  max-height: 880px;
   display: flex;
   align-items: center;
 }
-.preview::before {
+.sleeve::before {
   content: "";
   position: absolute;
   right: 0;
-  width: 86%;
+  width: min(86%, 85vh);
   aspect-ratio: 1;
   border-radius: 50%;
   background:
@@ -323,10 +329,10 @@ input:not(:checked) + label + .feature, input:not(:checked) + label + figure { d
   border: solid 2px #242120;
   box-shadow: inset 0 0 0 4px #111, 0 18px 32px #0006;
 }
-.preview .phone { width: min(60%, 278px); margin-left: 5%; }
+.preview .phone { width: min(60%, 278px, calc((100vh - var(--bar) - 48px) * .47)); margin-left: 5%; }
 .preview .receipt {
   position: relative;
-  width: min(76%, 340px);
+  width: min(76%, 340px, calc((100vh - var(--bar) - 48px) * .73));
   height: auto;
   filter: drop-shadow(0 18px 28px #0009);
 }
@@ -494,7 +500,7 @@ dialog p { margin-top: 16px; font-size: .9375rem; }
   .tour, .widgets { column-gap: 6%; }
   .phones { width: 75vw; }
   .tour { min-height: 690px; }
-  .preview .phone { width: 70%; margin-left: 0; }
+  .preview .phone { width: min(70%, calc((100vh - var(--bar) - 48px) * .47)); margin-left: 0; }
   .picker { gap: 8px; }
   .picker label, figcaption { font-size: .875rem; }
   .qr { margin-right: 0; }
@@ -512,10 +518,12 @@ dialog p { margin-top: 16px; font-size: .9375rem; }
   h2 { font-size: clamp(2.125rem, 6vw, 3rem); }
   .intro p { max-width: 30em; }
   .tour, .widgets { min-height: 0; display: block; }
-  .choices label, summary { font-size: 1.125rem; min-height: 66px; }
+  .choices label, summary { font-size: 1.125rem; min-height: 64px; }
   .feature p { padding: 0 0 20px; }
   #watch-demo { margin-left: 0; }
   .preview { position: relative; width: min(100%, 348px); margin: 8px auto 36px; }
+  .sleeve { position: relative; top: auto; height: auto; }
+  .preview .receipt { width: min(76%, 340px); }
   .preview .phone { width: 60%; margin-left: 5%; }
   .picker { width: 100%; max-width: 500px; margin-inline: auto; }
   .picker figure { position: static; grid-column: 1 / -1; grid-row: 3; width: 100%; translate: none; margin-top: 16px; }
