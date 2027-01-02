@@ -61,7 +61,7 @@ Turn on **Fast Download** in the format picker for eligible Opus and M4A files. 
 
 Watch the transfer speed below the progress bar. Suna estimates the time left once enough data arrives and the size is known. An AAC playlist can show a speed without a countdown. Speed depends on the source and your connection. If space is tight or the server cannot provide matching parts, Suna can use one request automatically.
 
-The progress indicator can restart once if a server cannot deliver matching parts or reports a temporary error. A restart can use extra data. Suna checks the same recording and format again before it saves anything. Opening the song menu never submits a search. [Compare single and parallel transfers](TEST_REPORT.md#live-file-requests-and-aac).
+The progress indicator can restart once if a server cannot deliver matching parts or reports a temporary error. A restart can use extra data. Suna checks the same recording and format again before it saves anything. Opening the song menu never submits a search. [Compare the same file with Fast Download on and off](TEST_REPORT.md#live-music-and-file-checks).
 
 ### Audius
 

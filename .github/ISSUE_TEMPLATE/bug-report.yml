@@ -16,6 +16,8 @@ body:
         - Finding files or granting access
         - Library, playlist imports or search
         - Local radio, versions or listening calendar
+        - Recommended songs or Discover languages
+        - Queue or infinite autoplay
         - Online search, streaming or lyrics
         - Saving or playing downloaded music
         - Sound, headphones or Bluetooth
@@ -29,7 +31,7 @@ body:
     id: steps
     attributes:
       label: What happened?
-      description: Tell us what you did, what you expected and what happened instead. For downloads, include the service, format and whether you used Save to Music or Choose location.
+      description: Tell us what you did, what you expected and what happened instead. For autoplay, mention local music or the streaming service. For downloads, include the service, format, Fast Download setting and save option.
       placeholder: |
         1. I opened a local MP4 and tapped Listen.
         2. I locked the screen.
@@ -41,7 +43,7 @@ body:
     attributes:
       label: Suna version
       description: Look in Settings → About Suna. If installation failed, use the version on the GitHub release page.
-      placeholder: 1.2.2
+      placeholder: 1.3.0
   - type: input
     id: android
     attributes:

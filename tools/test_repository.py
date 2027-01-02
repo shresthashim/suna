@@ -62,8 +62,12 @@ class RepositoryTest(unittest.TestCase):
         self.assertIn(f"placeholder: {version[1]}\n", template)
         self.assertEqual((ROOT / "docs/releases/latest.png").read_bytes(),
                          (ROOT / "site/assets/release-qr.png").read_bytes())
-        self.assertEqual((ROOT / "docs/screenshots/youtube-offer.png").read_bytes(),
-                         (ROOT / "site/assets/youtube-offer.png").read_bytes())
+        for name in ("youtube-offer", "online-search", "discover", "languages", "autoplay",
+                     "fast-offer", "download-progress"):
+            with self.subTest(capture=name):
+                self.assertIn(f'src="assets/{name}.png"', page)
+                self.assertEqual((ROOT / f"docs/screenshots/{name}.png").read_bytes(),
+                                 (ROOT / f"site/assets/{name}.png").read_bytes())
 
     def test_current_installation_links_use_the_stable_apk(self):
         # The test report separately links each historical APK to the measurements for that version.
