@@ -147,6 +147,25 @@ class LanguageMixTest {
         assertEquals(72, feed.pages.getValue(Nepali).size)
     }
 
+    @Test fun discoverCanPassTheSearchOffsetCeilingWithoutKeepingEveryPage() = runBlocking {
+        val offsets = mutableListOf<Int>()
+        val feed = DiscoverFeed(this, { true }, {}, { _, offset, _ ->
+            offsets += offset
+            OnlinePage((1..24).map { hit(offset + it) }, more = true, continuation = "next$offset")
+        }, { 0L })
+        feed.open(setOf("ne"))
+        feed.settled()
+        repeat(25) {
+            feed.more()
+            feed.settled()
+            assertTrue(feed.pages.getValue(Nepali).size <= DISCOVER_WINDOW)
+            assertTrue(feed.hasNext)
+        }
+        assertEquals((0..600 step 24).toList(), offsets)
+        assertEquals("Song 624", feed.pages.getValue(Nepali).last().item.title)
+        assertEquals(DISCOVER_WINDOW, feed.pages.getValue(Nepali).distinct().size)
+    }
+
     @Test fun duplicatePageStopsAndSwitchingMoodsDropsStaleWork() = runBlocking {
         var calls = 0
         val feed = DiscoverFeed(this, { true }, {}, { request, _, _ ->

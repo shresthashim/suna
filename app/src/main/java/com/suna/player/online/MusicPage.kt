@@ -110,14 +110,16 @@ internal fun musicQueue(json: JSONObject): List<StreamResult> =
 
 internal fun musicSongsPage(json: JSONObject, scope: Scope): OnlinePage {
     val shelf = json.firstNode("musicShelfRenderer") ?: json.firstNode("musicShelfContinuation")
-        ?: return OnlinePage()
-    val contents = shelf.optJSONArray("contents").objects()
+        ?: json.firstNode("appendContinuationItemsAction") ?: return OnlinePage()
+    val contents = (shelf.optJSONArray("contents") ?: shelf.optJSONArray("continuationItems")).objects()
     val token = (shelf.optJSONArray("continuations").objects().firstOrNull()
         ?.optJSONObject("nextContinuationData")?.str("continuation")
         ?: contents.lastOrNull()?.optJSONObject("continuationItemRenderer")?.firstNode("continuationCommand")?.str("token"))
         ?.takeIf { it.length in 1..4096 }
-    val rows = contents
-        .mapNotNull { it.optJSONObject("musicResponsiveListItemRenderer") }.take(RESULT_LIMIT)
+    // Cursors advance by a whole shelf. Keep the extra rows when a service returns more
+    // songs than the 24 initially displayed in Discover.
+    val rows = contents.asSequence().mapNotNull { it.optJSONObject("musicResponsiveListItemRenderer") }
+        .take(MIX_LIMIT).toList()
     val result = if (scope == Scope.Songs || scope == Scope.Videos) {
         OnlinePage(songs = rows.mapNotNull { it.musicRow("", "") }.distinctBy { it.item.uri })
     } else OnlinePage(lists = rows.mapNotNull { it.collection(scope) }.distinctBy { it.id })

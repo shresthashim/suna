@@ -83,11 +83,14 @@ internal class DiscoverFeed(
                 val previous = results[language]?.takeIf { language in append }
                 try {
                     val query = mood?.search(language) ?: language.search
-                    val found = cache.load(query, previous, refresh)
+                    if (previous == null && language !in results) {
+                        cache.lastGood(query)?.let { results = results + (language to it) }
+                    }
+                    val found = cache.load(query, previous, refresh, rolling = true)
                     ensureActive()
                     if (!enabled()) return@request
-                    val oldCount = previous?.page?.songs?.size ?: 0
-                    val added = found.page.songs.drop(oldCount)
+                    val earlier = previous?.page?.songs.orEmpty().mapTo(hashSetOf()) { it.item.uri }
+                    val added = found.page.songs.filter { it.item.uri !in earlier }
                     // Do not spin through endless empty/duplicate pages from a broken catalog.
                     if (previous != null && added.isEmpty()) exhausted[language] = true
                     if (added.isNotEmpty()) remember(added)

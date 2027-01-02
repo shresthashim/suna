@@ -6,6 +6,9 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.delay
+import java.net.SocketTimeoutException
+import java.net.ConnectException
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
 
@@ -17,11 +20,33 @@ internal data class SearchResults(
     val offset: Int = 0,
     val position: ResultPosition = ResultPosition(),
 ) {
-    fun append(next: OnlinePage): SearchResults {
+    fun append(next: OnlinePage, rolling: Boolean = false): SearchResults {
         val nextOffset = offset + RESULT_LIMIT
         val advanced = page.continuation == null || next.continuation != page.continuation
-        val combined = page.append(next).copy(more = advanced && next.more && nextOffset < 480)
-        return copy(page = combined, offset = nextOffset)
+        val combined = page.append(next)
+        val more = advanced && next.more && (rolling || nextOffset < 480)
+        // Discover keeps the visible tail and the provider cursor. A long scroll must not
+        // accumulate an unbounded library or stop at the ordinary Search offset limit.
+        val songs = if (rolling && combined.songs.size > DISCOVER_WINDOW)
+            combined.songs.takeLast(DISCOVER_WINDOW) else combined.songs
+        return copy(page = combined.copy(songs = songs, more = more), offset = nextOffset)
+    }
+}
+
+internal const val DISCOVER_WINDOW = 360
+
+/** Only idempotent catalog reads. Never repeat a denial, missing result or rate limit. */
+internal suspend fun <T> catalogRead(enabled: () -> Boolean, fetch: suspend () -> T): T {
+    if (!enabled()) throw CatalogError(403)
+    return try {
+        fetch()
+    } catch (error: IOException) {
+        val brief = error is SocketTimeoutException || error is ConnectException ||
+            error is CatalogError && error.status in setOf(408, 500, 502, 503, 504)
+        if (!brief || !enabled()) throw error
+        delay(600)
+        if (!enabled()) throw CatalogError(403)
+        fetch()
     }
 }
 
@@ -47,10 +72,17 @@ internal class SearchCache(
 
     private fun prune() {
         val instant = now()
-        entries.values.removeAll { instant - it.created !in 0 until LIFETIME_MS }
+        entries.values.removeAll { instant - it.created !in 0 until RETAIN_MS }
     }
 
     fun cached(search: Discovery.Search): SearchResults? {
+        if (!enabled()) return null
+        prune()
+        return entries[search]?.takeIf { now() - it.created < LIFETIME_MS }?.results
+    }
+
+    /** Visible during an in-session refresh or a transient outage. Never suppress a fresh request. */
+    fun lastGood(search: Discovery.Search): SearchResults? {
         if (!enabled()) return null
         prune()
         return entries[search]?.results
@@ -63,6 +95,7 @@ internal class SearchCache(
         search: Discovery.Search,
         previous: SearchResults? = null,
         refresh: Boolean = false,
+        rolling: Boolean = false,
     ): SearchResults {
         if (!enabled()) throw CatalogError(403)
         val offset = previous?.let { it.offset + RESULT_LIMIT } ?: 0
@@ -78,10 +111,12 @@ internal class SearchCache(
         val timestamp = entries[search]?.takeIf { it.results === previous }?.created
         val work = scope.async(start = CoroutineStart.LAZY) {
             try {
-                val found = withTimeoutOrNull(20_000) { discover(search, offset, token) } ?: throw SearchTimeout()
+                val found = withTimeoutOrNull(20_000) {
+                    catalogRead(enabled) { discover(search, offset, token) }
+                } ?: throw SearchTimeout()
                 ensureActive()
                 if (!enabled()) throw CatalogError(403)
-                val results = previous?.append(found) ?: SearchResults(found)
+                val results = previous?.append(found, rolling) ?: SearchResults(found)
                 prune()
                 entries[search] = Entry(results, timestamp ?: now())
                 while (entries.size > MAX_QUERIES || entries.values.sumOf { it.results.page.count } > MAX_RESULTS) {
@@ -119,5 +154,6 @@ internal class SearchCache(
         const val MAX_RESULTS = 1_200
         const val MAX_FLIGHTS = 4
         const val LIFETIME_MS = 5 * 60 * 1000L
+        const val RETAIN_MS = 30 * 60 * 1000L
     }
 }

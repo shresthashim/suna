@@ -134,7 +134,7 @@ internal fun DiscoverScreen(feed: DiscoverFeed = ui.discover) {
                     layout.totalItemsCount - 4
             }
         }
-        LaunchedEffect(nearEnd, songs.size, more, buffered) {
+        LaunchedEffect(nearEnd, songs.size, more, buffered, busy) {
             if (nearEnd && more && !busy && feed.failed.isEmpty()) advance()
         }
         LazyColumn(Modifier.widthIn(max = 800.dp).fillMaxSize(), state, contentPadding = PaddingValues(bottom = 32.dp)) {

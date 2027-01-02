@@ -150,7 +150,7 @@ internal class OnlineSearch(
                 return
             }
         }
-        results = SearchResults(OnlinePage())
+        results = (target as? Discovery.Search)?.let(cache::lastGood) ?: SearchResults(OnlinePage())
         load()
     }
 
@@ -170,7 +170,7 @@ internal class OnlineSearch(
                 else {
                     val offset = prior?.let { it.offset + RESULT_LIMIT } ?: 0
                     val next = withTimeoutOrNull(20_000) {
-                        discover(target, offset, prior?.page?.continuation)
+                        catalogRead(enabled) { discover(target, offset, prior?.page?.continuation) }
                     } ?: throw SearchTimeout()
                     prior?.append(next) ?: SearchResults(next)
                 }

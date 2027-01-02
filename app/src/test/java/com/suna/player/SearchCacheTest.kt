@@ -27,6 +27,53 @@ class SearchCacheTest {
         continuation = next,
     )
 
+    @Test fun expiredPagesOnlyAppearAsFallbackAndAreNeverKeptAfterOptOut() = runBlocking {
+        val cache = cache { _, _, _ -> page("Song") }
+        val initial = cache.load(songs)
+        time += 5 * 60_000
+        assertNull(cache.cached(songs))
+        assertSame(initial, cache.lastGood(songs))
+        allowed = false
+        assertNull(cache.lastGood(songs))
+        allowed = true
+        time += 25 * 60_000
+        assertNull(cache.lastGood(songs))
+    }
+
+    @Test fun oneTransientRetryKeepsTheSameRequestAndNeverRepeatsDenials() = runBlocking {
+        var status = 503
+        val cache = cache { _, _, _ ->
+            if (calls.size != 2) throw CatalogError(status)
+            page("OK")
+        }
+        assertEquals("audius:OK", cache.load(songs).page.songs.single().item.uri)
+        assertEquals(2, calls.size)
+        assertEquals(calls.first(), calls.last())
+        for (code in listOf(401, 403, 404, 410, 429)) {
+            status = code
+            val before = calls.size
+            assertTrue(runCatching { cache.load(albums) }.isFailure)
+            assertEquals(before + 1, calls.size)
+        }
+        status = 502
+        val before = calls.size
+        assertTrue(runCatching { cache.load(albums) }.isFailure)
+        assertEquals(before + 2, calls.size)
+    }
+
+    @Test fun optOutWhileWaitingForAServiceCancelsTheSecondAttempt() = runBlocking {
+        val first = CompletableDeferred<Unit>()
+        val cache = cache { _, _, _ ->
+            first.complete(Unit)
+            throw CatalogError(503)
+        }
+        val work = async { runCatching { cache.load(songs) } }
+        first.await()
+        allowed = false
+        assertTrue(work.await().isFailure)
+        assertEquals(1, calls.size)
+    }
+
     @Test fun tabsRestoreTheExactLoadedPagesAndScrollWithoutContactingTheProvider() = runBlocking {
         val cache = cache { request, offset, _ -> when {
             request == albums -> OnlinePage(lists = listOf(OnlineMix("L", "Rain", "Test", 4)))

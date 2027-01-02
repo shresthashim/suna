@@ -61,6 +61,18 @@ class MusicCatalogTest {
         assertTrue(musicSongsPage(JSONObject(), Scope.Songs).songs.isEmpty())
     }
 
+    @Test fun searchCursorsKeepTheWholeShelfAndBothContinuationLayouts() {
+        val rows = Array(30) { index -> item(index.toString().padStart(11, '0'), "Track $index", "Mira • 3:12") }
+        val first = musicSongsPage(page(*rows), Scope.Songs)
+        assertEquals(30, first.songs.size)
+        val items = JSONArray().put(node("musicResponsiveListItemRenderer", item(second, "Rain", "Mira • 3:07")))
+            .put(node("continuationItemRenderer", node("continuationCommand", node("token", "after"))))
+        val appended = musicSongsPage(node("appendContinuationItemsAction", node("continuationItems", items)), Scope.Songs)
+        assertEquals("after", appended.continuation)
+        assertEquals("Rain", appended.songs.single().item.title)
+        assertEquals(31, first.append(appended).songs.size)
+    }
+
     @Test fun distinctAlbumsArtistsAndPlaylistsUseOnlyValidatedBrowseIds() {
         fun link(value: String) = item("", "Echo", "Independent")
             .put("navigationEndpoint", node("browseEndpoint", node("browseId", value)))
