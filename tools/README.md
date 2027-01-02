@@ -46,13 +46,20 @@ gh workflow run device.yml --ref main -f suite=tests -f api=34
 gh workflow run device.yml --ref main -f suite=tests -f api=26
 ```
 
-For a fresh startup and playback profile, [select profile collection on API 34](../docs/PERFORMANCE.md#collect-profiles-on-github).
+For a fresh startup and playback profile, [select profile collection on API 34](../docs/PERFORMANCE.md#collect-profiles-on-github). Choose **benchmark** on API 34 to collect minified cold and warm startup and library frames. The workflow exports only validated numeric data. Choose **screenoff** to lock the emulator and exercise 20 minutes of listening. Device checks stay separate from ordinary builds.
+
+```sh
+gh workflow run device.yml --ref main -f suite=benchmark -f api=34
+gh workflow run device.yml --ref main -f suite=screenoff -f api=34
+```
 
 Choose API 26, 28, 29, 34 or 37. API 28 uses the stable Google APIs image. The other targets use AOSP, including Android 17 on API 37.0. On API 29 and later, the job first saves and plays synthetic Opus, M4A and WAV recordings without granting library access. It also checks AAC recovery after separate Opus and M4A refusals. It then runs the entire suite. On API 29, the 10,000-row library and recovery tests run in a fresh process on the same emulator with its 16 MiB heap. The [report checker](device_report.py) requires both logs and every expected test exactly once across the two runs.
 
-The standard suite exercises autoplay with local WAV files and three in-memory HLS playlists. It plays real AAC test frames, then disables online music during the next related-song lookup. Language discovery uses fixed responses and counts requests when switching filters.
+The standard suite exercises autoplay with local WAV files and three in-memory HLS playlists. It plays real AAC test frames, then disables online music during the next related-song lookup. Language and mood discovery use fixed responses and count requests when switching filters and loading later pages. Android 14 also checks a waveform built from the decoded signal in [player.m4a](../app/src/androidTest/assets/player.m4a), with the project’s own artwork embedded by [make_codec_samples.py](make_codec_samples.py).
 
-API 34 saves the synthetic Compose search, Discover, language picker, queue, song menu, download offers, progress, recovery prompts and receipts in `suna-test-screens` for two days. Capture is off by default and only includes the named test content.
+API 34 checks Wi-Fi gating on the disposable emulator. After the main suite, a separate pair of instrumentation sessions exercises a progress notification, cancels through its action, leaves a new save active, restarts the app and verifies the paused entry. Download destinations from the system picker must stay out of the journal.
+
+API 34 saves the synthetic Compose search, Discover, daily mixes, language picker, player, timed lyrics, queue, song menu, download manager, format offers, progress, recovery prompts and receipts in `suna-test-screens` for two days. Capture is off by default and only includes the named test content.
 
 To test a reviewed topic branch, replace `main` with its pushed branch name. Inspect each job in [Actions](https://github.com/shresthashim/suna/actions) and include links to the relevant runs in the pull request.
 
