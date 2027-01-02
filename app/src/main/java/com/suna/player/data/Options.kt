@@ -39,6 +39,7 @@ object Pref {
     val history = flag("record", true)
     val dailyReplay = flag("dailyReplay")
     val online = flag("online")
+    val fastDownload = flag("fastDownload")
     val skip = number("seekStep", 10)
     val pauseOnLoss = flag("pauseOnLoss")
     val smart = flag("smartShuffle")
