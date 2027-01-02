@@ -21,13 +21,29 @@ Open **Search → Online → YouTube Music → Discover**. Your first mix includ
 - **Play all** starts the mix. The three icons beside it shuffle the mix, add it to the queue or save a playlist. A song’s download arrow opens the format picker.
 - **Refresh** checks all your languages again. If one search fails, **Try again** checks only the missing results. Other languages stay available.
 
-Each language uses a public music search. Language matches can vary. Suna sorts the results on your phone using online favorites, familiar artists and, when you allow history, prior plays. The mix can change each day. **Home → Recommended songs** uses your device library and works offline.
+### Where recommended songs come from
+
+| Where you listen | Where Suna finds the music |
+| --- | --- |
+| **Home → Recommended songs** | Accessible songs and music videos on your device, including indexed downloads. This works offline. |
+| **YouTube Music → Discover** | YouTube Music search results. You can play these songs without having them on your phone. |
+| **Infinite autoplay** | Music from the same source as the last song in your queue. A downloaded file played from the library counts as device music. |
+
+For a Nepali mix, tap **Nepali** to hear just those results. To make Nepali your only saved choice, leave **नेपाली** selected in **Languages**, clear the other selections and tap **Apply**.
+
+With Nepali, English and Hindi selected, Suna asks YouTube Music for “Nepali songs”, “English pop hits” and “Hindi songs”. Each search has its own five-minute cache. Suna keeps results between 30 seconds and 15 minutes long. A bilingual recording or a song in another language can appear because [the searches](../app/src/main/java/com/suna/player/online/LanguageMix.kt) rely on catalog matches.
+
+Suna builds **For you** on your phone. It uses your YouTube Music favorites in Suna and, if history is on, your plays from that service. It favors unfamiliar songs by artists you like, removes duplicates and alternates languages for up to 24 songs. The order can change daily. In [one three-language test](TEST_REPORT.md#live-music-and-file-checks), each search contributed eight songs.
+
+Home [ranks your device music](../app/src/main/java/com/suna/player/data/Recommendations.kt) using artist and genre matches. Suna keeps the two sets of preferences separate. Your Google account and YouTube watch history play no part. [What leaves the phone](#what-leaves-the-phone)
 
 ## Infinite autoplay
 
 Turn on **Infinite autoplay** in **Queue** or **Settings → Playback**. The setting starts off. While the last song plays, Suna prepares one suggestion. The queue marks it **Autoplay**. Use **Play next** to put your own song first. Removing the suggestion stops the extension for that song. Turning the switch off lets the current track finish.
 
-Device music continues with accessible songs or music videos on the phone. A stream continues with related music from the same service and uses data. A regular video does not start a music mix. Repeat, A–B loops and **End of track** take priority. A timed sleep stops playback at its deadline. If a service is unavailable or there’s no other song, the queue ends normally.
+Device music continues with accessible songs or music videos on the phone. A stream continues with related music from the same service and uses data. For example, Suna asks YouTube Music for songs related to the current recording’s ID. It tries to avoid the last 24 queue entries. Autoplay can lead to a different language even when you start in a Nepali mix.
+
+A regular video does not start a music mix. Repeat, A–B loops and **End of track** take priority. A timed sleep stops playback at its deadline. If a service is unavailable or there’s no other song, the queue ends normally.
 
 ## When playback is unavailable
 

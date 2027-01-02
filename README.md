@@ -48,7 +48,7 @@ Start with **YouTube Music → Discover**. Your first **For you** mix brings Nep
 
 Turn on **Queue → Infinite autoplay** to keep listening after your last song. Suna suggests one track at a time from the same service or your device. **Play next** takes priority. Remove a suggestion to finish the queue, or use the sleep timer to stop at the end of the song.
 
-**Offline?** Open **Home → Recommended songs**. Suna ranks music on your phone using favorites and, if enabled, listening history. [How recommendations work](docs/ONLINE.md#discover-songs-by-language) · [Autoplay controls](docs/ONLINE.md#infinite-autoplay)
+**Offline?** Open **Home → Recommended songs**. Suna ranks music on your phone using favorites and, if enabled, listening history. [How recommendations work](docs/ONLINE.md#where-recommended-songs-come-from) · [Autoplay controls](docs/ONLINE.md#infinite-autoplay)
 
 ## Save a song to your phone
 
