@@ -22,9 +22,9 @@ Choose [`suna.apk`](https://github.com/shresthashim/suna/releases/latest/downloa
 
 [Website](https://shresthashim.github.io/suna/) · [Online music](#listen-beyond-your-library) · [Six widgets](#six-home-screen-widgets) · [Gallery](docs/GALLERY.md) · [Build](#build-and-install) · [Tests](docs/TEST_REPORT.md)
 
-| Home | Now playing | Library |
+| Home | Online | Library |
 | :---: | :---: | :---: |
-| [![Home with साँझ featured on a record sleeve](docs/screenshots/home.webp)](docs/screenshots/home.webp) | [![Amber Light with artwork colors and playback controls](docs/screenshots/now-playing.webp)](docs/screenshots/now-playing.webp) | [![A grid of music and video covers](docs/screenshots/library.webp)](docs/screenshots/library.webp) |
+| [![Home with साँझ featured on a record sleeve](docs/screenshots/home.webp)](docs/screenshots/home.webp) | [![Online search, Discover, Made for You and the download manager](docs/screenshots/online-nav.png)](docs/screenshots/online-nav.png) | [![A grid of music and video covers](docs/screenshots/library.webp)](docs/screenshots/library.webp) |
 
 ## Listen beyond your library
 
@@ -135,7 +135,7 @@ A filename alone doesn’t tell you the codec. Open **File details** to inspect 
 
 | Search online | Build a local radio mix | Replay a day |
 | :---: | :---: | :---: |
-| [![YouTube Music, Audius, Discover and the global chart](docs/screenshots/online-search.png)](docs/ONLINE.md) | [![On-device radio suggestions with reasons](docs/screenshots/local-radio.png)](docs/FEATURES.md#rediscover-your-library) | [![Listening calendar with a day selected](docs/screenshots/calendar.png)](docs/GALLERY.md#search-rediscover-and-replay) |
+| [![Search results on YouTube Music with download and playback options](docs/screenshots/online-search.png)](docs/ONLINE.md) | [![On-device radio suggestions with reasons](docs/screenshots/local-radio.png)](docs/FEATURES.md#rediscover-your-library) | [![Listening calendar with a day selected](docs/screenshots/calendar.png)](docs/GALLERY.md#search-rediscover-and-replay) |
 
 - **Build a mix around one song.** Tap **⋯ → Song radio** on a local track. See why each recording fits, skip a suggestion, then play the mix or save a playlist. Tap **+** in a playlist for suggestions from your own library.
 - **Bring your playlists.** Review M3U, M3U8, CSV or TSV files. Choose between recordings with the same name and see which songs are missing before saving.

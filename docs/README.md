@@ -18,7 +18,7 @@
 | [Architecture](ARCHITECTURE.md) · [Toolchain](TECH_STACK.md) | Modules, the playback session, Room, MediaStore and build versions |
 | [Engineering review](ENGINEERING_REVIEW.md) | Changes in search, offline saves, queue recovery and build verification |
 | [Product brief](PRODUCT_SPEC.md) · [Design system](DESIGN_SYSTEM.md) | Listening journeys, visual identity, accessibility and layout decisions |
-| [Test record](TEST_REPORT.md) · [Performance](PERFORMANCE.md) | What ran, where it ran, raw measurements and how to reproduce them |
+| [Test record](TEST_REPORT.md#suna-140-on-github) · [Performance](PERFORMANCE.md) | What ran, where it ran, raw measurements and how to reproduce them |
 | [Developer tools](../tools/README.md) · [Website](WEBSITE.md) | Local checks, fixtures, browser tests and Pages publishing |
 
 ## Project maintenance
