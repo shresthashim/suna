@@ -24,6 +24,7 @@ import com.suna.player.design.SunaTheme
 import com.suna.player.online.*
 import com.suna.player.playback.SessionLink
 import com.suna.player.ui.*
+import com.suna.player.downloads.*
 import java.io.File
 import java.io.IOException
 import java.nio.ByteBuffer
@@ -70,6 +71,138 @@ class DownloadTest {
         app.settings.set(Pref.online, value)
         withTimeout(8_000) { app.settings.values.first { it?.get(Pref.online) == value } }
         Unit
+    }
+
+    @Test fun savingInTheBackgroundOutlivesTheDialogAndNeverReusesAPickerGrant() {
+        val app = app
+        val initial = runBlocking { app.settings.read() }
+        val model = screen.runOnUiThread { ViewModelProvider(screen.activity)[Model::class.java] }
+        val (file, uri) = newDocument()
+        val release = CompletableDeferred<Unit>()
+        val scope = screen.activity.lifecycleScope
+        val dialog = OnlineDownload(model, scope, { original }) { song, destination, progress ->
+            progress(1024)
+            release.await()
+            transfer(song, destination, progress)
+        }
+        try {
+            online(true)
+            screen.setContent {
+                CompositionLocalProvider(LocalModel provides model) {
+                    SunaTheme(model.options) {
+                        Surface(Modifier.fillMaxSize()) {
+                            Box(Modifier.systemBarsPadding()) { TransferScreen() }
+                            DownloadProgress(dialog)
+                        }
+                    }
+                }
+            }
+            screen.runOnIdle { dialog.inspect(song.item) }
+            screen.waitUntil(8_000) { dialog.offer != null }
+            screen.onNodeWithText("Choose location").performClick()
+            screen.runOnIdle {
+                model.picker.started(checkNotNull(model.picker.pending))
+                dialog.save(checkNotNull(model.picker.finish()).id, uri)
+            }
+            screen.waitUntil(12_000) { dialog.progress.value.bytes == 1024L }
+            screen.onNodeWithText("Run in background").performClick()
+            screen.onNode(isDialog()).assertDoesNotExist()
+            screen.runOnIdle {
+                assertNull(dialog.saving)
+                assertNull(app.downloads.enqueue(original, uri, { original }, transfer))
+            }
+            screen.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+            release.complete(Unit)
+            val done = runBlocking {
+                withTimeout(15_000) { app.downloads.entries.first { rows -> rows.any { it.saved?.file?.uri == uri.toString() } } }
+            }.single { it.saved?.file?.uri == uri.toString() }
+            assertArrayEquals(wave, file.readBytes())
+            screen.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+            screen.onNodeWithContentDescription("File details for Amber light").assertIsDisplayed()
+            screen.runOnIdle {
+                app.downloads.restart(done.id)
+                assertEquals(done, app.downloads.entries.value.single { it.id == done.id })
+                app.downloads.clearFinished()
+            }
+            assertArrayEquals(wave, file.readBytes())
+        } finally {
+            release.complete(Unit)
+            screen.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.RESUMED)
+            screen.runOnUiThread { dialog.cancel() }
+            online(initial[Pref.online])
+            file.delete()
+        }
+    }
+
+    @Test fun queueAdvancesAfterPauseAndFailureAndOptOutCancelsActiveWork() {
+        if (Build.VERSION.SDK_INT < 29) return
+        val app = app
+        val initial = runBlocking { app.settings.read() }
+        val model = screen.runOnUiThread { ViewModelProvider(screen.activity)[Model::class.java] }
+        val queue = screen.runOnUiThread { app.downloads }
+        val next = original.copy(track = streamResult("second", "Light rain", "Mira", "", 4, null)!!
+            .copy(downloadable = true))
+        val started = CompletableDeferred<Unit>()
+        val cancelled = CompletableDeferred<Unit>()
+        val blocked: OriginalTransfer = { _, _, progress ->
+            progress(wave.size / 2L)
+            started.complete(Unit)
+            try { awaitCancellation() } finally { cancelled.complete(Unit) }
+        }
+        val failed: OriginalTransfer = { _, _, _ -> throw IOException("Simulated interruption") }
+        try {
+            online(true)
+            screen.setContent {
+                CompositionLocalProvider(LocalModel provides model) {
+                    SunaTheme(model.options) {
+                        Surface(Modifier.fillMaxSize()) { Box(Modifier.systemBarsPadding()) { TransferScreen() } }
+                    }
+                }
+            }
+            screen.runOnIdle {
+                queue.clearFinished()
+                assertNotNull(queue.enqueue(original, null, { original }, blocked))
+                assertNotNull(queue.enqueue(next, null, { next }, failed))
+                assertNull(queue.enqueue(original, null, { original }, blocked))
+            }
+            screen.waitUntil(10_000) { started.isCompleted && queue.entries.value.first().reading.bytes > 0 }
+            screen.onNodeWithText("Queued").assertIsDisplayed()
+            screen.onRoot().captureFixture("downloads")
+            screen.onNodeWithContentDescription("Pause Amber light").performClick()
+            screen.waitUntil(8_000) { cancelled.isCompleted && queue.entries.value.any { it.state == TransferState.Failed } }
+            screen.onNodeWithContentDescription("Restart Light rain").assertIsDisplayed()
+            screen.onNodeWithContentDescription("Restart Amber light").performClick()
+            screen.waitUntil(8_000) { queue.entries.value.any { it.active } }
+            screen.onNodeWithContentDescription("Cancel Amber light").performClick()
+            screen.waitUntil(5_000) { queue.entries.value.size == 1 }
+            screen.onNodeWithText("Clear history").performClick()
+            screen.runOnIdle {
+                assertTrue(queue.entries.value.isEmpty())
+                assertNotNull(queue.enqueue(original, null, { original }, blocked))
+            }
+            screen.waitUntil(8_000) { queue.entries.value.any { it.active } }
+            online(false)
+            screen.waitUntil(5_000) { queue.entries.value.isEmpty() }
+            screen.runOnIdle { assertNull(queue.enqueue(original, null, { original }, blocked)) }
+        } finally {
+            screen.runOnUiThread { queue.entries.value.forEach { queue.cancel(it.id) } }
+            online(initial[Pref.online])
+        }
+    }
+
+
+    @Test fun aPausedFinalWriteLeavesThePickerFileEmptyAndNoReceipt() {
+        val (file, uri) = newDocument()
+        try {
+            assertThrows(IOException::class.java) {
+                runBlocking {
+                    app.saveToDevice(original, uri, { true }, transfer, claimCommit = { false }) {}
+                }
+            }
+            assertEquals(0, file.length())
+        } finally {
+            file.delete()
+        }
     }
 
     @Test fun pickerPreservesTheOriginalAndRejectsEveryNonemptyDestination() {
@@ -142,7 +275,7 @@ class DownloadTest {
         val (target, uri) = newDocument(".aac")
         try {
             suspend fun save(progress: (Long) -> Unit = {}) =
-                app.saveToDevice(file, uri, { source.enabled }, source.client::save, progress)
+                app.saveToDevice(file, uri, { source.enabled }, source.client::save, progress = progress)
 
             source.segmentStatus = 403
             val error = runCatching { save() }.exceptionOrNull()

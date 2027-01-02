@@ -9,6 +9,7 @@ import com.suna.player.data.Pref
 import com.suna.player.data.Settings
 import com.suna.player.data.SunaDatabase
 import com.suna.player.design.Artwork
+import com.suna.player.downloads.DownloadQueue
 import com.suna.player.launcher.WidgetPublisher
 import com.suna.player.online.MusicServices
 import com.suna.player.playback.Engine
@@ -30,6 +31,7 @@ class Suna : Application() {
         _engine.value = value
     }
 
+    internal val downloads by lazy { DownloadQueue(this) }
     val widgets by lazy { WidgetPublisher(this) }
     val settings by lazy { Settings(this, scope) }
     internal val onlineEnabled get() = settings.values.value?.get(Pref.online) == true

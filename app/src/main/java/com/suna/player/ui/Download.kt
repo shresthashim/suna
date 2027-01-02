@@ -2,7 +2,8 @@ package com.suna.player.ui
 
 import android.net.Uri
 import android.os.Build
-import android.os.SystemClock
+import com.suna.player.downloads.*
+import kotlinx.coroutines.flow.first
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -24,7 +25,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.io.IOException
 
-/** One listener-initiated transfer at a time. The screen model survives rotation. */
+/** Dialog state only. Minimizing or destroying this screen leaves the application queue intact. */
 internal class OnlineDownload(
     private val model: Model,
     private val scope: CoroutineScope,
@@ -33,6 +34,9 @@ internal class OnlineDownload(
 ) {
     private var job: Job? = null
     private var pending: Original? = null
+    private var focused: Long? = null
+    var queued by mutableStateOf(false)
+        private set
     private val _progress = MutableStateFlow(DownloadReading())
     val progress = _progress.asStateFlow()
     private var preferredFast: Boolean? = null
@@ -48,9 +52,16 @@ internal class OnlineDownload(
         private set
 
     fun cancel() {
+        focused?.let { model.app.downloads.cancel(it) }
+        minimize()
+    }
+
+    fun minimize() {
+        focused = null
         job?.cancel()
         pending = null
         checking = false
+        queued = false
         offer = null
         reason = null
         saving = null
@@ -135,37 +146,54 @@ internal class OnlineDownload(
         start(original, uri)
     }
 
-    private fun start(original: Original, uri: Uri?) {
-        saving = original
-        reason = null
-        val meter = DownloadMeter(original.bytes)
-        _progress.value = DownloadReading()
-        job = scope.launch {
-            try {
-                val result = model.app.saveToDevice(original, uri, { model.app.onlineEnabled }, transfer) {
-                    if (isActive) _progress.value = meter.read(it, SystemClock.elapsedRealtime())
-                }
-                ensureActive()
-                model.catalog.scan(change = true)
-                saved = result
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                if (isActive && model.app.onlineEnabled) {
-                    val message = downloadMessage(original.track.item.provider, e, original.type)
-                    val alternative = original.alternativeAfter(e)
-                    if (alternative == null) model.catalog.report(message)
-                    else {
-                        reason = message
-                        offer = alternative.withPreference()
-                    }
-                }
-            } finally {
-                if (isActive) saving = null
+    fun show(entry: Transfer) {
+        minimize()
+        when {
+            entry.saved != null -> saved = entry.saved
+            entry.alternative != null -> {
+                reason = entry.message
+                offer = entry.alternative.withPreference()
             }
+            entry.state == TransferState.Failed -> inspect(entry.song.item)
+            entry.original != null && entry.active -> follow(entry.id, entry.original)
         }
     }
 
+    private fun start(original: Original, uri: Uri?) {
+        val id = model.app.downloads.enqueue(original, uri, inspectFile, transfer)
+        if (id == null) {
+            model.catalog.report("Already queued or the download queue is full")
+            return
+        }
+        follow(id, original)
+    }
+
+    private fun follow(id: Long, original: Original) {
+        saving = original
+        focused = id
+        reason = null
+        _progress.value = DownloadReading()
+        job = scope.launch {
+            val result = model.app.downloads.entries.first { entries ->
+                val item = entries.find { it.id == id }
+                queued = item?.state == TransferState.Queued
+                _progress.value = item?.reading ?: DownloadReading()
+                item == null || item.finished || item.state == TransferState.Paused || item.state == TransferState.Waiting
+            }.find { it.id == id }
+            ensureActive()
+            focused = null
+            saving = null
+            if (result == null || !model.app.onlineEnabled) return@launch
+            when {
+                result.saved != null -> saved = result.saved
+                result.alternative != null -> {
+                    reason = result.message
+                    offer = result.alternative.withPreference()
+                }
+                result.message != null -> model.catalog.report(result.message)
+            }
+        }
+    }
 }
 
 @Composable
@@ -175,14 +203,22 @@ internal fun DownloadProgress(download: OnlineDownload) {
     val file = download.saving
     if (!download.checking && file == null) return
     val progress by download.progress.collectAsState()
-    AlertDialog(onDismissRequest = download::cancel, properties = DialogProperties(dismissOnClickOutside = false),
+    AlertDialog(onDismissRequest = download::minimize, properties = DialogProperties(dismissOnClickOutside = false),
         icon = { Glyph(R.drawable.ic_download, tint = colors.primary) },
-        title = { Text(if (file == null) "Checking availability" else "Downloading") },
+        title = { Text(when {
+            file == null -> "Checking availability"
+            download.queued -> "In queue"
+            else -> "Downloading"
+        }) },
         text = {
             if (file == null) LinearProgressIndicator(Modifier.fillMaxWidth())
+            else if (download.queued) Text(file.track.item.title)
             else TransferDetails(file, progress)
         },
-        confirmButton = { TextButton(download::cancel) { Text("Cancel") } })
+        confirmButton = {
+            if (file != null) Button(download::minimize) { Text("Run in background") }
+        },
+        dismissButton = { TextButton(download::cancel) { Text("Cancel") } })
 }
 
 @Composable

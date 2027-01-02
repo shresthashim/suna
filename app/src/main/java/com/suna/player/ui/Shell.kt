@@ -199,6 +199,7 @@ private fun MainContent(snackbar: SnackbarHostState) {
                                 Page.Widgets -> WidgetsScreen(target.title)
                                 Page.Online -> OnlineScreen()
                                 Page.Discover -> DiscoverScreen()
+                                Page.Transfers -> TransferScreen()
                                 Page.Daily -> MadeForYou(target.key)
                                 Page.Radio -> LocalRadio(target.key)
                                 Page.ImportReview -> ImportReview()

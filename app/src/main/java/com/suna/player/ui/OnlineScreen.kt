@@ -60,6 +60,7 @@ internal fun OnlineScreen(
                 focus.clearFocus()
                 search.select(it)
             }
+            Action(R.drawable.ic_download, "Download manager") { model.go(Page.Transfers) }
             if (search.request is Discovery.Search) {
                 Action(R.drawable.ic_refresh, "Refresh search results", enabled = !search.loading) {
                     search.load(refresh = true)

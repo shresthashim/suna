@@ -58,7 +58,7 @@ internal fun LazyListScope.onlineResults(
         }
         if (hint != null) Text(hint, Modifier.padding(horizontal = edge, vertical = 4.dp),
             style = type.bodyMedium, color = colors.onSurfaceVariant)
-        if (selection && tracks.isNotEmpty()) OnlineActions(model, heading, tracks)
+        if (selection && tracks.isNotEmpty()) OnlineActions(model, heading, tracks, page.songs, request.provider)
     }
     items(page.lists, key = { "list" + it.id }) { mix ->
         val icon = when {
@@ -122,10 +122,13 @@ internal fun OnlineSong(
 }
 
 @Composable
-private fun OnlineActions(model: Model, title: String, tracks: List<Item>) {
+private fun OnlineActions(
+    model: Model, title: String, tracks: List<Item>, songs: List<StreamResult>, provider: Provider,
+) {
     ScrollPills {
         Pill("Play all", true, R.drawable.ic_play) { model.play(tracks) }
         Pill("Save playlist", false, R.drawable.ic_plus) { model.create(tracks, title) }
+        BatchDownload(songs, provider)
         Pill("Add to queue", false, R.drawable.ic_queue) { model.engine?.enqueue(tracks) }
         Pill("Shuffle", false, R.drawable.ic_shuffle) { model.play(tracks, shuffle = true) }
     }

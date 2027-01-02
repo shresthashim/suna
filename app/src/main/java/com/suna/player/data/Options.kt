@@ -40,6 +40,7 @@ object Pref {
     val dailyReplay = flag("dailyReplay")
     val online = flag("online")
     val languages = names("songLanguages")
+    val wifiDownloads = flag("wifiDownloads")
     val fastDownload = flag("fastDownload")
     val skip = number("seekStep", 10)
     val pauseOnLoss = flag("pauseOnLoss")

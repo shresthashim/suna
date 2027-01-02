@@ -66,7 +66,8 @@ private fun Context.displayName(uri: Uri): String? = runCatching {
  * Only that writer may roll back a partial transfer. An existing nonempty file is never a target.
  */
 private fun Context.writeOriginal(
-    original: Original, document: Uri?, active: () -> Boolean, copy: (OutputStream) -> Unit,
+    original: Original, document: Uri?, active: () -> Boolean,
+    claimCommit: () -> Boolean, copy: (OutputStream) -> Unit,
 ): Pair<Uri, Long> {
     val uri = document ?: if (Build.VERSION.SDK_INT >= 29) createPending(original) else throw IOException()
     try {
@@ -80,7 +81,7 @@ private fun Context.writeOriginal(
                 val total = output.channel.size()
                 if (total > MAX_ORIGINAL) throw OriginalTooLarge()
                 val sizeMismatch = !original.repackOpus && original.bytes > 0 && total != original.bytes
-                if (!active() || total <= 0 || sizeMismatch) throw IOException()
+                if (!active() || total <= 0 || sizeMismatch || !claimCommit()) throw IOException()
                 total
             } catch (error: Exception) {
                 runCatching { output.channel.truncate(0) }
@@ -104,7 +105,8 @@ private fun Context.writeOriginal(
 
 /** The public Music folder and Android's create-document picker share one checked transfer. */
 internal suspend fun Context.saveToDevice(
-    original: Original, document: Uri?, enabled: () -> Boolean, transfer: OriginalTransfer, progress: (Long) -> Unit,
+    original: Original, document: Uri?, enabled: () -> Boolean, transfer: OriginalTransfer,
+    claimCommit: () -> Boolean = { true }, progress: (Long) -> Unit,
 ): SavedOriginal = withContext(Dispatchers.IO) {
     if (!original.track.downloadable || original.bytes == 0L || document != null && document.scheme != "content")
         throw IOException()
@@ -116,7 +118,7 @@ internal suspend fun Context.saveToDevice(
         if (!active()) throw IOException()
         transfer(original, { copy ->
             if (!claimed.compareAndSet(false, true)) throw IOException()
-            result = writeOriginal(original, document, active, copy)
+            result = writeOriginal(original, document, active, claimCommit, copy)
         }, progress)
     } finally {
         if (document != null && claimed.compareAndSet(false, true)) removeEmptyDocument(document)

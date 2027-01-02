@@ -1,7 +1,7 @@
 package com.suna.player
 
-import com.suna.player.ui.DownloadMeter
-import com.suna.player.ui.DownloadReading
+import com.suna.player.downloads.DownloadMeter
+import com.suna.player.downloads.DownloadReading
 import org.junit.Assert.*
 import org.junit.Test
 

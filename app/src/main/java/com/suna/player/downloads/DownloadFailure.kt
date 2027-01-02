@@ -1,4 +1,4 @@
-package com.suna.player.ui
+package com.suna.player.downloads
 
 import com.suna.player.data.Provider
 import com.suna.player.data.provider

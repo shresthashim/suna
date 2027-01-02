@@ -4,8 +4,8 @@ import com.suna.player.data.Provider
 import com.suna.player.data.streamResult
 import com.suna.player.data.youtubeResult
 import com.suna.player.online.*
-import com.suna.player.ui.alternativeAfter
-import com.suna.player.ui.downloadMessage
+import com.suna.player.downloads.alternativeAfter
+import com.suna.player.downloads.downloadMessage
 import java.io.IOException
 import java.util.concurrent.CancellationException
 import org.junit.Assert.*
