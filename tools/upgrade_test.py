@@ -14,8 +14,17 @@ def adb(*args):
     return subprocess.check_output(["adb", *map(str, args)], text=True, timeout=90).strip()
 
 
-def center(xml, label):
+def center(xml, label, checked=None):
     root = ElementTree.fromstring(xml)
+    if checked is not None:
+        # Compose exposes the switch at the row level and its label on a child.
+        for row in root.iter("node"):
+            if (row.get("package") == PACKAGE and row.get("checkable") == "true"
+                    and row.get("checked") == str(checked).lower()):
+                point = center(ElementTree.tostring(row), label)
+                if point:
+                    return point
+        return None
     for node in root.iter("node"):
         if node.get("package") != PACKAGE or node.get("enabled") != "true":
             continue
@@ -32,7 +41,7 @@ def center(xml, label):
     return None
 
 
-def wait_for(label, tap=False, retry_skip=False):
+def wait_for(label, tap=False, retry_skip=False, checked=None):
     deadline = time.monotonic() + 45
     path = "/data/local/tmp/suna-upgrade.xml"
     snapshots = 0
@@ -44,17 +53,17 @@ def wait_for(label, tap=False, retry_skip=False):
         if "dumped" in result:
             snapshots += 1
             xml = adb("exec-out", "cat", path)
-            point = center(xml, label)
+            point = center(xml, label, checked)
             if point:
                 if tap:
                     adb("shell", "input", "tap", *point)
-                print(f"Found {label}")
+                print(f"Found {label}" + (f" checked={checked}" if checked is not None else ""))
                 return
             # Boot animations or a late inset change can consume the first tap.
-            # Only retry the initial welcome action while it is still visible on 1.2.1.
+            # Only retry the initial welcome action while it is still visible on 1.2.2.
             if retry_skip and retries < 2 and (skip := center(xml, "Skip for now")):
                 retries += 1
-                print("Welcome still visible on 1.2.1, tapping Skip for now again")
+                print("Welcome still visible on 1.2.2, tapping Skip for now again")
                 adb("shell", "input", "tap", *skip)
             visible = [name for name in ("Skip for now", "Home", "Search", "Online", "Beyond your library",
                                          "Playlists", "Create playlist",
@@ -84,16 +93,28 @@ def verify_offline_start():
     print("Confirmed online music is still off after the update")
 
 
+def verify_autoplay_preference(version, code):
+    """Exercise the real release preference across a process restart, without using a provider."""
+    for expected in (False, True):
+        adb("shell", "am", "force-stop", PACKAGE)
+        verify_install(version, code)
+        wait_for("Settings", tap=True)
+        wait_for("Playback", tap=True)
+        wait_for("Infinite autoplay", checked=expected, tap=True)
+        wait_for("Infinite autoplay", checked=not expected)
+    print("Verified autoplay starts off, persists after restart and switches off again")
+
+
 def main():
     folder = Path(os.environ["RUNNER_TEMP"])
     version, code = os.environ["CANDIDATE_VERSION"], int(os.environ["CANDIDATE_CODE"])
     emulator = any(adb("shell", "getprop", name) == "1" for name in ("ro.boot.qemu", "ro.kernel.qemu"))
     if not emulator or adb("shell", "pm", "list", "packages", PACKAGE):
         raise SystemExit("Run on a new emulator without Suna installed")
-    if code <= 7:
-        raise SystemExit("Expected a newer build than the 1.2.1 baseline")
+    if code <= 8:
+        raise SystemExit("Expected a newer build than the 1.2.2 baseline")
     adb("install", folder / "installed.apk")
-    uid = verify_install("1.2.1", 7)
+    uid = verify_install("1.2.2", 8)
     wait_for("Skip for now", tap=True)
     wait_for("Playlists", tap=True, retry_skip=True)
     wait_for("Create playlist", tap=True)
@@ -114,7 +135,8 @@ def main():
     wait_for(MARKER, tap=True)
     wait_for("Playlist options")
     wait_for(MARKER)
-    print(f"Verified signed update from 1.2.1 to {version} ({code}) with onboarding and playlist intact")
+    verify_autoplay_preference(version, code)
+    print(f"Verified signed update from 1.2.2 to {version} ({code}) with onboarding and playlist intact")
 
 
 if __name__ == "__main__":
