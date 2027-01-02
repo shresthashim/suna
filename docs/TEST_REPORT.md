@@ -2,6 +2,7 @@
 
 Start with the [Android playback checks](COMPATIBILITY.md) for comparable results across versions. The dated checkpoints below record what changed and which checks ran at each stage. Test totals grew as new cases were added.
 
+- [Discovery, autoplay and transfers on Android](#discovery-autoplay-and-transfers-on-android) · [Live music and file checks](#live-music-and-file-checks)
 - [Suna 1.2.2 on GitHub](#suna-122-on-github) · [Signed updates](#signed-updates-from-121) · [Mobile links](#mobile-downloads-for-suna-122) · [Download recovery on Android](#download-recovery-on-android) · [Live file requests](#live-file-requests-and-aac)
 - [Suna 1.2.1 on GitHub](#suna-121-on-github) · [Signed updates](#signed-updates-from-120) · [Mobile links](#mobile-downloads-for-suna-121) · [Android playback](#parallel-downloads-on-android) · [Download speed and audio quality](#download-speed-and-audio-quality)
 - [Suna 1.2.0 on GitHub](#suna-120-on-github) · [Signed updates](#signed-updates-from-110) · [Mobile links](#mobile-downloads-for-suna-120) · [YouTube Music downloads](#saving-youtube-music-audio) · [Source audio checks](#source-quality-and-live-transfers)
@@ -11,6 +12,41 @@ Start with the [Android playback checks](COMPATIBILITY.md) for comparable result
 - [Permissions and recovery](#permissions-document-selection-and-storage-recovery) · [Limited access](#guidance-for-limited-libraries) · [SD cards](#removable-storage) · [Changing media IDs](#reconnecting-a-card-on-android-81)
 - [Mixed playlists](#mixed-playlist-editing) · [Shuffle and Play next](#play-next-during-shuffle) · [Power and interruptions](#power-interruptions-and-output)
 - [Large collections](PERFORMANCE.md#runtime-pass) · [Startup measurements](PERFORMANCE.md) · [Release checks](RELEASE.md)
+
+## Discovery, autoplay and transfers on Android
+
+On 2 January 2027, five x86_64 emulator runs used the same [app and tests](https://github.com/shresthashim/suna/commit/482dac0637a7a58d0f81acbd4c2727c76328f2ff). Each passed 94 cases. The [report checker](../tools/device_report.py) compared the instrumentation output with the runner log and the expected tests. The figures below describe individual emulator runs. They do not predict phone performance.
+
+| Android · API | Tests | Samples with audio | First video frame | 2,000-item queue | Measurements |
+| --- | --- | --- | --- | --- | --- |
+| 8.0 · 26 | [94/94](https://github.com/shresthashim/suna/actions/runs/53255692938) | 11/16 | 322 ms | 497 ms | [JSON](measurements/connected/api26-1.3.0.json) |
+| 9 · 28 | [94/94](https://github.com/shresthashim/suna/actions/runs/53255696013) | 13/16 | 533 ms | 994 ms | [JSON](measurements/connected/api28-1.3.0.json) |
+| 10 · 29 | [94/94](https://github.com/shresthashim/suna/actions/runs/53255699223) | 13/16 | 235 ms | 756 ms | [JSON](measurements/connected/api29-1.3.0.json) |
+| 14 · 34 | [94/94](https://github.com/shresthashim/suna/actions/runs/53255175976) | 13/16 | 510 ms | 1490 ms | [JSON](measurements/connected/api34-1.3.0.json) |
+| 17 · 37 | [94/94](https://github.com/shresthashim/suna/actions/runs/53255702888) | 13/16 | 748 ms | 503 ms | [JSON](measurements/connected/api37-1.3.0.json) |
+
+- **Recommended songs.** [Home and queue tests](../app/src/androidTest/java/com/suna/player/AutoplayTest.kt) opened the local shelf with online music off, then hid it. The [ranking tests](../app/src/test/java/com/suna/player/RecommendationTest.kt) cover artist variety, favorites, history and filtering.
+- **Languages.** [Compose](../app/src/androidTest/java/com/suna/player/OnlineSearchTest.kt) verified that opening Online music alone made no Discover request. Nepali, English and Hindi took three requests across tab changes and reopening Discover. At double font scale the picker reached German and Cancel preserved all three choices. [Mix tests](../app/src/test/java/com/suna/player/LanguageMixTest.kt) exercised duplicate results, partial failure, retry and opt-out.
+- **Infinite autoplay.** The queue tests covered two natural transitions, saved state, shuffle, repeat, A–B loop, sleep, manual additions, duplicate rows, 27 successive skips and removing a suggestion. A separate [streaming test](../app/src/androidTest/java/com/suna/player/StreamingAutoplayTest.kt) played three synthetic HLS recordings through Media3. Turning off online music cancelled the pending fourth lookup. The test supplied AAC frames in memory.
+- **Fast Download.** [UI and storage tests](../app/src/androidTest/java/com/suna/player/DownloadTest.kt) checked both switch states across new dialogs, switching formats, speed, time left and cancellation. A range request received a simulated HTTP 416. A single complete M4A request succeeded, the file played offline and the preference stayed on. On API 29 and higher a fresh install also saved and played Opus, M4A, AAC and WAV without access to the library. The [meter tests](../app/src/test/java/com/suna/player/DownloadMeterTest.kt) include unknown totals and retry resets.
+- **Regression coverage.** Android 10 used a separate process on the same 16 MiB heap emulator for large libraries and queue recovery. The [Android 14 captures](GALLERY.md#discover-and-keep-listening) show fictional titles and generated audio.
+
+### Live music and file checks
+
+A separate local harness called the debug build’s Kotlin music client on Ubuntu 24.04 using JDK 21. All 20 preset searches returned 16 to 24 eligible songs each. The first three languages produced 24 distinct IDs, eight each for Nepali, English and Hindi. These counts check retrieval and mixing. The service determines language matches. Four successive related-song lookups on **each** of YouTube Music and Audius returned a fresh same-service pick each time. Turning online access off blocked the next request.
+
+The [Blender Foundation trailer](https://www.youtube.com/watch?v=GJVwbyAY4Sk) for [Big Buck Bunny](https://peach.blender.org/about/) provided a short public sample. Seven streamed AAC segments produced 1,399 frames of 44.1 kHz stereo audio in ffprobe. Separate file requests sent bytes into a digest without retaining a copy. Elapsed times include transfer after format selection. They vary by recording, server and connection.
+
+| File | Received | Elapsed | Check |
+| --- | ---: | ---: | --- |
+| M4A · Fast Download off | 535,702 bytes | 16.549 s | The meter returned speed and remaining time. |
+| M4A · Fast Download on | 535,702 bytes | 1.112 s | Same SHA-256 as the single request, without a restart. |
+| AAC · same trailer | 529,936 bytes | 1.687 s | Finished the full playlist. |
+| [Audius CC0 WAV](https://audius.co/vocalremoverone/120-bpm-full-vs-drums-only-vs-drumless-48khz-cc0-stem-qa) | 9,216,078 bytes | 4.050 s | Matched the original’s pinned SHA-256. |
+
+Both M4A requests produced `3f1ae492f864c787df76bf9a3332a0cf9730dc7928b7ee74a56970e02612e596`. The fast transfer finished before a useful time estimate appeared. The trailer offered no direct Opus file in this check. The Android suite used generated Opus audio.
+
+The live [Android 14 Audius run](https://github.com/shresthashim/suna/actions/runs/53253898119/attempts/2) verified the original and started local playback after switching online music off. Its first runner could not resolve the service host. The [Android 14 YouTube Music request](https://github.com/shresthashim/suna/actions/runs/53253901179) required sign-in before the save. The successful Ubuntu transfers and the Android fixture tests are separate from that live request. No physical phone was connected.
 
 ## Suna 1.2.2 on GitHub
 
