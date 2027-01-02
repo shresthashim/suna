@@ -72,7 +72,8 @@ private fun artAccent(tint: Color?): Color {
     val dark = LocalDark.current
     return remember(palette, tint, dark) {
         if (tint == null) palette.primary
-        else MediaColors.playerAccent(tint, palette.background, palette.onPrimary, dark)
+        // This color is also text on raised lyric and control surfaces.
+        else MediaColors.playerAccent(tint, palette.surfaceContainerHigh, palette.onPrimary, dark)
     }
 }
 
