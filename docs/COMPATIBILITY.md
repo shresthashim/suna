@@ -4,7 +4,7 @@ These checks used Android emulators. The playback and benchmark tables use test 
 
 ## Suna 1.4.0
 
-[All 110 cases](TEST_REPORT.md#mixes-playback-and-downloads-on-android) passed on Android 8.0, 9, 10, 14 and 17. Results include version-specific checks. The file picker works across this range. Saving into Music and restoring pending Music downloads require Android 10 or later.
+[All 111 cases](TEST_REPORT.md#mixes-playback-and-downloads-on-android) passed on Android 8.0, 9, 10, 14 and 17. Results include version-specific checks. The card test compares the artist name with a reference line on each emulator. The file picker works across this range. Saving into Music and restoring pending Music downloads require Android 10 or later.
 
 Android 14 also covered Wi-Fi changes, notification cancellation, recovery of the private queue after process restart and [screen-off playback](TEST_REPORT.md#screen-off-playback-on-android-14). A separate [live test](TEST_REPORT.md#live-catalog-and-cc0-checks) saved a CC0 original, disabled online music and played the file without library access.
 
