@@ -31,6 +31,9 @@ class ContrastTest {
             }
             for (cover in covers) {
                 val top = MediaColors.playerTop(c.background, cover, dark)
+                val dynamic = MediaColors.playerAccent(cover, c.background, c.onPrimary, dark)
+                check("$mode dynamic button", c.onPrimary, dynamic)
+                check("$mode dynamic accent", dynamic, c.background)
                 val mini = MediaColors.miniBackground(c.surfaceContainer, cover)
                 check("$mode album", MediaColors.albumLabel(c.onSurface), top)
                 check("$mode mini", MediaColors.miniLabel(c.onSurface), mini)

@@ -6,7 +6,7 @@ import android.media.MediaRouter2
 import android.os.Build
 import android.provider.Settings
 import androidx.compose.animation.*
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
@@ -19,7 +19,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.Constraints
@@ -33,17 +35,44 @@ import com.suna.player.domain.formatTime
 import com.suna.player.playback.Engine
 import kotlin.math.abs
 
-private fun Modifier.transportSwipes(model: Model, expand: Boolean): Modifier {
+@Composable
+private fun Modifier.transportSwipes(model: Model, expand: Boolean, move: Boolean = true): Modifier {
     if (!model.options[Pref.gestures]) return this
-    return pointerInput(model.engine, expand) {
-        var drag = Offset.Zero
-        detectDragGestures(onDragStart = { drag = Offset.Zero }, onDragEnd = {
-            val minimum = 44.dp.toPx()
-            if (abs(drag.x) > abs(drag.y) && abs(drag.x) > minimum) {
-                if (drag.x > 0) model.engine?.previous() else model.engine?.next()
-            } else if (expand && drag.y < -minimum) model.go(Page.Player)
-            else if (!expand && drag.y > minimum) model.back()
-        }) { event, delta -> drag += delta; event.consume() }
+    val haptic = LocalHapticFeedback.current
+    val feedback by rememberUpdatedState(LocalHaptics.current)
+    val animate = move && LocalMotion.current && !model.state.savingPower(model.options)
+    var drag by remember(model.current?.uri) { mutableStateOf(Offset.Zero) }
+    val shift by animateOffsetAsState(if (animate) drag else Offset.Zero, spring(stiffness = 700f),
+        label = "sleeve drag")
+    return pointerInput(model.engine, model.current?.uri, expand) {
+        detectDragGestures(onDragStart = { drag = Offset.Zero }, onDragCancel = { drag = Offset.Zero },
+            onDragEnd = {
+                val minimum = 44.dp.toPx()
+                val distance = drag
+                drag = Offset.Zero
+                when {
+                    abs(distance.x) > minimum && abs(distance.x) > abs(distance.y) ->
+                        if (distance.x > 0) model.engine?.previousTrack() else model.engine?.next()
+                    expand && distance.y < -minimum -> model.go(Page.Player)
+                    !expand && distance.y > minimum -> model.back()
+                    else -> return@detectDragGestures
+                }
+                if (feedback) haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
+            }) { event, delta -> drag += delta; event.consume() }
+    }.then(if (!animate) Modifier else Modifier.graphicsLayer {
+        val limit = if (expand) 28.dp.toPx() else 48.dp.toPx()
+        translationX = (shift.x * .28f).coerceIn(-limit, limit)
+        translationY = (shift.y * .2f).coerceIn(if (expand) -limit else 0f, if (expand) 0f else limit)
+    })
+}
+
+@Composable
+private fun artAccent(tint: Color?): Color {
+    val palette = colors
+    val dark = LocalDark.current
+    return remember(palette, tint, dark) {
+        if (tint == null) palette.primary
+        else MediaColors.playerAccent(tint, palette.background, palette.onPrimary, dark)
     }
 }
 
@@ -54,6 +83,7 @@ fun MiniPlayer() {
     val item = model.current ?: return
     val art = rememberArt(item, 192)
     val tint = if (model.options[Pref.tint]) art.tint else null
+    val accent = artAccent(tint)
     val background by animateColorAsState(MediaColors.miniBackground(colors.surfaceContainer, tint ?: colors.surfaceContainer),
         tween(if (LocalMotion.current) 360 else 0), label = "cover tint")
     Surface(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
@@ -64,10 +94,15 @@ fun MiniPlayer() {
         }) {
             Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Cover(item, Modifier.size(44.dp), 8.dp, art = art)
-                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                    Line(item.title, style = type.titleSmall)
-                    Line(item.credit, style = type.bodySmall, color = MediaColors.miniLabel(colors.onSurface))
+                Crossfade(item, Modifier.weight(1f), tween(if (LocalMotion.current) 170 else 0),
+                    label = "mini player song") { song ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Cover(song, Modifier.size(44.dp), 8.dp, art = if (song.uri == item.uri) art else null)
+                        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                            Line(song.title, style = type.titleSmall)
+                            Line(song.credit, style = type.bodySmall, color = MediaColors.miniLabel(colors.onSurface))
+                        }
+                    }
                 }
                 Action(if (model.state.showPause) R.drawable.ic_pause else R.drawable.ic_play,
                     if (model.state.showPause) "Pause" else "Play", click = engine::toggle)
@@ -76,7 +111,7 @@ fun MiniPlayer() {
             val progress by engine.clock.collectAsStateWithLifecycle()
             LinearProgressIndicator(progress = { if (progress.duration == 0L) 0f else
                 (progress.position.toFloat() / progress.duration).coerceIn(0f, 1f) },
-                modifier = Modifier.fillMaxWidth().height(3.dp), color = colors.primary,
+                modifier = Modifier.fillMaxWidth().height(3.dp), color = accent,
                 trackColor = colors.onSurface.copy(alpha = .12f), drawStopIndicator = {})
         }
     }
@@ -89,9 +124,19 @@ fun NowPlaying() {
     val engine = model.engine ?: return
     val lines = songWords(item, engine).lines
     val art = rememberArt(item, 1024)
-    val tint = if (model.options[Pref.tint] && model.options[Pref.theme] != "AMOLED") art.tint ?: colors.primary else colors.background
-    val top by animateColorAsState(MediaColors.playerTop(colors.background, tint, LocalDark.current),
-        tween(if (LocalMotion.current) 360 else 0), label = "album lighting")
+    val tint = art.tint.takeIf { model.options[Pref.tint] }
+    val accent = artAccent(tint)
+    val glow = tint?.takeUnless { model.options[Pref.theme] == "AMOLED" } ?: colors.background
+    val top by animateColorAsState(MediaColors.playerTop(colors.background, glow, LocalDark.current),
+        tween(if (LocalMotion.current && !model.state.savingPower(model.options)) 360 else 0), label = "album lighting")
+    MaterialTheme(colorScheme = colors.copy(primary = accent, onPrimaryContainer = accent,
+        primaryContainer = accent.copy(alpha = .14f))) {
+        PlayerLayout(model, item, art, engine, lines, top)
+    }
+}
+
+@Composable
+private fun PlayerLayout(model: Model, item: Item, art: Art, engine: Engine, lines: List<Lyric>, top: Color) {
     BoxWithConstraints(Modifier.fillMaxSize().background(Brush.verticalGradient(
         0f to top, .76f to colors.background)).windowInsetsPadding(WindowInsets.safeDrawing)) {
         val side = maxWidth >= 680.dp || (maxWidth > maxHeight && maxHeight < 520.dp)
@@ -154,7 +199,10 @@ fun NowPlaying() {
 @Composable
 private fun ArtStage(item: Item, art: Art, modifier: Modifier) {
     val model = ui
-    Box(modifier.transportSwipes(model, false), contentAlignment = Alignment.Center) {
+    Box(modifier.transportSwipes(model, false, move = !item.video || model.state.listen)
+        .semantics {
+            if (!item.video || model.state.listen) contentDescription = "Album artwork"
+        }, contentAlignment = Alignment.Center) {
         if (item.video && !model.state.listen) {
             Box(Modifier.fillMaxWidth().aspectRatio(16/9f).clip(RoundedCornerShape(16.dp)).background(Color.Black)) {
                 VideoSurface(Modifier.fillMaxSize(), 0, Page.Player, thumbnail = art)
@@ -248,12 +296,16 @@ fun output(context: Context) {
 
 @Composable
 fun SeekBar(engine: Engine, video: Boolean = false) {
+    if (!video) {
+        WaveSeekBar(engine, ui.current?.uri ?: return)
+        return
+    }
     val clock by engine.clock.collectAsStateWithLifecycle()
     var thumb by remember { mutableStateOf<Float?>(null) }
     val duration = clock.duration.coerceAtLeast(0)
     val progress = thumb ?: if (duration == 0L) 0f else (clock.position.toFloat() / duration).coerceIn(0f, 1f)
-    val tint = if (video) Paper else colors.primary
-    val inactive = (if (video) Paper else colors.onSurface).copy(alpha = .22f)
+    val tint = Paper
+    val inactive = Paper.copy(alpha = .22f)
     val slider = remember { SliderState(progress) }
     val preview = thumb?.let { (duration * it).toLong() } ?: clock.position
     LaunchedEffect(progress) { slider.value = progress }
@@ -272,7 +324,7 @@ fun SeekBar(engine: Engine, video: Boolean = false) {
             }
         })
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        val color = if (video) Paper else colors.onSurfaceVariant
+        val color = Paper
         val style = type.bodySmall.copy(fontFeatureSettings = "tnum")
         Text(formatTime(preview), style = style, color = color)
         Text(formatTime(duration), style = style, color = color)

@@ -24,6 +24,7 @@ import java.nio.ByteBuffer
 @OptIn(UnstableApi::class)
 class AudioPipeline : BaseAudioProcessor() {
     internal val crossfade = Crossfade()
+    internal val waveform = Waveform()
     private var pendingId: String? = null
     private var nextFormat = AudioProcessor.AudioFormat.NOT_SET
     @Volatile var sound = Sound()
@@ -46,6 +47,8 @@ class AudioPipeline : BaseAudioProcessor() {
         val window = streamMetadata.timeline.windowFor(streamMetadata.periodUid)
         crossfade.start(window?.mediaItem?.mediaId, streamMetadata.positionOffsetUs, window?.durationUs ?: 0,
             inputAudioFormat.sampleRate, inputAudioFormat.channelCount)
+        waveform.start(window?.mediaItem?.mediaId, streamMetadata.positionOffsetUs, window?.durationUs ?: 0,
+            inputAudioFormat.sampleRate, inputAudioFormat.channelCount)
         pendingId = null
     }
 
@@ -65,6 +68,7 @@ class AudioPipeline : BaseAudioProcessor() {
     override fun queueInput(inputBuffer: ByteBuffer) {
         // Media3 can poll with its shared empty buffer even after an input drains.
         if (!inputBuffer.hasRemaining()) return
+        waveform.read(inputBuffer)
         val size = inputBuffer.remaining()
         val tail = crossfade.beforeInput(size)
         val output = replaceOutputBuffer(size + (tail?.remaining() ?: 0))

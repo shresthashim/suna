@@ -174,12 +174,12 @@ private fun MainContent(snackbar: SnackbarHostState) {
             if (rail && nav) Navigation(true)
             Column(Modifier.weight(1f)) {
                 Box(Modifier.weight(1f)) {
-                    val duration = if (LocalMotion.current && !model.pip) 230 else 0
+                    val duration = if (LocalMotion.current && !model.pip && !model.state.savingPower(model.options)) 260 else 0
                     AnimatedContent(route, transitionSpec = {
                         val expanding = targetState.page == Page.Player
                         val shrinking = initialState.page == Page.Player
-                        val enter = if (expanding) slideInVertically(tween(duration)) { it/5 } else EnterTransition.None
-                        val exit = if (shrinking) slideOutVertically(tween(duration)) { it/5 } else ExitTransition.None
+                        val enter = if (expanding) slideInVertically(tween(duration)) { it * 3 / 4 } else EnterTransition.None
+                        val exit = if (shrinking) slideOutVertically(tween(duration)) { it * 3 / 4 } else ExitTransition.None
                         // SurfaceView is composited separately. Avoid applying destination alpha to it.
                         if (targetState.page == Page.Video || initialState.page == Page.Video)
                             EnterTransition.None togetherWith ExitTransition.None

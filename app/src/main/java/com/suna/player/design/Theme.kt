@@ -114,6 +114,21 @@ internal object MediaColors {
     val featureBase = Color(0xff211e1c)
     val featureCredit = Paper.copy(alpha = .84f)
     fun featureTint(cover: Color) = cover.copy(alpha = if (cover.luminance() > .42f) .26f else .38f)
+    // Choose the nearest lighter/darker shade with sufficient contrast for controls and glyphs.
+    fun playerAccent(cover: Color, background: Color, onPrimary: Color, dark: Boolean): Color {
+        fun ratio(a: Color, b: Color): Float {
+            val x = a.luminance() + .05f
+            val y = b.luminance() + .05f
+            return maxOf(x, y) / minOf(x, y)
+        }
+        val end = if (dark) Paper else Ink
+        for (step in 0..20) {
+            val color = lerp(cover, end, step / 20f)
+            if (ratio(color, onPrimary) >= 4.5f && ratio(color, background) >= 4.5f) return color
+        }
+        return end
+    }
+
     fun playerTop(base: Color, cover: Color, dark: Boolean) = lerp(base, cover, if (dark) .33f else .22f)
     fun albumLabel(text: Color) = text.copy(alpha = .8f)
     fun miniBackground(base: Color, cover: Color) = lerp(base, cover, .18f)

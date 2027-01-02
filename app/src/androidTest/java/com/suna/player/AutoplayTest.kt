@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.lifecycle.ViewModelProvider
@@ -59,6 +60,94 @@ class AutoplayTest {
     private suspend fun Engine.await(condition: (Transport) -> Boolean) = withTimeout(15_000) {
         transport.first(condition)
     }
+
+    @Test fun waveformScrubsLyricsFollowAndBothPlayersRespondToSwipes() {
+        val app = app
+        val initial = runBlocking { app.settings.read() }
+        val model = screen.runOnUiThread { ViewModelProvider(screen.activity)[Model::class.java] }
+        val link = screen.runOnUiThread { SessionLink(app) }
+        val media = TestMedia()
+        try {
+            val songs = runBlocking {
+                app.settings.set(Pref.autoplay, false)
+                app.settings.set(Pref.gestures, true)
+                app.settings.set(Pref.online, false)
+                fixtures(media, app).also { songs ->
+                    app.catalog.dao.save(Sidecar(songs.first().uri, (0..21).joinToString("\n") {
+                        "[00:${it.toString().padStart(2, '0')}.00]Line $it"
+                    }))
+                }
+            }
+            val engine = runBlocking {
+                val engine = withTimeout(10_000) { app.engine.filterNotNull().first() }
+                engine.awaitRestored()
+                withContext(Dispatchers.Main) {
+                    model.foreground(true)
+                    engine.player.repeatMode = Player.REPEAT_MODE_OFF
+                    engine.play(songs, 0, start = 0)
+                }
+                engine.await { it.playing && it.current == songs.first() }
+                engine
+            }
+            screen.runOnUiThread { model.go(Page.Player) }
+            screen.setContent {
+                CompositionLocalProvider(LocalModel provides model) {
+                    SunaTheme(model.options) {
+                        Surface(Modifier.fillMaxSize()) {
+                            when (model.route.page) {
+                                Page.Player -> NowPlaying()
+                                Page.Lyrics -> Box(Modifier.systemBarsPadding()) { LyricsScreen() }
+                                else -> Column(Modifier.systemBarsPadding()) {
+                                    Spacer(Modifier.weight(1f))
+                                    MiniPlayer()
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            screen.waitUntil(12_000) { engine.pipeline.waveform.visible && engine.clock.value.duration > 20_000 }
+            screen.runOnIdle { engine.player.pause() }
+            val wave = screen.onNodeWithContentDescription("Playback position")
+            wave.assertIsDisplayed().performTouchInput { click(center) }
+            screen.waitUntil(5_000) { engine.clock.value.position in 10_500..11_500 }
+            wave.performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.SetProgress) { it(.75f) }
+            screen.waitUntil(5_000) { engine.clock.value.position in 16_100..16_900 }
+            screen.onRoot().captureFixture("waveform")
+            screen.onNodeWithContentDescription("Lyrics").performScrollTo().performClick()
+            screen.waitUntil(10_000) { screen.onAllNodesWithText("Line 16").fetchSemanticsNodes().isNotEmpty() }
+            screen.onNodeWithText("Line 16").assertIsDisplayed().assertIsSelected()
+            screen.onRoot().captureFixture("lyrics")
+            screen.onNodeWithText("Line 17").assertIsDisplayed().performClick()
+            screen.waitUntil(5_000) { engine.clock.value.position == 17_000L }
+            screen.onNodeWithText("Line 17").assertIsSelected()
+            screen.runOnIdle { model.back() }
+            val stage = screen.onNodeWithContentDescription("Album artwork")
+            stage.performTouchInput { swipeLeft() }
+            screen.waitUntil(5_000) { model.current?.uri == songs[1].uri }
+            screen.runOnIdle { engine.seek(5000) }
+            stage.performTouchInput { swipeRight() }
+            screen.waitUntil(5_000) { model.current?.uri == songs[0].uri }
+            stage.performTouchInput { swipeDown() }
+            screen.waitUntil(5_000) { model.route.page == Page.Home && !engine.pipeline.waveform.visible }
+            val mini = screen.onNode(hasText(songs.first().title) and hasClickAction())
+            mini.performTouchInput { swipeLeft() }
+            screen.waitUntil(5_000) { model.current?.uri == songs[1].uri }
+            screen.onNode(hasText(songs[1].title) and hasClickAction()).performTouchInput {
+                swipe(center, center.copy(y = center.y - 100.dp.toPx()))
+            }
+            screen.waitUntil(5_000) { model.route.page == Page.Player && engine.pipeline.waveform.visible }
+            screen.runOnIdle {
+                model.foreground(false)
+                assertFalse(engine.pipeline.waveform.visible)
+            }
+        } finally {
+            screen.runOnUiThread { model.foreground(false) }
+            runBlocking { app.settings.set(Pref.gestures, initial[Pref.gestures]) }
+            cleanUp(app, initial, link, media)
+        }
+    }
+
 
     @Test fun homeSuggestionsWorkOfflineAndCanBeHidden() {
         val app = app

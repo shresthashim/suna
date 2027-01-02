@@ -1,6 +1,9 @@
 package com.suna.player.ui
 
+import androidx.compose.animation.*
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -10,6 +13,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.suna.player.R
@@ -19,6 +24,7 @@ import com.suna.player.design.Dimensions.edge
 import com.suna.player.domain.*
 import com.suna.player.playback.Engine
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.first
 
 internal data class Words(val lines: List<Lyric>, val fromService: Boolean)
 
@@ -46,10 +52,16 @@ internal fun LyricPreview(lines: List<Lyric>, engine: Engine) {
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(colors.surfaceContainer)
         .clickable(onClickLabel = "Open lyrics") { model.go(Page.Lyrics) }.padding(14.dp)) {
         // Keep the transport controls still as lyrics advance, including on the last line.
-        val last = index == lines.lastIndex && index > 0
-        if (last) Small(lines[index - 1].text, Modifier.padding(bottom = 4.dp))
-        Line(lines[index].text, style = type.titleMedium, color = colors.primary)
-        lines.getOrNull(index + 1)?.let { Small(it.text, Modifier.padding(top = 4.dp)) }
+        val motion = LocalMotion.current && !model.state.savingPower(model.options)
+        key(lines) {
+            Crossfade(index, animationSpec = tween(if (motion) 170 else 0), label = "lyric preview") { row ->
+                Column {
+                    if (row == lines.lastIndex && row > 0) Small(lines[row - 1].text, Modifier.padding(bottom = 4.dp))
+                    Line(lines[row].text, style = type.titleMedium, color = colors.primary)
+                    lines.getOrNull(row + 1)?.let { Small(it.text, Modifier.padding(top = 4.dp)) }
+                }
+            }
+        }
     }
 }
 
@@ -112,23 +124,38 @@ private fun LyricList(lines: List<Lyric>, engine: Engine, modifier: Modifier) {
     val clock by engine.clock.collectAsStateWithLifecycle()
     val active = lines.activeLyric(clock.position)
     val state = rememberLazyListState()
-    val animate = LocalMotion.current
-    LaunchedEffect(active, lines) {
-        if (active >= 0 && !state.isScrollInProgress) {
-            val index = (active - 1).coerceAtLeast(0)
-            if (animate) state.animateScrollToItem(index) else state.scrollToItem(index)
+    val animate = LocalMotion.current && !ui.state.savingPower(ui.options)
+    val dragging by state.interactionSource.collectIsDraggedAsState()
+    var browsing by remember(lines) { mutableStateOf(false) }
+    LaunchedEffect(dragging, lines) {
+        if (dragging) browsing = true
+        else if (browsing) {
+            snapshotFlow { state.isScrollInProgress }.first { !it }
+            delay(3500)
+            browsing = false
         }
+    }
+    LaunchedEffect(active, lines, browsing, animate) {
+        if (active < 0 || browsing || dragging) return@LaunchedEffect
+        val viewport = snapshotFlow { state.layoutInfo.viewportSize.height }.first { it > 0 }
+        val offset = -(viewport / 3)
+        if (animate && active > 0) state.animateScrollToItem(active, offset)
+        else state.scrollToItem(active, offset)
     }
     LazyColumn(modifier, state, contentPadding = PaddingValues(vertical = 28.dp)) {
         itemsIndexed(lines) { index, line ->
-            Text(line.text, style = type.headlineSmall, modifier = Modifier.fillMaxWidth()
-                .clickable(enabled = line.atMs != null) { line.atMs?.let(engine::seek) }
-                .padding(horizontal = 24.dp, vertical = 12.dp),
-                color = when {
+            val highlight by animateColorAsState(
+                when {
                     active == index -> colors.primary
                     line.atMs == null -> colors.onSurface
                     else -> colors.onSurfaceVariant
-                })
+                }, tween(if (animate) 220 else 0), label = "synchronized line")
+            Text(line.text, style = type.headlineSmall, color = highlight, modifier = Modifier.fillMaxWidth()
+                .semantics { if (line.atMs != null) selected = index == active }
+                .clickable(enabled = line.atMs != null) {
+                    browsing = false
+                    line.atMs?.let(engine::seek)
+                }.padding(horizontal = 24.dp, vertical = 12.dp))
         }
     }
 }

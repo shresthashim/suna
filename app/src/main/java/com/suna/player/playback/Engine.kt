@@ -72,6 +72,7 @@ class Engine(private val app: Suna) : Player.Listener {
     private var settings = Options()
     private val surfaces = mutableSetOf<Any>()
     private val meters = mutableSetOf<Any>()
+    private val waveforms = mutableSetOf<Any>()
     private var foreground = false
     private var initialized = false
     private val restored = CompletableDeferred<Unit>()
@@ -321,7 +322,13 @@ class Engine(private val app: Suna) : Player.Listener {
         updateMeter()
     }
 
+    internal fun waveformVisible(owner: Any, visible: Boolean) {
+        if (visible) waveforms.add(owner) else waveforms.remove(owner)
+        updateMeter()
+    }
+
     private fun updateMeter() {
+        pipeline.waveform.visible = foreground && waveforms.isNotEmpty() && !state.savingPower(settings)
         pipeline.meter = foreground && meters.isNotEmpty() && settings[Pref.visualizer] && !state.savingPower(settings)
     }
 
@@ -443,6 +450,10 @@ class Engine(private val app: Suna) : Player.Listener {
     fun previous() {
         if (player.currentPosition > 3000 || !player.hasPreviousMediaItem()) seek(0) else player.seekToPreviousMediaItem()
     }
+    internal fun previousTrack() {
+        if (player.hasPreviousMediaItem()) player.seekToPreviousMediaItem() else seek(0)
+    }
+
     fun next() {
         if (player.hasNextMediaItem()) player.seekToNextMediaItem() else if (player.mediaItemCount > 0) player.seekToDefaultPosition(state.order.firstOrNull() ?: 0)
     }
