@@ -5,11 +5,11 @@ on:
   workflow_dispatch:
     inputs:
       suite:
-        description: 'Tests, signed upgrade or API 34 checks for screen-off playback, benchmarks, profiles and downloads'
+        description: 'Tests, signed upgrade or API 34 checks for screen-off playback, screenshots, benchmarks, profiles and downloads'
         type: choice
         required: true
         default: tests
-        options: [tests, profiles, benchmark, upgrade, screenoff, youtube, download]
+        options: [tests, profiles, benchmark, upgrade, screenoff, gallery, youtube, download]
       api:
         description: Android emulator API level
         required: true
@@ -96,15 +96,23 @@ jobs:
           set -euo pipefail
           case "$SUITE:$API_LEVEL" in
             tests:26|tests:28|tests:29|tests:34|tests:37|screenoff:34|youtube:34|download:34) targets=(:app:assembleDebug :app:assembleDebugAndroidTest) ;;
+            gallery:34) targets=(:app:assembleDebug) ;;
             benchmark:34) targets=(:app:assembleBenchmark :benchmark:assembleBenchmark) ;;
             profiles:34) targets=(:app:assembleProfile :benchmark:assembleProfile) ;;
-            *) echo "::error::Select API 34 for profiles, benchmarks, screen-off or public download checks."; exit 1 ;;
+            *) echo "::error::Select API 34 for profiles, benchmarks, gallery, screen-off or public download checks."; exit 1 ;;
           esac
           ./gradlew --no-daemon --max-workers=2 "${targets[@]}"
           if [[ -n "$(git status --porcelain -- app/schemas)" ]]; then
             git status --short -- app/schemas
             exit 1
           fi
+
+      - name: Generate the offline gallery's sample library
+        if: inputs.suite == 'gallery'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg python3-numpy
+          /usr/bin/python3 tools/make_fixtures.py "$RUNNER_TEMP/collection"
 
       - name: Prepare a disposable Android image
         run: |
@@ -146,7 +154,7 @@ jobs:
             sleep 2
           done
           test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = "$API_LEVEL"
-          if [[ "$API_LEVEL" == 28 || "$API_LEVEL" == 37 ]]; then
+          if [[ "$API_LEVEL" == 28 || "$API_LEVEL" == 37 || "$SUITE" == gallery ]]; then
             adb shell wm size 900x1950
             adb shell wm density 360
           else
@@ -162,14 +170,16 @@ jobs:
             bash .github/scripts/collect-profiles.sh
           elif [[ "$SUITE" == benchmark ]]; then
             bash .github/scripts/benchmark.sh
+          elif [[ "$SUITE" == gallery ]]; then
+            python3 tools/capture_library.py
           elif [[ "$SUITE" == upgrade ]]; then
             python3 tools/upgrade_test.py | tee -a "$GITHUB_STEP_SUMMARY"
           else
             bash .github/scripts/device-tests.sh
           fi
 
-      - name: Save the synthetic Compose test screens
-        if: inputs.suite == 'tests' && inputs.api == '34'
+      - name: Save the synthetic Android test screens
+        if: (inputs.suite == 'tests' || inputs.suite == 'gallery') && inputs.api == '34'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: suna-test-screens
