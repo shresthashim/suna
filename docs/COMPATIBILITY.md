@@ -2,6 +2,12 @@
 
 These checks used Android emulators. The playback and benchmark tables use test builds with synthetic media. The separate Audius check used a public CC0 recording. The update checks used the signed GitHub APK.
 
+## Suna 1.4.0
+
+[All 110 cases](TEST_REPORT.md#mixes-playback-and-downloads-on-android) passed on Android 8.0, 9, 10, 14 and 17. Results include version-specific checks. The file picker works across this range. Saving into Music and restoring pending Music downloads require Android 10 or later.
+
+Android 14 also covered Wi-Fi changes, notification cancellation, recovery of the private queue after process restart and [screen-off playback](TEST_REPORT.md#screen-off-playback-on-android-14). A separate [live test](TEST_REPORT.md#live-catalog-and-cc0-checks) saved a CC0 original, disabled online music and played the file without library access.
+
 ## Suna 1.3.0
 
 [All 94 cases](TEST_REPORT.md#discovery-autoplay-and-transfers-on-android) passed on Android 8.0, 9, 10, 14 and 17. Checks covered local recommendations and the large-text language picker, local and HLS autoplay, sleep and queue edits, Fast Download persistence and recovery, and speed and remaining time.
@@ -144,7 +150,14 @@ The [Android device tests workflow](../.github/workflows/device.yml) runs on dem
 gh workflow run device.yml --ref main -f suite=tests -f api=34
 ```
 
-The hosted Linux runner builds the debug and test APKs, starts a fresh x86_64 emulator, and checks the requested API before installation. It uses the same direct test runner and [result checks](../tools/device_report.py) as the local procedure above. The job summary shows the validated test count, system version, memory page size and playback measurements. Failures include limited diagnostic output. API 34 also saves three screenshots made with synthetic test data for two days.
+The hosted Linux runner builds the debug and test APKs, starts a fresh x86_64 emulator, and checks the requested API before installation. It uses the same direct test runner and [result checks](../tools/device_report.py) as the local procedure above. The job summary shows the validated test count, system version, memory page size and playback measurements. Failures include limited diagnostic output. API 34 also saves screenshots made with synthetic test data for two days. Its isolated Wi-Fi test toggles the disposable emulator’s radio and restores the previous preference. Two separate instrumentations then stop the app with a synthetic Music save, reopen that entry paused and confirm opt-out clears the journal. The queued file-picker destination must be absent on the second launch.
+
+Two additional API 34 suites run on demand. **screenoff** locks the emulator for 20 minutes during local playback and checks continued progress. **benchmark** records minified cold and warm starts and frame times. Neither suite measures phone battery life.
+
+```sh
+gh workflow run device.yml --ref main -f suite=screenoff -f api=34
+gh workflow run device.yml --ref main -f suite=benchmark -f api=34
+```
 
 API 28 uses the Google APIs image. The other levels use AOSP. For API 37 the job pins Android SDK Command-line Tools 22.0 and checks `target=android-37.0` before boot. A [previous image setup](https://github.com/shresthashim/suna/actions/runs/53112793171) aborted in the Android graphics mapper. The [target check and rerun](https://github.com/shresthashim/suna/actions/runs/53114589090) passed. A [related emulator report](https://github.com/ReactiveCircus/android-emulator-runner/issues/482) describes the same assertion.
 

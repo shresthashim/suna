@@ -9,6 +9,11 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -44,20 +49,29 @@ internal fun OnlineScreen(
     val model = ui
     DisposableEffect(search) { onDispose { search.cancel() } }
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Header("Online music", model::back) {
-            if (model.options[Pref.online] && search.request is Discovery.Search) {
-                Action(R.drawable.ic_refresh, "Refresh search results", enabled = !search.loading) {
-                    search.load(refresh = true)
-                }
-            }
-            Action(R.drawable.ic_lock, "Privacy settings") { model.go(Page.Data) }
-        }
         if (!model.options[Pref.online]) {
+            Header("Online music", model::back) {
+                Action(R.drawable.ic_lock, "Privacy settings") { model.go(Page.Data) }
+            }
             OnlineWelcome()
             return@Column
         }
         val provider = search.provider
         val focus = LocalFocusManager.current
+        Row(Modifier.widthIn(max = 800.dp).fillMaxWidth().padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Action(R.drawable.ic_back, "Back", click = model::back)
+            ProviderPicker(provider, Modifier.weight(1f)) {
+                focus.clearFocus()
+                search.select(it)
+            }
+            DownloadShortcut(model)
+            if (search.request is Discovery.Search) {
+                Action(R.drawable.ic_refresh, "Refresh search results", enabled = !search.loading) {
+                    search.load(refresh = true)
+                }
+            } else Action(R.drawable.ic_lock, "Privacy settings") { model.go(Page.Data) }
+        }
         // Keep each result list's place in memory only, alongside its loaded pages.
         val position = search.position
         val state = remember(position) { LazyListState(position.index, position.offset) }
@@ -69,18 +83,14 @@ internal fun OnlineScreen(
         }
         val typed = search.query.isNotBlank()
         val request = search.request
+        val library = if (!typed && request == null && search.category == Scope.Songs)
+            rememberOnlineLibrary(model, provider) else null
         fun submit() {
             focus.clearFocus()
             if (typed) search.submit()
         }
         LazyColumn(Modifier.widthIn(max = 800.dp).fillMaxSize(), state,
             contentPadding = PaddingValues(bottom = 40.dp)) {
-            item {
-                ProviderPicker(provider) {
-                    focus.clearFocus()
-                    search.select(it)
-                }
-            }
             item {
                 OutlinedTextField(search.query, search::edit,
                     Modifier.fillMaxWidth().padding(horizontal = edge, vertical = 6.dp),
@@ -99,7 +109,7 @@ internal fun OnlineScreen(
             if (request == null || request is Discovery.Search) item {
                 ScrollPills {
                     provider.categories.forEach { category ->
-                        Pill(category.label, category == search.category) {
+                        Pill(category.label, category == search.category, compact = true) {
                             focus.clearFocus()
                             search.change(category)
                         }
@@ -118,7 +128,7 @@ internal fun OnlineScreen(
                     RowAction(prompt,
                         R.drawable.ic_radio, "Play available songs inside Suna") { submit() }
                 }
-                search.category == Scope.Songs -> onlineLibrary(model, search, feed) { focus.clearFocus() }
+                library != null -> onlineLibrary(model, search, feed, library) { focus.clearFocus() }
                 search.category == Scope.Playlists -> item {
                     RowAction("Discover playlists", R.drawable.ic_lists,
                         "Search by name or paste a public playlist link. Review songs before saving.")
@@ -146,10 +156,22 @@ internal fun OnlineScreen(
 }
 
 @Composable
-private fun ProviderPicker(current: Provider, select: (Provider) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = edge, vertical = 6.dp)
+private fun DownloadShortcut(model: Model) {
+    val entries = model.app.downloads.entries.collectAsStateWithLifecycle()
+    val count by remember { derivedStateOf { entries.value.count { !it.finished } } }
+    Box {
+        Action(R.drawable.ic_download, "Download manager",
+            Modifier.semantics { if (count > 0) stateDescription = "$count pending" }) { model.go(Page.Transfers) }
+        if (count > 0) Badge(Modifier.align(Alignment.TopEnd), containerColor = colors.primary,
+            contentColor = colors.onPrimary) { Text(count.toString()) }
+    }
+}
+
+@Composable
+private fun ProviderPicker(current: Provider, modifier: Modifier, select: (Provider) -> Unit) {
+    Row(modifier.padding(horizontal = 4.dp, vertical = 4.dp)
         .clip(RoundedCornerShape(18.dp)).background(colors.surfaceContainerHigh)
-        .selectableGroup().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        .selectableGroup().padding(3.dp), verticalAlignment = Alignment.CenterVertically) {
         Provider.entries.forEach { source ->
             val selected = source == current
             val fill by animateColorAsState(if (selected) colors.primary else colors.surfaceContainerHigh,
@@ -243,7 +265,46 @@ internal fun ProviderLinks(modifier: Modifier = Modifier) {
     }
 }
 
-private fun LazyListScope.onlineLibrary(model: Model, search: OnlineSearch, feed: DiscoverFeed, clearFocus: () -> Unit) {
+private data class OnlineLibrary(
+    val saved: List<Item> = emptyList(),
+    val recent: List<Item> = emptyList(),
+    val missing: List<Item> = emptyList(),
+)
+
+/** Keep large playlist joins off the frame that lays out the search field and first rows. */
+@Composable
+private fun rememberOnlineLibrary(model: Model, provider: Provider): OnlineLibrary {
+    val all = model.library.streams
+    val entries = model.entries
+    val queue = model.state.queue
+    val history = model.options[Pref.history]
+    val shelf by key(provider, history) {
+        produceState(OnlineLibrary(), all, entries, queue) {
+            value = withContext(Dispatchers.Default) {
+                val streams = all.filter { it.provider == provider }
+                val saved = streams.filter { it.mark.favorite }.sortedBy { it.title.lowercase() }
+                val recent = if (history) streams.filter { it.mark.lastPlayed > 0 }
+                    .sortedByDescending { it.mark.lastPlayed }.take(12) else emptyList()
+                val unresolved = streams.filter(Item::needsDetails)
+                val missing = if (unresolved.isEmpty()) emptyList() else {
+                    val requested = unresolved.mapTo(hashSetOf(), Item::uri)
+                    val chosen = queue.mapTo(hashSetOf(), Item::uri)
+                    entries.values.forEach { list ->
+                        list.forEach { if (it.uri in requested) chosen.add(it.uri) }
+                    }
+                    (saved + recent + unresolved.filter { it.uri in chosen }).filter(Item::needsDetails)
+                        .distinctBy(Item::uri)
+                }
+                OnlineLibrary(saved, recent, missing)
+            }
+        }
+    }
+    return shelf
+}
+
+private fun LazyListScope.onlineLibrary(
+    model: Model, search: OnlineSearch, feed: DiscoverFeed, library: OnlineLibrary, clearFocus: () -> Unit,
+) {
     if (search.provider == Provider.YouTube) item {
         DiscoverCard {
             clearFocus()
@@ -252,33 +313,26 @@ private fun LazyListScope.onlineLibrary(model: Model, search: OnlineSearch, feed
         }
     }
     item {
-        Box(Modifier.padding(horizontal = edge, vertical = 8.dp)) {
+        ScrollPills {
             val youtube = search.provider == Provider.YouTube
-            RadioGraphic(if (youtube) "Global top 100" else "Trending this week",
-                if (youtube) "See chart" else "Explore Audius") {
+            Pill("Made for You", false, R.drawable.ic_wave, compact = true) {
+                clearFocus()
+                model.go(Page.Daily, key = search.provider.name)
+            }
+            Pill(if (youtube) "Global top 100" else "Trending", false, R.drawable.ic_radio, compact = true) {
                 clearFocus()
                 search.open(Discovery.Trending(provider = search.provider))
             }
-        }
-    }
-    item {
-        ScrollPills {
-            val choices = if (search.provider == Provider.YouTube) listOf("Today", "This week") else genres
+            val choices = if (youtube) listOf("Today", "This week") else genres
             choices.forEach { genre ->
-                Pill(genre, false) {
+                Pill(genre, false, compact = true) {
                     clearFocus()
                     search.open(Discovery.Trending(genre, search.provider))
                 }
             }
         }
     }
-    val streams = model.library.streams
-    val saved = streams.filter { it.mark.favorite }.sortedBy { it.title.lowercase() }
-    val recent = if (model.options[Pref.history]) streams.filter { it.mark.lastPlayed > 0 }
-        .sortedByDescending { it.mark.lastPlayed }.take(12) else emptyList()
-    val chosen = model.entries.values.flatten().mapTo(hashSetOf(), Entry::uri)
-    model.state.queue.filter(Item::online).mapTo(chosen, Item::uri)
-    val missing = (saved + recent + streams.filter { it.uri in chosen }).distinctBy(Item::uri).filter(Item::needsDetails)
+    val (saved, recent, missing) = library
     if (missing.isNotEmpty()) item {
         if (search.refreshing) LinearProgressIndicator(Modifier.padding(edge).fillMaxWidth())
         else RowAction("Refresh saved titles", R.drawable.ic_refresh,
@@ -298,9 +352,9 @@ private fun LazyListScope.onlineLibrary(model: Model, search: OnlineSearch, feed
             TrackRow(track) { model.play(recent, index) }
         }
     }
-    if (saved.isEmpty()) item {
+    if (saved.isEmpty() && recent.isEmpty()) item {
         RowAction("Online favorites", R.drawable.ic_heart,
-            "Tap the heart on a stream to find it here. Playing it again uses data.")
+            "Tap the heart on a song to keep it here.")
     }
 }
 

@@ -41,6 +41,14 @@ class TimingTest {
         assertEquals(16L, active.copy(sleepUntil = 100_016, fadeSleep = false).waitForTick())
     }
 
+    @Test fun anIdleScreenCanSleepLongerWithoutDriftingPastFadesLoopsOrSleep() {
+        fun Transport.interval() = tickInterval(50_000, false, false, 1400, 180_000, 1f, 0, 0, false)
+        assertEquals(2000L, active.interval())
+        assertEquals(50L, active.copy(loopB = 1800).interval())
+        assertEquals(200L, active.copy(sleepUntil = 50_200, fadeSleep = false).interval())
+        assertEquals(50L, active.copy(sleepUntil = 59_000).interval())
+    }
+
     @Test fun trackFadesAndSleepUseTheLowestActiveGain() {
         val sleep = active.copy(sleepUntil = 104_000)
         assertEquals(.4f, sleep.fadeVolume(100_000, 99_000, 2_000, 1_900), .0001f)

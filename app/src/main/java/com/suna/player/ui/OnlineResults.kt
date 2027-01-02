@@ -41,7 +41,7 @@ internal fun LazyListScope.onlineResults(
         }
     }
     if (!empty || mix != null) item {
-        Section(heading)
+        if (request !is Discovery.Search || lists || downloads) Section(heading)
         val hint = when {
             mix != null -> buildString {
                 if (mix.author.isNotBlank()) append(mix.author + " · ")
@@ -58,7 +58,7 @@ internal fun LazyListScope.onlineResults(
         }
         if (hint != null) Text(hint, Modifier.padding(horizontal = edge, vertical = 4.dp),
             style = type.bodyMedium, color = colors.onSurfaceVariant)
-        if (selection && tracks.isNotEmpty()) OnlineActions(model, heading, tracks)
+        if (selection && tracks.isNotEmpty()) OnlineActions(model, heading, tracks, page.songs, request.provider)
     }
     items(page.lists, key = { "list" + it.id }) { mix ->
         val icon = when {
@@ -81,8 +81,7 @@ internal fun LazyListScope.onlineResults(
     }
     when {
         search.loading -> item {
-            LinearProgressIndicator(Modifier.padding(horizontal = edge, vertical = 12.dp).fillMaxWidth())
-            Small("Loading from $source…", Modifier.padding(horizontal = edge))
+            LoadingSongs("Loading from $source…", if (empty) 5 else 1)
         }
         search.error != null -> item {
             RowAction("Try again", R.drawable.ic_refresh, search.error) { search.retry() }
@@ -108,8 +107,8 @@ internal fun OnlineSong(
     subtitle: String = track.artist, click: () -> Unit,
 ) {
     val model = ui
-    val cover by produceState<Art?>(null, hit.item.uri, hit.cover) {
-        value = Artwork.onlineCover(model.app, hit)
+    val cover by key(hit.item.uri, hit.cover) {
+        produceState<Art?>(null) { value = Artwork.onlineCover(model.app, hit) }
     }
     val save: (@Composable () -> Unit)? = if (hit.canDownloadIn(provider)) {
         {
@@ -123,10 +122,13 @@ internal fun OnlineSong(
 }
 
 @Composable
-private fun OnlineActions(model: Model, title: String, tracks: List<Item>) {
+private fun OnlineActions(
+    model: Model, title: String, tracks: List<Item>, songs: List<StreamResult>, provider: Provider,
+) {
     ScrollPills {
         Pill("Play all", true, R.drawable.ic_play) { model.play(tracks) }
         Pill("Save playlist", false, R.drawable.ic_plus) { model.create(tracks, title) }
+        BatchDownload(songs, provider)
         Pill("Add to queue", false, R.drawable.ic_queue) { model.engine?.enqueue(tracks) }
         Pill("Shuffle", false, R.drawable.ic_shuffle) { model.play(tracks, shuffle = true) }
     }

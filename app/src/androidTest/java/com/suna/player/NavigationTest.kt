@@ -115,6 +115,48 @@ class NavigationTest {
         assertTrue(runBlocking { app.settings.read()[Pref.welcomed] })
     }
 
+    @Test fun optInShowsAnOnlineTabAndTheManagerIsAccessibleWithoutUsingAProvider() {
+        val app = screen.activity.application as Suna
+        val options = runBlocking { app.settings.read() }
+        val model = screen.runOnUiThread { ViewModelProvider(screen.activity)[Model::class.java] }
+        try {
+            runBlocking {
+                app.settings.set(Pref.welcomed, true)
+                app.settings.set(Pref.labels, true)
+                app.settings.set(Pref.online, false)
+            }
+            waitFor(hasText("Search"))
+            screen.onNodeWithText("Search").performClick()
+            screen.onNodeWithText("Online").performClick()
+            screen.onNodeWithText("Enable online music").performScrollTo().performClick()
+            waitFor(hasContentDescription("Download manager"))
+            screen.onNodeWithText("Online").assertIsDisplayed().assertIsSelected()
+            screen.onNodeWithText("Made for You").assertIsDisplayed()
+            screen.onNodeWithText("Home").performClick()
+            screen.onNodeWithText("Online").assertIsDisplayed().performClick()
+            screen.onNodeWithText("Online").assertIsSelected()
+            screen.onRoot().captureFixture("online-nav")
+            screen.onNodeWithContentDescription("Download manager").performClick()
+            waitFor(hasText("Download on Wi-Fi only"))
+            screen.onNodeWithText("Download on Wi-Fi only").performClick()
+            screen.waitUntil(5_000) { model.options[Pref.wifiDownloads] != options[Pref.wifiDownloads] }
+            screen.onNodeWithContentDescription("Back").performClick()
+            waitFor(hasContentDescription("Privacy settings"))
+            screen.onNodeWithContentDescription("Privacy settings").performClick()
+            screen.onNodeWithText("Online music").performScrollTo().assertIsOn().performClick()
+            screen.waitUntil(5_000) { !model.options[Pref.online] }
+            screen.runOnIdle { model.home(Page.Home) }
+            screen.onNodeWithText("Online").assertDoesNotExist()
+        } finally {
+            runBlocking {
+                app.settings.set(Pref.online, options[Pref.online])
+                app.settings.set(Pref.wifiDownloads, options[Pref.wifiDownloads])
+                app.settings.set(Pref.labels, options[Pref.labels])
+                app.settings.set(Pref.welcomed, options[Pref.welcomed])
+            }
+        }
+    }
+
     @Test fun aboutOffersBothCatalogsAndOpensTheReleaseOnlyOnTap() {
         val app = screen.activity.application as Suna
         val options = runBlocking { app.settings.read() }

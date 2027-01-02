@@ -10,10 +10,17 @@ internal fun Transport.tickInterval(
     speed: Float,
     fade: Long,
     fadeStart: Long,
+    clockObserved: Boolean = true,
 ): Long? {
     val deadline = sleepUntil?.let { (it - now).coerceAtLeast(1L) }
     if (!playing) return deadline
-    val normal = if (visible && !saver) 300L else 1_000L
+    // With no UI or timed widget subscriber we only need history and checkpoints.
+    // Two seconds leaves headroom for the listening counter's five-second stall guard.
+    val normal = when {
+        visible && !saver -> 300L
+        !visible && !clockObserved && loopB == null -> 2_000L
+        else -> 1_000L
+    }
     var next = minOf(normal, deadline ?: Long.MAX_VALUE)
     fun approach(time: Long, window: Long) {
         // Speed up only inside the active part of a fade or close to point B.

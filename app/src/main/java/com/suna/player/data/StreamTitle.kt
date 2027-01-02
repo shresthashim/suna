@@ -3,7 +3,7 @@ package com.suna.player.data
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
-private const val TITLE_LIFETIME_MS = 28L * 24 * 60 * 60 * 1000
+internal const val TITLE_LIFETIME_MS = 28L * 24 * 60 * 60 * 1000
 
 /** Only labels for referenced YouTube recordings. No URLs, pictures, search text or playback rights. */
 @Entity

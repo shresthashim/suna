@@ -19,6 +19,7 @@ ALLOWED = {
     "android.permission." + name for name in (
         "INTERNET", "READ_EXTERNAL_STORAGE", "READ_MEDIA_AUDIO", "READ_MEDIA_VIDEO",
         "READ_MEDIA_VISUAL_USER_SELECTED", "FOREGROUND_SERVICE",
+        "FOREGROUND_SERVICE_DATA_SYNC", "POST_NOTIFICATIONS", "ACCESS_NETWORK_STATE",
         "FOREGROUND_SERVICE_MEDIA_PLAYBACK", "WAKE_LOCK", "MODIFY_AUDIO_SETTINGS",
     )
 } | {PACKAGE + ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"}
@@ -77,6 +78,10 @@ def check_manifest(xml, debug):
     # apkanalyzer and bundletool print this flag with different hex padding.
     service_type = player.get(ANDROID + "foregroundServiceType")
     check(service_type in {"mediaPlayback", "0x2", "0x00000002", "2"}, "Wrong foreground service type")
+    downloads = components.get(("service", PACKAGE + ".downloads.DownloadService"))
+    check(downloads is not None and downloads.get(ANDROID + "exported") == "false"
+          and downloads.get(ANDROID + "foregroundServiceType") in {"dataSync", "1", "0x1", "0x00000001"},
+          "Expected a private data sync service")
     for style in ("Player", "Artwork", "Vinyl", "Lyrics", "QuickMix", "Amoled"):
         widget = components.get(("receiver", f"{PACKAGE}.launcher.{style}Widget"))
         check(widget is not None and widget.get(ANDROID + "exported") == "false",

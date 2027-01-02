@@ -36,6 +36,8 @@ def manifest():
         </activity>
         <service android:name="com.suna.player.playback.PlaybackService" android:exported="false"
             android:foregroundServiceType="mediaPlayback"/>
+        <service android:name="com.suna.player.downloads.DownloadService" android:exported="false"
+            android:foregroundServiceType="dataSync"/>
         {widgets}
       </application>
     </manifest>"""
@@ -58,7 +60,7 @@ class PackageChecks(unittest.TestCase):
     def test_rejects_accidental_access_and_qa_builds(self):
         for old, new in [
             ('<uses-permission android:name="android.permission.INTERNET"/>', ''),
-            ('<uses-sdk', '<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/><uses-sdk'),
+            ('<uses-sdk', '<uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/><uses-sdk'),
             ('<uses-sdk', '<uses-permission-sdk-23 android:name="android.permission.RECORD_AUDIO"/><uses-sdk'),
             ('android:maxSdkVersion="32"', ''),
             ('<application ', '<application android:debuggable="true" '),
@@ -70,6 +72,8 @@ class PackageChecks(unittest.TestCase):
             ('android:exported="false"', 'android:exported="true"'),
             ('android:supportsPictureInPicture="true"', ''),
             ('mediaPlayback', 'location'),
+            ('dataSync', 'mediaPlayback'),
+            ('downloads.DownloadService', 'downloads.ExternalService'),
             ('QuickMixWidget', 'OtherWidget'),
             ('android.appwidget.provider', 'unknown'),
             ('android.appwidget.action.APPWIDGET_UPDATE', 'unknown'),

@@ -1,6 +1,6 @@
 # Online music
 
-Suna starts offline. [See the welcome screen](screenshots/online-welcome.png). Tap **Skip for now** on the welcome screen if you only want to stream. Go to **Search → Online → Enable online music**. **YouTube Music** opens first. Switch to **Audius** to explore its catalog or find artist-enabled downloads. Both services use the same player, favorites, playlists, sleep timer, queue and home screen widgets. Your mobile carrier may charge for data.
+Suna starts offline. [See the welcome screen](screenshots/online-welcome.png). Tap **Skip for now** on the welcome screen if you only want to stream. Go to **Search → Online → Enable online music**. **YouTube Music** opens first. Once enabled, **Online** is a main navigation tab. The download arrow beside the two service names opens the manager. Switch to **Audius** to explore its catalog or find artist-enabled downloads. Both services use the same player, favorites, playlists, sleep timer, queue and home screen widgets. Your mobile carrier may charge for data.
 
 ## Find a recording
 
@@ -11,14 +11,28 @@ Suna starts offline. [See the welcome screen](screenshots/online-welcome.png). T
 
 You can paste a public YouTube, YouTube Music or Audius song or playlist URL into Online search. Suna recognizes short YouTube links, supported channel links and Audius album links. An accepted link selects its own service. Only the public identifier or path is used. Tracking parameters are discarded.
 
-Switch from **Songs** to **Albums** and back to return to the same list and scroll position. Suna reuses results for five minutes when the service, category and search text match. **Refresh** checks again immediately. The clear button removes recent results, as does turning online music off. Searches stay in memory and disappear when the app process ends.
+Switch from **Songs** to **Albums** and back to return to the same list and scroll position. Suna reuses results for five minutes when the service, category and search text match. **Refresh** checks again immediately. If a service is slow, Suna can keep a matching result list on screen during a refresh for up to 30 minutes from the original search. A temporary connection or server problem gets one automatic retry. The clear button removes recent results, as does turning online music off. Searches stay in memory and disappear when the app process ends.
+
+## Made for You
+
+| Open | What you’ll hear |
+| --- | --- |
+| **Home → Made for You** | Device music and music videos, including library downloads. Works offline. |
+| **Online → YouTube Music → Made for You** | Songs you know on YouTube Music mixed with fresh results for your selected languages. |
+| **Online → Audius → Made for You** | Your Audius selections and songs from its trending chart. |
+
+**Your blend** includes up to 30 songs. With enough familiar and less familiar music, **On repeat** and **Deep cuts** each offer up to 24 songs. Tap **Save playlist** to keep today’s selection. An online playlist stores links. Use **Download** to save eligible files separately.
+
+The mix changes with the date, your selections and what’s available. Favorites and artist matches help shape it. When **Remember history** is on, play counts and recent plays also help distinguish familiar songs. Suna ranks everything on the phone. Opening the online mix requests public candidates from that service only. Opening the local mix never sends a request.
 
 ## Discover songs by language
 
-Open **Search → Online → YouTube Music → Discover**. Your first mix includes **Nepali** and **English**. Tap **Languages**, choose one to three languages and tap **Apply**. Suna remembers the selection. The picker includes 20 languages, with names such as नेपाली, हिन्दी, বাংলা and 한국어 alongside English labels.
+Open **Online → YouTube Music → Discover** or tap **Discover** on Home. Your first mix includes **Nepali** and **English**. Tap **Languages**, choose one to three languages and tap **Apply**. Suna remembers the selection. The picker includes 20 languages, with names such as नेपाली, हिन्दी, বাংলা and 한국어 alongside English labels.
 
 - **For you** alternates languages and artists. Tap a language to hear just those results. Switching between loaded results uses no extra search requests.
-- **Play all** starts the mix. The three icons beside it shuffle the mix, add it to the queue or save a playlist. A song’s download arrow opens the format picker.
+- Choose **Chill**, **Workout**, **Focus**, **Romantic**, **Travel**, **Party** or **Sleep**. Each mood uses the selected languages. For example, Chill with Nepali asks for “Nepali chill songs”. **All moods** restores the general mix.
+- **Play all** starts the loaded mix. The icons beside it shuffle, add it to the queue, save it as a playlist or, on Android 10 and up, queue files for download. A song’s own arrow opens its format picker.
+- **Infinite Discover** adds songs when you approach the end. **Load more songs** also works by tap. Suna keeps your place, skips repeats and stops when the service has no fresh page. The mix keeps a recent window of results to limit memory use.
 - **Refresh** checks all your languages again. If one search fails, **Try again** checks only the missing results. Other languages stay available.
 
 ### Where recommended songs come from
@@ -33,7 +47,7 @@ For a Nepali mix, tap **Nepali** to hear just those results. To make Nepali your
 
 With Nepali, English and Hindi selected, Suna asks YouTube Music for “Nepali songs”, “English pop hits” and “Hindi songs”. Each search has its own five-minute cache. Suna keeps results between 30 seconds and 15 minutes long. A bilingual recording or a song in another language can appear because [the searches](../app/src/main/java/com/suna/player/online/LanguageMix.kt) rely on catalog matches.
 
-Suna builds **For you** on your phone. It uses your YouTube Music favorites in Suna and, if history is on, your plays from that service. It favors unfamiliar songs by artists you like, removes duplicates and alternates languages for up to 24 songs. The order can change daily. In [one three-language test](TEST_REPORT.md#live-music-and-file-checks), each search contributed eight songs.
+Suna builds **For you** on your phone. It uses your YouTube Music favorites in Suna and, if history is on, your plays from that service. It favors unfamiliar songs by artists you like, removes duplicates and alternates languages for the first 24 songs and subsequent pages. The order can change daily. In [one three-language test](TEST_REPORT.md#live-music-and-file-checks), each search contributed eight songs.
 
 Home [ranks your device music](../app/src/main/java/com/suna/player/data/Recommendations.kt) using artist and genre matches. Suna keeps the two sets of preferences separate. Your Google account and YouTube watch history play no part. [What leaves the phone](#what-leaves-the-phone)
 
@@ -57,13 +71,22 @@ Suna plays public streams. If a song appears in search but won’t play, here ar
 
 ### YouTube Music
 
-1. Open **Search → Online** and search for a song. Tap the download arrow next to the recording or choose **⋯ → Download audio**. The menu keeps the song title in view while you scroll. Drag the handle down to close it.
+1. Open **Online** and search for a song. Tap the download arrow next to the recording or choose **⋯ → Download audio**. The menu keeps the song title in view while you scroll. Drag the handle down to close it.
 2. Check the title and artist. Choose **Opus**, **M4A** or **AAC** from the formats shown. Suna displays the bitrate and size when supplied. Switching formats updates the estimate without starting a download.
 3. On Android 10 and later, tap **Save to Music** for `Music/Suna`. Use **Choose location** on any supported version to open the Android file picker.
-4. Keep Suna open during the transfer. Cancel from the progress dialog if needed. The limit is 256 MiB per file. For long recordings, Suna offers the highest bitrate in each format that fits.
+4. Tap **Run in background** to close the progress dialog. You can leave Suna. **Cancel** stops the current save. The limit is 256 MiB per file. For long recordings, Suna offers the highest bitrate in each format that fits.
 5. Review the saved file and tap **Play now** when it appears in your library. Files in `Music/Suna` appear under **Library → Downloads** and play even with online music off. [See the screens](GALLERY.md#search-and-save-to-your-phone).
 
 Suna keeps the supplied audio quality. It prefers Opus at 96 kbps or higher when available and saves the unchanged packets in an `.opus` file. Choose **M4A** for compatibility with more players. A direct M4A keeps its original bytes. **AAC** uses a separate audio playlist for the same recording. Suna checks the playlist, joins complete audio frames into an `.aac` file and checks the duration. The final size appears after saving.
+
+### Manage downloads
+
+Open **Online** and tap the download arrow in the top bar. Its badge counts pending songs. The list shows the active file, upcoming saves, paused entries and recent results. Use **Show download progress** to allow Android notifications. You can open the list from a progress notification or cancel the active song there. Saving works without notification permission.
+
+- On Android 10 or later, tap **Download** on a loaded playlist, album, chart or online daily mix, or the **Download mix** arrow in Discover. Review the number of songs before confirming. Suna checks the best available format for each and saves up to 50 pending songs, one file at a time. Availability can change. A failed song leaves the next one free to start.
+- **Download on Wi-Fi only** applies to file saves. Search, artwork, playback and checking the format picker can still use mobile data. If a Music save loses Wi-Fi, open Downloads on Wi-Fi to restart it. Check this setting before a large batch.
+- Pause or cancel a pending Music save with the controls by its title. **Restart** begins that file again from the start. If Android stops the app, pending Music entries can return paused. A file chosen through Android’s picker needs a fresh destination after an interruption.
+- Tap the information icon on a completed entry to see the file details. **Clear history** removes recent entries from this view. Files stay on your device. **Library → Downloads** lists indexed files saved in `Music/Suna`.
 
 ### If a file is declined after Save
 
@@ -81,7 +104,7 @@ The progress indicator can restart once if a server cannot deliver matching part
 
 ### Audius
 
-Choose **Search → Online → Audius → Downloads** and enter a title or artist. An arrow appears beside eligible recordings in Audius. Tap it or use **⋯ → Download original**. The same save locations are available.
+Choose **Online → Audius → Downloads** and enter a title or artist. An arrow appears beside eligible recordings in Audius. Tap it or use **⋯ → Download original**. The same save locations are available.
 
 [Public streaming is free on Audius](https://help.audius.co/product/costs-and-fees). Artists control [download availability](https://help.audius.co/product/editing-your-release).
 
@@ -93,7 +116,13 @@ Android may need a moment to index a saved recording. Use **Library → Refresh*
 
 ## Lyrics
 
-Open **Lyrics** in the player. Choose an LRC or text file at any time. For an online song you can also tap **Look up lyrics**. Suna asks [LRCLIB](https://lrclib.net/docs) for that song and checks the artist, title and timing. Matches can be imperfect. Imported lyrics take precedence. Online results stay in memory for the session. Tap a timed line to seek.
+Open **Lyrics** in the player. Choose an LRC or text file at any time. For an online song you can also tap **Look up lyrics**. Suna asks [LRCLIB](https://lrclib.net/docs) for that song and checks the artist, title and timing. Matches can be imperfect. Imported lyrics take precedence. Online results stay in memory for the session. The current timed line is highlighted and the view follows playback. Drag the lyrics to read ahead. Following resumes after a short pause or when you tap a timed line to seek.
+
+## Player gestures
+
+Swipe the artwork or mini-player left for the next song and right for the previous song. Swipe up on the mini-player to open Now Playing, or down on the artwork to minimize. Tap or drag the playback bar to seek. While dragging, slide up for finer control. Each horizontal move then covers a tenth of the normal distance. Keyboard arrows and accessibility actions step one second at a time.
+
+Waveform peaks fill as Suna decodes supported audio while the player is visible. A flat section can mean silence, a position Suna hasn’t sampled yet, an unsupported audio path or Battery Saver. The bar still seeks when duration is available. Artwork colors, motion and player gestures have their own switches in Settings.
 
 ## What leaves the phone
 
@@ -102,7 +131,9 @@ Android grants the app-wide `INTERNET` permission at installation. Suna checks i
 | You choose | Destination and request |
 | --- | --- |
 | Submit a search, view a chart, open a link, radio mix, artist or collection | The selected service receives the search, filter, public link path or provider ID. Its image hosts may receive requests for visible artwork. |
-| Open Discover, apply a language selection or refresh | YouTube Music receives a preset search for each requested language that needs fresh results. Ranking and the saved selection stay on the phone. |
+| Open Discover, scroll for more, choose a mood or change languages | YouTube Music receives preset searches for the chosen languages and mood, or a cursor for more results. |
+| Open an online daily mix | YouTube Music receives preset language queries, or Audius receives a chart request. Your likes and listening history stay on your device. |
+| Queue a batch of downloads | Each recording is checked with its own service before saving. No playlist names or local tracks are sent. |
 | Use Infinite autoplay on a stream | The current service receives its playing song ID for related results. The next stream uses that same service. Device music never triggers a related-song request. |
 | Play, seek, advance a queue or control a stream from a widget | The song’s service and media hosts receive the ID and audio requests. YouTube playback uses an anonymous session in memory. A missing title can be requested when playback starts. |
 | Find other versions | The original service receives its own song title without version labels or personal edits. |
@@ -118,8 +149,8 @@ Read [Google’s privacy policy](https://policies.google.com/privacy), [YouTube�
 
 ## Turn it off
 
-Use **Settings → Privacy & backup → Online music**. Suna stops online playback, removes streams from the active queue and clears online session data and stored online labels. Your saved playlist entries and favorites remain. Re-enable online music to use them again. Previously downloaded files stay on your device.
+Use **Settings → Privacy & backup → Online music**. Suna stops online playback and pending downloads, removes streams from the active queue and clears online session data, cached online artwork and stored online labels. Your saved playlist entries and favorites remain. Re-enable online music to use them again. Previously downloaded files stay on your device.
 
-While online music is enabled, saved YouTube references can show a locally stored title, artist, album and duration for up to 28 days. Audius titles stay in memory. Use **Refresh saved titles** if you see track IDs after a restart. Opening a paused queue alone sends no lookup.
+While online music is enabled, saved YouTube references can show a locally stored title, artist, album and duration for up to 28 days. Suna can keep eligible YouTube thumbnails in private cache storage for up to seven days, subject to the server’s expiry, 16 MiB and 256 files. A cached cover can appear after reopening Suna without a new request. Audius labels and covers stay in memory. Restorable Music saves keep recording IDs, formats, Fast Download choices and YouTube song labels locally. The labels expire after 28 days. The journal omits download addresses, local paths and document grants. Use **Refresh saved titles** if you see track IDs after a restart. Opening a paused queue alone sends no lookup.
 
 History and saved positions have their own settings. If you enable **Remember songs by day**, day replay can include online song IDs. Playback of those entries still needs online music. Local backup and M3U8 export exclude online recordings. Keep a copy of important artist-enabled files separately.

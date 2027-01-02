@@ -43,8 +43,9 @@ internal class MusicPlayback(
                         try {
                             http.audioPart(url)
                         } catch (failure: CatalogError) {
-                            // Expired addresses must not survive a manual retry.
-                            synchronized(this@MusicPlayback) {
+                            // A temporary server outage should retry the same segment without
+                            // re-fetching three successful manifests. Evict stale addresses.
+                            if (failure.status !in 500..599) synchronized(this@MusicPlayback) {
                                 if (lists[id]?.playlist === playlist) lists.remove(id)
                             }
                             throw failure

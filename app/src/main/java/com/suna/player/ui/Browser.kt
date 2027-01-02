@@ -124,7 +124,7 @@ fun Browser(route: Route, twoColumns: Boolean) {
     Column(Modifier.fillMaxSize()) {
         if (selecting) SelectionBar(rows, mix)
         else Header(title, if (detail) model::back else null) {
-            if (search) Pill("Online", false, R.drawable.ic_radio, compact = true) { model.go(Page.Online) }
+            if (search && !model.options[Pref.online]) Pill("Online", false, R.drawable.ic_radio, compact = true) { model.go(Page.Online) }
             if (cat == "Playlist" && mix != null) {
                 Action(R.drawable.ic_plus, "Add to this playlist") { model.go(Page.AddMedia, key = mix.id) }
                 Action(R.drawable.ic_more, "Playlist options") { model.showMix(mix) }

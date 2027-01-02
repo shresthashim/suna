@@ -4,7 +4,7 @@
 
 Include the Suna version, where you installed it from, your Android version and what happened. Explain what data or permission was involved and whether online music was enabled. If a sample helps, describe the behavior with made-up titles or a disposable media file.
 
-Leave out personal recordings, playlists, backups, account details, device identifiers, signed stream URLs, credentials and raw logs. If you suspect a download was replaced, include the download location and the file’s SHA-256 digest. Keep the file private.
+Leave out personal recordings, playlists, backups, pending download journals, file picker addresses, account details, device identifiers, signed stream URLs, credentials and raw logs. If you suspect a download was replaced, include the download location and the file’s SHA-256 digest. Keep the file private.
 
 For a download issue, include the Suna version, provider and operation that failed. A short description of the source format and Android version is enough. Use synthetic inputs for reproduction. See [what leaves the phone](docs/ONLINE.md#what-leaves-the-phone).
 

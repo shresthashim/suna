@@ -60,10 +60,10 @@ def wait_for(label, tap=False, retry_skip=False, checked=None):
                 print(f"Found {label}" + (f" checked={checked}" if checked is not None else ""))
                 return
             # Boot animations or a late inset change can consume the first tap.
-            # Only retry the initial welcome action while it is still visible on 1.2.2.
+            # Only retry the initial welcome action while it is still visible on 1.3.0.
             if retry_skip and retries < 2 and (skip := center(xml, "Skip for now")):
                 retries += 1
-                print("Welcome still visible on 1.2.2, tapping Skip for now again")
+                print("Welcome still visible on 1.3.0, tapping Skip for now again")
                 adb("shell", "input", "tap", *skip)
             visible = [name for name in ("Skip for now", "Home", "Search", "Online", "Beyond your library",
                                          "Playlists", "Create playlist", "Settings", "Playback", "Infinite autoplay",
@@ -115,7 +115,9 @@ def verify_discovery_preferences(version, code):
     for first in (True, False):
         adb("shell", "am", "force-stop", PACKAGE)
         verify_install(version, code)
-        wait_for("Search", tap=True)
+        if first:
+            wait_for("Search", tap=True)
+        # After opt-in Online is a primary navigation destination.
         wait_for("Online", tap=True)
         if first:
             wait_for("Enable online music", tap=True)
@@ -130,10 +132,15 @@ def verify_discovery_preferences(version, code):
             wait_for("Hindi")
             adb("shell", "input", "keyevent", "KEYCODE_BACK")
         wait_for("Nepali · English · Hindi")
+        wait_for("Made for You")
+        wait_for("Download manager", tap=True)
+        wait_for("Download on Wi-Fi only", checked=not first, tap=True)
+        wait_for("Download on Wi-Fi only", checked=first)
+        adb("shell", "input", "keyevent", "KEYCODE_BACK")
     wait_for("Privacy settings", tap=True)
     wait_for("Online music", checked=True, tap=True)
     wait_for("Online music", checked=False)
-    print("Verified offline retry, three saved languages across restart and online opt-out")
+    print("Verified offline retry, saved languages, Wi-Fi preference across restart and online opt-out")
 
 
 def main():
@@ -142,10 +149,10 @@ def main():
     emulator = any(adb("shell", "getprop", name) == "1" for name in ("ro.boot.qemu", "ro.kernel.qemu"))
     if not emulator or adb("shell", "pm", "list", "packages", PACKAGE):
         raise SystemExit("Run on a new emulator without Suna installed")
-    if code <= 8:
-        raise SystemExit("Expected a newer build than the 1.2.2 baseline")
+    if code <= 9:
+        raise SystemExit("Expected a newer build than the 1.3.0 baseline")
     adb("install", folder / "installed.apk")
-    uid = verify_install("1.2.2", 8)
+    uid = verify_install("1.3.0", 9)
     wait_for("Skip for now", tap=True)
     wait_for("Playlists", tap=True, retry_skip=True)
     wait_for("Create playlist", tap=True)
@@ -169,7 +176,7 @@ def main():
     verify_autoplay_preference(version, code)
     if os.environ.get("API_LEVEL") in ("34", "37"):
         verify_discovery_preferences(version, code)
-    print(f"Verified signed update from 1.2.2 to {version} ({code}) with onboarding and playlist intact")
+    print(f"Verified signed update from 1.3.0 to {version} ({code}) with onboarding and playlist intact")
 
 
 if __name__ == "__main__":

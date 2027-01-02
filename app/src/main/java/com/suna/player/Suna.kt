@@ -9,6 +9,9 @@ import com.suna.player.data.Pref
 import com.suna.player.data.Settings
 import com.suna.player.data.SunaDatabase
 import com.suna.player.design.Artwork
+import com.suna.player.design.CoverDisk
+import java.io.File
+import com.suna.player.downloads.DownloadQueue
 import com.suna.player.launcher.WidgetPublisher
 import com.suna.player.online.MusicServices
 import com.suna.player.playback.Engine
@@ -30,17 +33,15 @@ class Suna : Application() {
         _engine.value = value
     }
 
+    @Volatile internal var onlineSession = 0L
+        private set
+    internal val covers by lazy { CoverDisk(File(cacheDir, "online-art")) }
+    internal val downloads by lazy { DownloadQueue(this) }
     val widgets by lazy { WidgetPublisher(this) }
     val settings by lazy { Settings(this, scope) }
     internal val onlineEnabled get() = settings.values.value?.get(Pref.online) == true
     internal val music by lazy {
-        MusicServices({ cacheDir }) { onlineEnabled }.also { services ->
-            scope.launch {
-                settings.values.filterNotNull().map { it[Pref.online] }.distinctUntilChanged().collect {
-                    if (!it) services.clear()
-                }
-            }
-        }
+        MusicServices({ cacheDir }) { onlineEnabled }
     }
     internal val audius get() = music.audius
     val catalog by lazy {
@@ -55,6 +56,22 @@ class Suna : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        scope.launch {
+            var usedOnline = false
+            settings.values.filterNotNull().map { it[Pref.online] }.distinctUntilChanged().collect { enabled ->
+                if (!enabled) {
+                    onlineSession++
+                    if (usedOnline) {
+                        music.clear()
+                        Artwork.trim(hidden = true)
+                    }
+                    // Clear paused saves even if the last process died just after opt-out.
+                    downloads.clear()
+                    launch(Dispatchers.IO) { covers.clear() }
+                }
+                usedOnline = enabled
+            }
+        }
         if (BuildConfig.DEBUG) {
             StrictMode.setThreadPolicy(StrictMode.ThreadPolicy.Builder().detectDiskReads().detectDiskWrites()
                 .detectNetwork().penaltyLog().build())

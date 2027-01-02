@@ -29,6 +29,7 @@ import com.suna.player.Suna
 import com.suna.player.data.Item
 import com.suna.player.data.StreamResult
 import com.suna.player.data.online
+import com.suna.player.data.youtubeId
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -101,33 +102,71 @@ object Artwork {
         return Color((red / total).coerceIn(0f, 1f), (green / total).coerceIn(0f, 1f), (blue / total).coerceIn(0f, 1f))
     }
 
-    // Only visible rows after an explicit online search load covers. The launcher, playlists
-    // and restored player may reuse an in-memory cover, but must never fetch it on their own.
-    internal suspend fun onlineCover(app: Suna, result: StreamResult): Art? {
-        val key = result.item.uri
-        val image = result.cover ?: return null
+    private fun decodeOnline(bytes: ByteArray, large: Boolean): Art? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        if (bounds.outWidth !in 1..1024 || bounds.outHeight !in 1..1024) return null
+        val sample = BitmapFactory.Options().apply {
+            val target = if (large) 640 else 192
+            inSampleSize = Integer.highestOneBit(max(bounds.outWidth, bounds.outHeight) / target).coerceAtLeast(1)
+        }
+        val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, sample) ?: return null
+        return Art(bitmap, color(bitmap))
+    }
+
+    // Only visible online results supply an image key. Restored players and widgets can use
+    // cached covers but cannot initiate a request. All sizes of one track share a single lock.
+    private suspend fun cover(app: Suna, uri: String, large: Boolean, image: String?): Art? {
+        if (!app.onlineEnabled) return null
+        val key = if (large) "$uri|large" else uri
         cache.get(key)?.let { return it }
+        val generation = app.onlineSession
+        fun enabled() = app.onlineEnabled && generation == app.onlineSession
         return withContext(io) {
-            try {
-                val bytes = app.music.cover(image) ?: return@withContext null
-                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
-                if (bounds.outWidth !in 1..1024 || bounds.outHeight !in 1..1024) return@withContext null
-                val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return@withContext null
-                ensureActive()
-                if (!app.onlineEnabled) return@withContext null
-                Art(bitmap, color(bitmap)).also { cache.put(key, it) }
-            } catch (error: CancellationException) {
-                throw error
-            } catch (_: Exception) {
-                null
+            locks[uri.hashCode() and 15].withLock {
+                cache.get(key)?.let { return@withLock it }
+                if (!enabled()) return@withLock null
+                try {
+                    val stored = if (youtubeId(uri) == null) null else app.covers.read(uri)
+                    val existing = stored?.let { decodeOnline(it, large) }
+                    val art = when {
+                        existing != null -> existing
+                        image != null -> {
+                            var lifetime = 0L
+                            val bytes = app.music.cover(image) { headers, age ->
+                                lifetime = coverLifetime(headers, age)
+                            } ?: return@withLock null
+                            ensureActive()
+                            val fresh = decodeOnline(bytes, large) ?: return@withLock null
+                            if (lifetime > 0 && enabled()) app.covers.write(uri, bytes, lifetime, ::enabled)
+                            fresh
+                        }
+                        else -> return@withLock cache.get(uri)
+                    }
+                    ensureActive()
+                    if (!enabled()) return@withLock null
+                    art.also { cache.put(key, it) }
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (_: Exception) {
+                    null
+                }
             }
         }
     }
 
+    internal suspend fun onlineCover(app: Suna, result: StreamResult): Art? {
+        if (!result.item.online) return null
+        return cover(app, result.item.uri, large = false, image = result.cover)
+    }
+
+
     suspend fun get(context: Context, item: Item?, custom: String?, size: Int): Art {
         val uri = custom ?: item?.uri ?: return Art(null)
-        if (custom == null && item?.online == true) return cache.get(uri) ?: Art(null)
+        if (custom == null && item?.online == true) {
+            val app = context.applicationContext as? Suna ?: return Art(null)
+            return cover(app, uri, large = size > 384, image = null) ?: Art(null)
+        }
         if (!uri.startsWith("content://")) return Art(null)
         val key = uri + "|" + (item?.media?.modified ?: 0) + "|" + size
         cache.get(key)?.let { return it }

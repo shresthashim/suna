@@ -19,10 +19,20 @@ adb logcat -G 16M
 adb install app/build/outputs/apk/debug/app-debug.apk
 adb install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 report="$RUNNER_TEMP/instrumentation.txt"
+if [[ "$SUITE" == screenoff ]]; then
+  [[ "$API_LEVEL" == 34 ]]
+  adb shell am instrument -w -r --no-window-animation -e sunaScreenOff true \
+    -e class com.suna.player.ScreenOffTest \
+    com.suna.player.test/androidx.test.runner.AndroidJUnitRunner | tee "$report"
+  grep -Fxq 'OK (1 test)' "$report"
+  grep -Fxq 'INSTRUMENTATION_CODE: -1' "$report"
+  adb logcat -d -v raw -s SunaScreen:I | grep '^Screen off ' | tee -a "$GITHUB_STEP_SUMMARY"
+  exit 0
+fi
 options=()
 evidence=()
 if [[ "$API_LEVEL" == 34 ]]; then
-  options+=(-e sunaFixtures true)
+  options+=(-e sunaFixtures true -e sunaNetworkFixture true)
 fi
 if (( API_LEVEL >= 29 )); then
   # Run before any other test can grant music library access to the app.
@@ -55,7 +65,8 @@ if (( API_LEVEL >= 29 )); then
   fi
   if [[ "$SUITE" == download ]]; then
     adb logcat -d -v raw -s SunaDownload:I | grep -Fx 'Verified the CC0 recording and started local playback'
-    echo 'The Audius CC0 WAV matched the pinned bytes and played locally with online music off.' >> "$GITHUB_STEP_SUMMARY"
+    adb logcat -d -v raw -s SunaDownload:I | grep -Fx 'Streamed and sought through the CC0 fixture'
+    echo 'The CC0 fixture streamed, played after a seek, saved via Downloads, matched the pinned WAV and played with online music off.' >> "$GITHUB_STEP_SUMMARY"
     exit 0
   fi
   # Do not carry playback, preferences or services from the isolated test into the suite.
@@ -119,9 +130,27 @@ cat "$RUNNER_TEMP/results.json"
 if [[ "$API_LEVEL" == 34 ]]; then
   # Only the named synthetic screens. Never collect a device recording or filesystem dump.
   mkdir -p "$RUNNER_TEMP/fixtures"
-  for screen in online-search online-library discover languages autoplay download-offer download-saved track-menu youtube-offer youtube-saved \
+  for screen in online-nav online-search online-library discover languages more-songs mood made-for-you daily-online daily-loading autoplay waveform lyrics downloads download-offer download-saved track-menu youtube-offer youtube-saved \
       m4a-offer fast-offer download-progress recover-opus-retry recover-m4a-retry recover-m4a-saved; do
     adb exec-out run-as com.suna.player cat "files/$screen.png" > "$RUNNER_TEMP/fixtures/$screen.png"
     file "$RUNNER_TEMP/fixtures/$screen.png" | grep -F 'PNG image data'
   done
+
+  # Interrupt a synthetic transfer and inspect the queue from a new process.
+  # The general suite and screenshots above must be complete before resetting this emulator.
+  adb shell am force-stop com.suna.player
+  adb shell pm clear com.suna.player | grep -Fx Success
+  restart='com.suna.player.DownloadTest#interruptedMusicSaveRestoresPausedWithoutReusingTheDocumentGrant'
+  for phase in prepare restore; do
+    result="$RUNNER_TEMP/download-$phase.txt"
+    adb shell am instrument -w -r --no-window-animation -e sunaRestart "$phase" -e class "$restart" \
+      com.suna.player.test/androidx.test.runner.AndroidJUnitRunner > "$result"
+    grep -Fxq 'INSTRUMENTATION_CODE: -1' "$result" && grep -Fxq 'OK (1 test)' "$result" || {
+      tail -40 "$result"
+      exit 1
+    }
+    adb shell am force-stop com.suna.player
+  done
+  adb logcat -d -v raw -s SunaDownload:I | grep -Fx 'Verified notification and cancellation'
+  echo 'Pending Music save reopened paused. Picker grant excluded. Opt-out cleared the journal.' | tee -a "$GITHUB_STEP_SUMMARY"
 fi

@@ -2,6 +2,31 @@
 
 ## Current checks and scope
 
+### Suna 1.4.0 playback profiles
+
+The [Android 14 collection](https://github.com/shresthashim/suna/actions/runs/53268160992) covered launch and listening. Android SDK `profgen` matched all 1,926 startup rules and 2,632 combined baseline rules to the unminified profile APK. The [profile importer](../tools/import_profiles.py) verifies the complete pair before installation.
+
+The [benchmark workflow](../.github/scripts/benchmark.sh) installs the minified benchmark variant and runs four AndroidX cases on an API 34 emulator. It exports numeric metrics only. Use this for diagnosis. Physical phone launch time, energy use and frame pacing can differ.
+
+```sh
+gh workflow run device.yml --ref main -f suite=benchmark -f api=34
+gh workflow run device.yml --ref main -f suite=screenoff -f api=34
+```
+
+### Android 14 launch and scrolling
+
+The [1.4.0 benchmark](https://github.com/shresthashim/suna/actions/runs/53269567424) ran five iterations of each case on one hosted x86_64 emulator. [Numeric samples](measurements/api34-1.4.0.json) include the individual launch times and frame measurements.
+
+| Launch | Median initial display | Median full display | Full display range |
+| --- | ---: | ---: | ---: |
+| Cold, no compilation | 614.9 ms | 1,893.1 ms | 1,777.5–1,955.4 ms |
+| Cold, profile installed | 675.3 ms | 1,843.3 ms | 1,758.4–1,975.9 ms |
+| Warm, profile installed | 246.2 ms | 246.2 ms | 118.5–376.7 ms |
+
+The profiled cold run reached a usable library 49.8 ms sooner at the median. The initial frame took 60.4 ms longer and the full-display ranges overlap. These results do not establish a speedup over 1.3.0. The earlier Android 15 measurements below used a different host and Android image.
+
+Five scrolling runs produced 366 frames. CPU frame duration was 4.7 ms at the median and 17.1 ms at P95. Frame overrun was −10.1 ms at the median and +2.4 ms at P95. Some frames missed their deadlines. Compare changes on the same phone at the same refresh rate.
+
 ### Suna 1.3.0 playback profiles
 
 Adding recommendations changed the Home collection method. Two startup rules in the previous profile no longer matched the APK. The [Android 14 collector](https://github.com/shresthashim/suna/actions/runs/53253256494) repeated launch, playback, queue and search on x86_64. The local profile APK matched all 1,806 startup rules and 2,528 combined baseline rules. The optimized APK also passed a strict profile dump. This checks profile coverage. Launch time needs a separate timed comparison.

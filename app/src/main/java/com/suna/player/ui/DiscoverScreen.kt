@@ -29,12 +29,11 @@ internal fun DiscoverCard(open: () -> Unit) {
     val languages = SongLanguage.choices(ui.options[Pref.languages])
     HorizonCard(Modifier.clickable(role = Role.Button, onClick = open)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Discover", style = type.headlineSmall)
-            Spacer(Modifier.width(8.dp))
-            Glyph(R.drawable.ic_right, size = 20.dp)
+            Text("Discover", style = type.titleMedium)
+            Spacer(Modifier.width(6.dp))
+            Glyph(R.drawable.ic_right, size = 18.dp)
         }
-        Text("Recommended songs", style = type.bodyMedium)
-        Text(languages.joinToString(" · ") { it.name }, color = colors.primary, style = type.titleSmall)
+        Text(languages.joinToString(" · ") { it.name }, style = type.bodyMedium)
     }
 }
 
@@ -69,7 +68,7 @@ private fun HorizonCard(modifier: Modifier = Modifier, content: @Composable Colu
                 startX = w * .37f, endX = w * .82f))
             if (wideText) drawRect(base.copy(.78f))
         }
-        Column(Modifier.fillMaxWidth(if (wideText) 1f else .72f).padding(18.dp),
+        Column(Modifier.fillMaxWidth(if (wideText) 1f else .78f).padding(horizontal = 16.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp), content = content)
     }
 }
@@ -85,6 +84,11 @@ internal fun DiscoverScreen(feed: DiscoverFeed = ui.discover) {
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         Header("Discover", model::back) {
             if (model.options[Pref.online] && languages.isNotEmpty()) {
+                TextButton({ editing = true }) {
+                    Glyph(R.drawable.ic_globe, size = 18.dp)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Languages")
+                }
                 Action(R.drawable.ic_refresh, "Refresh recommendations", enabled = feed.pending.isEmpty()) {
                     feed.refresh()
                 }
@@ -99,40 +103,59 @@ internal fun DiscoverScreen(feed: DiscoverFeed = ui.discover) {
         val history = model.options[Pref.history]
         val streams = model.library.streams
         val day = LocalDate.now()
-        val picks by key(languages, filter) {
-            produceState<List<Pick>?>(null, pages, history, streams, day) {
-                // Always use picker order, even if the second response comes back first.
+        val mood = feed.mood
+        val revision = feed.revision
+        var limit by remember(filter, revision) { mutableIntStateOf(RESULT_LIMIT) }
+        val picks by key(revision, filter, day, history) {
+            produceState<List<Pick>?>(null, pages, streams, limit) {
                 val selected = languages.filter { filter == null || it == filter }.associateWith { pages[it].orEmpty() }
-                value = withContext(Dispatchers.Default) { languageMix(selected, streams, history, day) }
+                val previous = if (feed.expanded || limit > RESULT_LIMIT) value.orEmpty() else emptyList()
+                value = withContext(Dispatchers.Default) {
+                    languageMix(selected, streams, history, day, limit + 1, previous)
+                }
             }
         }
-        val songs = picks.orEmpty()
-        val tracks = songs.map { it.result.item }
-        val title = (filter?.name ?: languages.joinToString(" + ") { it.name }) + " mix"
+        val songs = remember(picks, limit) { picks.orEmpty().take(limit) }
+        val tracks = remember(songs) { songs.map { it.result.item } }
+        val title = listOfNotNull(mood?.name, filter?.name ?: languages.joinToString(" + ") { it.name })
+            .joinToString(" · ") + " mix"
         val busy = feed.pending.isNotEmpty() || picks == null
-        val state = rememberLazyListState()
-        LaunchedEffect(languages, filter) { state.scrollToItem(0) }
+        val state = key(filter, revision) { rememberLazyListState() }
+        val buffered = picks.orEmpty().size > limit
+        val more = buffered || feed.hasNext
+        fun advance() {
+            if (buffered) limit += RESULT_LIMIT else feed.more()
+        }
+        // Fetch only as the listener approaches the end, never from a composed offscreen footer.
+        val nearEnd by remember(state) {
+            derivedStateOf {
+                val layout = state.layoutInfo
+                state.firstVisibleItemIndex > 0 && (layout.visibleItemsInfo.lastOrNull()?.index ?: -1) >=
+                    layout.totalItemsCount - 4
+            }
+        }
+        LaunchedEffect(nearEnd, songs.size, more, buffered, busy) {
+            if (nearEnd && more && !busy && feed.failed.isEmpty()) advance()
+        }
         LazyColumn(Modifier.widthIn(max = 800.dp).fillMaxSize(), state, contentPadding = PaddingValues(bottom = 32.dp)) {
             item {
-                HorizonCard {
-                    Text("YouTube Music", style = type.labelMedium, color = colors.primary)
-                    Text("Recommended songs", style = type.titleLarge)
-                    FilledTonalButton({ editing = true }, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)) {
-                        Glyph(R.drawable.ic_globe, size = 18.dp)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Languages")
+                ScrollPills {
+                    Pill("All moods", mood == null, compact = true) {
+                        if (mood != null) feed.open(languages.mapTo(mutableSetOf()) { it.code })
+                    }
+                    Mood.entries.forEach { style ->
+                        Pill(style.name, mood == style, compact = true) {
+                            if (style != mood) feed.open(languages.mapTo(mutableSetOf()) { it.code }, style)
+                        }
                     }
                 }
-            }
-            item {
-                FlowRow(Modifier.fillMaxWidth().padding(horizontal = edge),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (languages.size > 1) Pill("For you", filter == null) { feed.select(null) }
+                ScrollPills {
+                    if (languages.size > 1) Pill("For you", filter == null, compact = true) { feed.select(null) }
                     languages.forEach { language ->
-                        Pill(language.name, language == filter || languages.size == 1) { feed.select(language) }
+                        Pill(language.name, language == filter || languages.size == 1, compact = true) { feed.select(language) }
                     }
                 }
-                if (busy) LinearProgressIndicator(Modifier.padding(horizontal = edge, vertical = 8.dp).fillMaxWidth())
+                if (busy && songs.isEmpty()) LoadingSongs("Finding songs…")
                 if (feed.failed.isNotEmpty() && !busy) {
                     val names = feed.failed.joinToString(", ") { it.name }
                     RowAction("Try again", R.drawable.ic_refresh, "Couldn’t refresh $names") { feed.refresh(retry = true) }
@@ -152,6 +175,7 @@ internal fun DiscoverScreen(feed: DiscoverFeed = ui.discover) {
                             Action(R.drawable.ic_shuffle, "Shuffle this mix") { model.play(tracks, shuffle = true) }
                             Action(R.drawable.ic_queue, "Add mix to queue") { model.engine?.enqueue(tracks) }
                             Action(R.drawable.ic_plus, "Save mix as playlist") { model.create(tracks, title) }
+                            BatchDownload(remember(songs) { songs.map(Pick::result) }, Provider.YouTube, compact = true)
                         }
                     }
                 }
@@ -161,6 +185,10 @@ internal fun DiscoverScreen(feed: DiscoverFeed = ui.discover) {
                     OnlineSong(pick.result, tracks[index], Provider.YouTube, model.download, caption) {
                         model.play(tracks, index)
                     }
+                }
+                if (busy) item { LoadingSongs("Finding more songs…", 1) }
+                else if (more) item {
+                    TextButton({ advance() }, Modifier.fillMaxWidth()) { Text("Load more songs") }
                 }
                 item {
                     Text("Suna sorts these suggestions on your phone using favorites" +
@@ -177,7 +205,7 @@ internal fun DiscoverScreen(feed: DiscoverFeed = ui.discover) {
         LanguagePicker(languages, close = { editing = false }) { choices ->
             editing = false
             model.set(Pref.languages, choices)
-            feed.open(choices)
+            feed.open(choices, feed.mood)
         }
     }
 }

@@ -22,7 +22,7 @@ class UpgradeControlTest(unittest.TestCase):
     @patch("upgrade_test.adb")
     def test_autoplay_is_opt_in_and_survives_a_cold_start(self, adb, wait, install):
         with patch("builtins.print"):
-            verify_autoplay_preference("1.3.0", 9)
+            verify_autoplay_preference("1.4.0", 10)
         self.assertEqual(2, install.call_count)
         self.assertEqual(2, adb.call_count)
         taps = [call.kwargs["checked"] for call in wait.call_args_list
@@ -35,9 +35,14 @@ class UpgradeControlTest(unittest.TestCase):
     def test_language_check_verifies_the_selection_after_restart_and_disables_online(self, adb, wait, install):
         adb.return_value = "1"
         with patch("builtins.print"):
-            verify_discovery_preferences("1.3.0", 9)
-        self.assertEqual(install.call_args_list, [call("1.3.0", 9)] * 2)
+            verify_discovery_preferences("1.4.0", 10)
+        self.assertEqual(install.call_args_list, [call("1.4.0", 10)] * 2)
         self.assertEqual(wait.call_args_list.count(call("Enable online music", tap=True)), 1)
+        self.assertEqual(wait.call_args_list.count(call("Search", tap=True)), 1)
+        self.assertEqual(wait.call_args_list.count(call("Online", tap=True)), 2)
+        self.assertEqual(wait.call_args_list.count(call("Download manager", tap=True)), 2)
+        for state in (True, False):
+            wait.assert_any_call("Download on Wi-Fi only", checked=state, tap=True)
         wait.assert_any_call("Try again")
         wait.assert_any_call("Hindi", checked=False, tap=True)
         self.assertEqual(wait.call_args_list.count(call("Nepali · English · Hindi")), 2)
@@ -48,7 +53,7 @@ class UpgradeControlTest(unittest.TestCase):
     @patch("upgrade_test.adb", return_value="0")
     def test_failed_airplane_mode_stops_before_the_online_screen(self, adb, wait):
         with self.assertRaisesRegex(SystemExit, "isolate"):
-            verify_discovery_preferences("1.3.0", 9)
+            verify_discovery_preferences("1.4.0", 10)
         wait.assert_not_called()
 
     @patch("upgrade_test.wait_for")

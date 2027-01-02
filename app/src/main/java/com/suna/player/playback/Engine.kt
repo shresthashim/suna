@@ -72,6 +72,8 @@ class Engine(private val app: Suna) : Player.Listener {
     private var settings = Options()
     private val surfaces = mutableSetOf<Any>()
     private val meters = mutableSetOf<Any>()
+    private val waveforms = mutableSetOf<Any>()
+    private var networkWake = false
     private var foreground = false
     private var initialized = false
     private val restored = CompletableDeferred<Unit>()
@@ -179,7 +181,7 @@ class Engine(private val app: Suna) : Player.Listener {
                 tick()
                 val wait = state.tickInterval(SystemClock.elapsedRealtime(), foreground, state.savingPower(settings),
                     player.currentPosition, player.duration, player.playbackParameters.speed,
-                    settings[Pref.fade] * 1000L, fadeStart)
+                    settings[Pref.fade] * 1000L, fadeStart, _clock.subscriptionCount.value > 0)
                 if (wait == null) timingChanges.receive()
                 else withTimeoutOrNull(wait) { timingChanges.receive() }
             }
@@ -321,7 +323,13 @@ class Engine(private val app: Suna) : Player.Listener {
         updateMeter()
     }
 
+    internal fun waveformVisible(owner: Any, visible: Boolean) {
+        if (visible) waveforms.add(owner) else waveforms.remove(owner)
+        updateMeter()
+    }
+
     private fun updateMeter() {
+        pipeline.waveform.visible = foreground && waveforms.isNotEmpty() && !state.savingPower(settings)
         pipeline.meter = foreground && meters.isNotEmpty() && settings[Pref.visualizer] && !state.savingPower(settings)
     }
 
@@ -443,6 +451,10 @@ class Engine(private val app: Suna) : Player.Listener {
     fun previous() {
         if (player.currentPosition > 3000 || !player.hasPreviousMediaItem()) seek(0) else player.seekToPreviousMediaItem()
     }
+    internal fun previousTrack() {
+        if (player.hasPreviousMediaItem()) player.seekToPreviousMediaItem() else seek(0)
+    }
+
     fun next() {
         if (player.hasNextMediaItem()) player.seekToNextMediaItem() else if (player.mediaItemCount > 0) player.seekToDefaultPosition(state.order.firstOrNull() ?: 0)
     }
@@ -636,6 +648,13 @@ class Engine(private val app: Suna) : Player.Listener {
     }
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+        // Network wake mode is useful only for a live online source. Local queues do not
+        // need a Wi-Fi lock, and Media3 releases both locks when playback stops.
+        val streaming = mediaItem?.mediaId?.let(::isStreamUri) == true && app.onlineEnabled
+        if (streaming != networkWake) {
+            player.setWakeMode(if (streaming) C.WAKE_MODE_NETWORK else C.WAKE_MODE_LOCAL)
+            networkWake = streaming
+        }
         if (automatic.consumed(mediaItem)) queueChanged = true
         decoders.nextItem()
         surfaceWait?.cancel()

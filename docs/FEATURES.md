@@ -1,4 +1,4 @@
-# Suna 1.3.0 · Feature report
+# Suna 1.4.0 · Feature report
 
 Suna combines local music, video soundtracks, YouTube Music and Audius in one queue. It runs on Android 8.0 and later. The [gallery](GALLERY.md) shows the app on phone and tablet.
 
@@ -9,7 +9,7 @@ Suna combines local music, video soundtracks, YouTube Music and Audius in one qu
 3. Create a playlist, choose a mix of songs and videos, and edit their order. Start a shuffle. In Queue, tap the handle on a later recording and choose **Play next**.
 4. Pause and reopen Suna. Check the queue and the last position. You can turn off saved positions and history independently.
 5. For a song you don’t have, choose **Search → Online → Enable online music**. Search YouTube Music, then use **⋯ → Play next** to add it without losing the rest of your queue. Switch to Audius to explore another catalog.
-6. Open **YouTube Music → Discover** to mix languages. Turn on **Queue → Infinite autoplay** if you want Suna to keep finding songs when the queue ends.
+6. Open **Online → YouTube Music → Discover** to mix moods and languages. Turn on **Queue → Infinite autoplay** if you want Suna to keep finding songs when the queue ends.
 
 ## Home screen widgets
 
@@ -42,10 +42,12 @@ To try Lyrics, play a song and load a matching LRC file in **Lyrics**. Timed lin
 | Video listening | Watch and Listen, default listening mode, thumbnail, manual music video classification, background and screen-off playback | [Playback review](TEST_REPORT.md#usability-review--playback). A video needs a playable audio track for Listen. |
 | Video controls | Fullscreen, phone rotation, controls lock, aspect ratios, brightness, volume and seek gestures, PiP, audio tracks and captions | [Surface and caption checks](TEST_REPORT.md#surface-transitions-and-captions). External SRT, VTT, SSA or ASS captions apply to the session. PiP needs system support. |
 | Session | One Media3 service, notification, system controls, focus handling, noisy-output pause and interruption preference | [Interruption tests](TEST_REPORT.md#power-interruptions-and-output). The emulator exercised a simulated call. Test real headsets and calls on hardware. |
+| [Now Playing](ONLINE.md#player-gestures) | Artwork colors, swipe gestures, live waveform, fine seeking, animated timed lyrics and a swipeable mini-player | [Player controls](ONLINE.md#player-gestures) |
 | Listening tools | A–B loop, bookmarks, sleep by time or end of track, optional sleep fade, embedded text, plain lyrics and synchronized LRC | [Lyrics and sound controls](GALLERY.md#listen-your-way). Available tags depend on the file and extractor. |
 
 ## Rediscover your library
 
+- Open **Home → Made for You** for your daily device mix, or choose a service under **Online → Made for You**. Save your blend as a playlist. [How daily mixes work](ONLINE.md#made-for-you).
 - Open **Home → Recommended songs** for device music, including music videos. Favorites, artist and genre variety shape the selection. Suna uses past plays only when history is enabled. Change the Home sections to hide the shelf.
 - Choose **Song radio** from a recording’s menu. Suna shows up to 25 suggestions from this device. Skip any you don’t want. Play the mix with the original song, insert suggestions next or save a playlist. In a playlist, tap **+** to see recommendations with a reason beside each recording.
 - While playing, choose **⋯ → Other versions**. Match a title and artist across live sessions, acoustic recordings and edits. A replacement within two seconds of the original duration can keep your position. Everything else starts at the beginning. Your saved playlist stays unchanged.
@@ -69,18 +71,19 @@ To try Lyrics, play a song and load a matching LRC file in **Lyrics**. Timed lin
 
 ## Online music
 
-Enable **Search → Online** to listen without granting access to local media. See [online music and privacy](ONLINE.md) for the request boundaries and service limits.
+Enable **Search → Online** to listen without granting access to local media. A dedicated **Online** tab appears once enabled. See [online music and privacy](ONLINE.md) for the request boundaries and service limits.
 
 | Action | Result |
 | --- | --- |
 | Search YouTube Music or Audius | Play a song in Suna, control it from the lock screen, seek, queue and use your phone’s volume buttons. Search stays on the service you choose. |
 | Return to a search tab | Recover results, pages and scroll position for five minutes. Tap **Refresh** to check again or clear the search to discard recent results. |
 | Paste a public link | Open supported song, artist, album and playlist links in the matching catalog. |
-| [Discover by language](ONLINE.md#discover-songs-by-language) | Choose one to three of 20 languages. Play, shuffle, queue or save the mix. Results are cached per language and ranked on the phone. |
+| [Discover by language](ONLINE.md#discover-songs-by-language) | Choose one to three of 20 languages, filter by seven moods and keep scrolling for new songs. Ranking runs on the phone. |
 | Browse a chart or choose Song radio | Explore global charts, weekly Audius genres or songs related to the one you chose. Play, shuffle, queue or save the selection. |
 | Find a public playlist | Check the available count, review the order and save a personal copy of the track references. Add local music or video later. |
 | Download a YouTube Music song | Tap the arrow beside the recording or **⋯ → Download audio**. Choose Opus, M4A or AAC when offered. Use **Save to Music** on Android 10 and later, or pick a folder. [Fast Download](ONLINE.md#download-speed) remembers your choice for eligible files. Speed appears during transfers, with time left when the total is known. |
 | Recover after a declined file | [Try another format](ONLINE.md#if-a-file-is-declined-after-save) keeps your selected song. Confirm a new save in AAC when available. |
+| [Manage saves](ONLINE.md#manage-downloads) | Run downloads in the background, check their progress, choose Wi-Fi only and retry interrupted files. Queue multiple songs to Music on Android 10 or later. |
 | Save an Audius original | Open the **Audius** tab. Its **Downloads** filter and download arrow show recordings the artist makes available. |
 | Listen with online music off | Open **Library → Downloads** for files in `Music/Suna`. Other locations are accessible through Android’s Files app. |
 | Reach the last song action | Scroll the actions below the song header. Pull down on the handle to close the menu from any scroll position. |
@@ -91,6 +94,6 @@ Enable **Search → Online** to listen without granting access to local media. S
 ## Release and compatibility
 
 - [Build verification](TEST_REPORT.md), [performance measurements](PERFORMANCE.md), [dependency inventory](DEPENDENCIES.md) and the [release checklist](RELEASE.md) cover different parts of the handoff.
-- The Android manifest includes Internet access for optional online features. There is no microphone access, Suna account, advertising SDK or analytics SDK. Choose local storage when exporting.
+- The Android manifest includes Internet access for optional online features, network state for Wi-Fi only and a data sync service for downloads. Progress notifications are optional on Android 13 and up. There is no microphone access, Suna account, advertising SDK or analytics SDK. Choose local storage when exporting.
 - **Android Auto is outside this build.** The playback service is private. There is no browse service for a car host.
 - The [GitHub APK](RELEASE.md#github-apk) uses a dedicated signing key with upgrade support for the original previews. Store review, name clearance and [physical device checks](KNOWN_ISSUES.md) remain separate.
