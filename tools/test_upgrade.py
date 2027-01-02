@@ -1,8 +1,8 @@
 """Check upgrade controls against synthetic accessibility data from the disposable emulator."""
 import unittest
-from unittest.mock import patch
+from unittest.mock import call, patch
 
-from upgrade_test import center, verify_autoplay_preference, verify_offline_start, wait_for
+from upgrade_test import center, verify_autoplay_preference, verify_discovery_preferences, verify_offline_start, wait_for
 
 
 class UpgradeControlTest(unittest.TestCase):
@@ -28,6 +28,28 @@ class UpgradeControlTest(unittest.TestCase):
         taps = [call.kwargs["checked"] for call in wait.call_args_list
                 if call.args == ("Infinite autoplay",) and call.kwargs.get("tap")]
         self.assertEqual([False, True], taps)
+
+    @patch("upgrade_test.verify_install")
+    @patch("upgrade_test.wait_for")
+    @patch("upgrade_test.adb")
+    def test_language_check_verifies_the_selection_after_restart_and_disables_online(self, adb, wait, install):
+        adb.return_value = "1"
+        with patch("builtins.print"):
+            verify_discovery_preferences("1.3.0", 9)
+        self.assertEqual(install.call_args_list, [call("1.3.0", 9)] * 2)
+        self.assertEqual(wait.call_args_list.count(call("Enable online music", tap=True)), 1)
+        wait.assert_any_call("Try again")
+        wait.assert_any_call("Hindi", checked=False, tap=True)
+        self.assertEqual(wait.call_args_list.count(call("Nepali · English · Hindi")), 2)
+        self.assertEqual(wait.call_args_list[-2:], [call("Online music", checked=True, tap=True),
+                                                    call("Online music", checked=False)])
+
+    @patch("upgrade_test.wait_for")
+    @patch("upgrade_test.adb", return_value="0")
+    def test_failed_airplane_mode_stops_before_the_online_screen(self, adb, wait):
+        with self.assertRaisesRegex(SystemExit, "isolate"):
+            verify_discovery_preferences("1.3.0", 9)
+        wait.assert_not_called()
 
     @patch("upgrade_test.wait_for")
     @patch("upgrade_test.adb")

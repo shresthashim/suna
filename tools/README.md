@@ -95,6 +95,8 @@ If only the test tooling has changed since signing, dispatch on the reviewed bra
 
 The read-only job verifies the pinned 1.2.2 download and the candidate’s [signature, version and source revision](../docs/RELEASE.md#verify-a-github-download) before launching the emulator. It creates a playlist on 1.2.2, updates in place and opens the same playlist after the update. It checks that online music still asks for consent and infinite autoplay starts off. It switches autoplay on, restarts Suna, confirms the saved choice and switches it off again. No signing material is uploaded.
 
+On API 34 and 37 the disposable emulator then enters airplane mode with Wi-Fi off. The check enables online music on that image, confirms Discover offers a retry offline, adds Hindi to Nepali and English, restarts Suna and checks all three languages. Finally it switches online music off.
+
 After the draft jobs finish, remove the link even if a test failed.
 
 ```sh

@@ -66,7 +66,8 @@ def wait_for(label, tap=False, retry_skip=False, checked=None):
                 print("Welcome still visible on 1.2.2, tapping Skip for now again")
                 adb("shell", "input", "tap", *skip)
             visible = [name for name in ("Skip for now", "Home", "Search", "Online", "Beyond your library",
-                                         "Playlists", "Create playlist",
+                                         "Playlists", "Create playlist", "Settings", "Playback", "Infinite autoplay",
+                                         "Enable online music", "Discover", "Languages", "Hindi", "Apply", "Try again",
                                          "EditText", "Create", "Playlist options", MARKER)
                        if center(xml, name)]
         time.sleep(0.6)
@@ -105,6 +106,36 @@ def verify_autoplay_preference(version, code):
     print("Verified autoplay starts off, persists after restart and switches off again")
 
 
+def verify_discovery_preferences(version, code):
+    """Exercise the optimized language picker on an isolated API 34 or 37 emulator."""
+    adb("shell", "cmd", "connectivity", "airplane-mode", "enable")
+    adb("shell", "svc", "wifi", "disable")
+    if adb("shell", "settings", "get", "global", "airplane_mode_on") != "1":
+        raise SystemExit("Could not isolate the disposable emulator")
+    for first in (True, False):
+        adb("shell", "am", "force-stop", PACKAGE)
+        verify_install(version, code)
+        wait_for("Search", tap=True)
+        wait_for("Online", tap=True)
+        if first:
+            wait_for("Enable online music", tap=True)
+            wait_for("Nepali · English")
+            wait_for("Discover", tap=True)
+            wait_for("Try again")
+            wait_for("Languages", tap=True)
+            wait_for("Hindi", checked=False, tap=True)
+            wait_for("Hindi", checked=True)
+            wait_for("Apply", tap=True)
+            wait_for("Languages")
+            wait_for("Hindi")
+            adb("shell", "input", "keyevent", "KEYCODE_BACK")
+        wait_for("Nepali · English · Hindi")
+    wait_for("Privacy settings", tap=True)
+    wait_for("Online music", checked=True, tap=True)
+    wait_for("Online music", checked=False)
+    print("Verified offline retry, three saved languages across restart and online opt-out")
+
+
 def main():
     folder = Path(os.environ["RUNNER_TEMP"])
     version, code = os.environ["CANDIDATE_VERSION"], int(os.environ["CANDIDATE_CODE"])
@@ -136,6 +167,8 @@ def main():
     wait_for("Playlist options")
     wait_for(MARKER)
     verify_autoplay_preference(version, code)
+    if os.environ.get("API_LEVEL") in ("34", "37"):
+        verify_discovery_preferences(version, code)
     print(f"Verified signed update from 1.2.2 to {version} ({code}) with onboarding and playlist intact")
 
 

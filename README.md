@@ -2,14 +2,14 @@
 
 # Suna Player &nbsp; सुन
 
-**Stream YouTube Music with the screen off.** [Download a song](#save-a-song-to-your-phone) for the trip home, explore [Audius](#listen-beyond-your-library), or mix streams with music and videos from your phone.
+**Stream YouTube Music with the screen off.** [Discover songs in 20 languages](#discover-songs-and-keep-listening), explore [Audius](#listen-beyond-your-library) or [download a song](#save-a-song-to-your-phone) for the trip home.
 
 Suna starts offline. Open a concert video and tap **Listen** to keep the audio playing in your pocket. Tap **Watch** to bring the picture back. No ads or Suna account.
 
 [![Download the Suna APK for Android](brand/download-apk.svg)](https://github.com/shresthashim/suna/releases/latest/download/suna.apk)
 
 **[Download APK · 3.6 MB](https://github.com/shresthashim/suna/releases/latest/download/suna.apk)** · Android 8.0+<br>
-[1.2.2 · Stable](https://github.com/shresthashim/suna/releases/latest) · [Install](#install-on-android) · [SHA‑256](https://github.com/shresthashim/suna/releases/latest/download/SHA256SUMS)
+[1.3.0 · Stable](https://github.com/shresthashim/suna/releases/latest) · [Install](#install-on-android) · [SHA‑256](https://github.com/shresthashim/suna/releases/latest/download/SHA256SUMS)
 
 <details>
 <summary><strong>Scan the release QR code</strong></summary>
@@ -38,6 +38,18 @@ Search for a title or artist, paste a public song or playlist link, or browse th
 
 Choose **Other versions** to change the current recording without rebuilding your queue. **Share song link** sends the public page to Android’s share sheet.
 
+## Discover songs and keep listening
+
+Start with **YouTube Music → Discover**. Your first **For you** mix brings Nepali and English songs together. Tap **Languages** to add Hindi or choose any one to three of the 20 languages. Suna remembers your mix. Switch between language tabs without waiting for another search.
+
+| [Choose languages](docs/screenshots/languages.png) | [Play your mix](docs/screenshots/discover.png) | [See what’s next](docs/screenshots/autoplay.png) |
+| :---: | :---: | :---: |
+| ![Nepali, English and Hindi selected](docs/screenshots/languages.png) | ![The For you mix with Play all and individual language tabs](docs/screenshots/discover.png) | ![Infinite autoplay on with one upcoming song marked Autoplay](docs/screenshots/autoplay.png) |
+
+Turn on **Queue → Infinite autoplay** to keep listening after your last song. Suna suggests one track at a time from the same service or your device. **Play next** takes priority. Remove a suggestion to finish the queue, or use the sleep timer to stop at the end of the song.
+
+**Offline?** Open **Home → Recommended songs**. Suna ranks music on your phone using favorites and, if enabled, listening history. [How recommendations work](docs/ONLINE.md#discover-songs-by-language) · [Autoplay controls](docs/ONLINE.md#infinite-autoplay)
+
 ## Save a song to your phone
 
 1. Open **Search → Online → YouTube Music**. Search for a song, then tap the orange arrow beside it or open **⋯ → Download audio**.
@@ -47,7 +59,7 @@ Choose **Other versions** to change the current recording without rebuilding you
 
 **If a file is declined after Save**, choose **AAC** when offered and tap **Save to Music** again. Suna keeps the same recording and asks before it changes format. [See the recovery screen](docs/GALLERY.md#search-and-save-to-your-phone).
 
-**New in 1.2.2** · Opus and M4A use one request by default. Turn on **Parallel download** for an eligible file to try two parts at once. Leave it off if saves have been failing. [See the file and timing checks](docs/TEST_REPORT.md#live-file-requests-and-aac).
+**Fast Download** is optional for eligible Opus and M4A files. Suna remembers your choice for the next song. If two parts can’t be combined safely, it can retry once with a single request. Watch the speed and estimated time left as the file saves. The estimate needs a known file size. [See the transfer screen](docs/GALLERY.md#search-and-save-to-your-phone) · [Live file checks](docs/TEST_REPORT.md#live-music-and-file-checks)
 
 | [Pick a recording](docs/screenshots/online-results.png) | [Choose a format](docs/screenshots/youtube-offer.png) | [Play it offline](docs/screenshots/youtube-saved.png) |
 | :---: | :---: | :---: |
@@ -103,7 +115,7 @@ A filename alone doesn’t tell you the codec. Open **File details** to inspect 
 
 | Search online | Build a local radio mix | Replay a day |
 | :---: | :---: | :---: |
-| [![YouTube Music, Audius and the global top 100](docs/screenshots/online-search.png)](docs/ONLINE.md) | [![On-device radio suggestions with reasons](docs/screenshots/local-radio.png)](docs/FEATURES.md#rediscover-your-library) | [![Listening calendar with a day selected](docs/screenshots/calendar.png)](docs/GALLERY.md#search-rediscover-and-replay) |
+| [![YouTube Music, Audius, Discover and the global chart](docs/screenshots/online-search.png)](docs/ONLINE.md) | [![On-device radio suggestions with reasons](docs/screenshots/local-radio.png)](docs/FEATURES.md#rediscover-your-library) | [![Listening calendar with a day selected](docs/screenshots/calendar.png)](docs/GALLERY.md#search-rediscover-and-replay) |
 
 - **Build a mix around one song.** Tap **⋯ → Song radio** on a local track. See why each recording fits, skip a suggestion, then play the mix or save a playlist. Tap **+** in a playlist for suggestions from your own library.
 - **Bring your playlists.** Review M3U, M3U8, CSV or TSV files. Choose between recordings with the same name and see which songs are missing before saving.
@@ -143,11 +155,11 @@ Turn off history or clear it in **Settings → Privacy & backup**. To stop savin
 3. Open **Suna**. Tap **Allow media access**, **Choose a folder** or **Skip for now**. You can stream from **Search → Online** without granting access to your files. If you already granted access, tap **Open library**.
 4. Pick a video in **Library → Videos**, tap **Listen** and lock the screen. Return to **Watch** to bring back the picture.
 
-**Updating from 1.2.1 or an earlier GitHub release?** Keep Suna installed. Save a local backup in **Settings → Privacy & backup**, open `suna.apk` and choose **Update**.
+**Updating from 1.2.2 or an earlier GitHub release?** Keep Suna installed. Save a local backup in **Settings → Privacy & backup**, open `suna.apk` and choose **Update**.
 
 Open [**Settings → About Suna → Latest release on GitHub**](docs/screenshots/about.png) to check for a newer APK. This opens the release page only when you ask.
 
-Suna 1.2.2 keeps the GitHub signing key and [upgrade support for both previews](docs/RELEASE.md#updating-from-a-github-preview). If you are coming from 0.1.0, Android adds Internet permission for optional online music. You decide when to turn it on. [Check what a backup includes](docs/ARCHITECTURE.md#portable-library-backup).
+Suna 1.3.0 keeps the GitHub signing key and [upgrade support for both previews](docs/RELEASE.md#updating-from-a-github-preview). If you are coming from 0.1.0, Android adds Internet permission for optional online music. You decide when to turn it on. [Check what a backup includes](docs/ARCHITECTURE.md#portable-library-backup).
 
 <details>
 <summary><strong>Check your download or troubleshoot installation</strong></summary>
@@ -233,7 +245,7 @@ If something goes wrong, [check known issues](docs/KNOWN_ISSUES.md) or [report a
 
 | Start here | What you’ll find |
 | --- | --- |
-| [Online guide](docs/ONLINE.md) · [Widgets](docs/FEATURES.md#home-screen-widgets) · [Calendar](docs/FEATURES.md#rediscover-your-library) | Search tabs, offline downloads, file quality, widget sizes and day replay |
+| [Online guide](docs/ONLINE.md) · [Widgets](docs/FEATURES.md#home-screen-widgets) · [Calendar](docs/FEATURES.md#rediscover-your-library) | Language mixes, autoplay, offline saves, file quality, widget sizes and day replay |
 | [Feature report](docs/FEATURES.md) · [Product](docs/PRODUCT_SPEC.md) · [Design system](docs/DESIGN_SYSTEM.md) | What works, how to try it, three identity studies and design tokens |
 | [Engineering review](docs/ENGINEERING_REVIEW.md) · [Core coverage](docs/ENGINEERING_REVIEW.md#coverage-of-the-kotlin-core) | How Suna restores playback, keeps large edits intact and reuses online results |
 | [Architecture](docs/ARCHITECTURE.md) · [Stack](docs/TECH_STACK.md) | Storage, queue ownership, audio processing and Android compatibility |

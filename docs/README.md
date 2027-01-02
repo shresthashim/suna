@@ -1,13 +1,13 @@
 # Suna documentation
 
-[Get Suna 1.2.2](https://github.com/shresthashim/suna/releases/latest/download/suna.apk) · [Install or update](../README.md#install-on-android) · [What changed](../CHANGELOG.md#122--1-january-2027) · [Contribute](../CONTRIBUTING.md) · [Report a security issue](../SECURITY.md)
+[Get Suna 1.3.0](https://github.com/shresthashim/suna/releases/latest/download/suna.apk) · [Install or update](../README.md#install-on-android) · [What changed](../CHANGELOG.md#130--2-january-2027) · [Contribute](../CONTRIBUTING.md) · [Report a security issue](../SECURITY.md)
 
 ## Listening
 
 | Guide | What it covers |
 | --- | --- |
-| [Features](FEATURES.md) · [Screenshots](GALLERY.md) | Listen and Watch, playlists, discovery, sound controls and six widgets |
-| [Online music](ONLINE.md) · [Save a song](ONLINE.md#save-a-file-for-offline-listening) | Search tabs, YouTube Music downloads, Opus, M4A, AAC, download recovery, Audius originals, file quality, lyrics, privacy and offline playback |
+| [Features](FEATURES.md) · [Screenshots](GALLERY.md) | Listen and Watch, recommended songs, playlists, sound controls and six widgets |
+| [Online music](ONLINE.md) · [Save a song](ONLINE.md#save-a-file-for-offline-listening) | Language mixes, infinite autoplay, Fast Download, format choices, Audius originals, lyrics and offline playback |
 | [Known issues](KNOWN_ISSUES.md) · [Android compatibility](COMPATIBILITY.md) | Storage, permissions, codecs, device coverage and workarounds |
 | [Changelog](../CHANGELOG.md) | Changes in each published version |
 

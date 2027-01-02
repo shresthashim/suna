@@ -1,5 +1,20 @@
 # Changes
 
+## 1.3.0 · 2 January 2027
+
+### Discover music and keep listening
+
+- Open **YouTube Music → Discover** for a mix of Nepali and English songs. Choose up to three of 20 languages and switch between them without repeating searches.
+- Find **Recommended songs** on Home even when offline. Suna ranks music on your device using favorites and optional listening history.
+- Turn on **Infinite autoplay** in Queue or **Settings → Playback**. At the end of a music queue Suna can add a related song from the same service or your device. Remove the suggestion, add your own song next or use end-of-track sleep to stop.
+
+### Fast Download
+
+- The format picker remembers whether you turn **Fast Download** on or off for eligible Opus and M4A files. It starts off.
+- See transfer speed and, for files with a known size, estimated time left. A new full-file request resets the estimate when a split transfer fails. Suna still asks before switching formats.
+
+[See the new screens](docs/GALLERY.md#discover-and-keep-listening) · [Download help](docs/ONLINE.md#download-speed) · [Test results](docs/TEST_REPORT.md#suna-130-on-github)
+
 ## 1.2.2 · 1 January 2027
 
 ### Save a song after a file request fails
