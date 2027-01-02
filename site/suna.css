@@ -427,6 +427,8 @@ figcaption strong { color: var(--accent); margin-right: 8px; white-space: nowrap
 
 /* Install, questions and links */
 .download {
+  /* The orange record grooves pass under the install copy at tablet widths. */
+  --soft: #e8ded3;
   background: #1a1310 url("assets/grooves.svg") right bottom / auto 100% no-repeat;
   border-block: 1px solid var(--rule);
 }

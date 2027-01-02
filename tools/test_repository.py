@@ -63,6 +63,8 @@ class RepositoryTest(unittest.TestCase):
         self.assertIn(f"placeholder: {version[1]}\n", template)
         self.assertEqual((ROOT / "docs/releases/latest.png").read_bytes(),
                          (ROOT / "site/assets/release-qr.png").read_bytes())
+        self.assertEqual((ROOT / "docs/screenshots/library.webp").read_bytes(),
+                         (ROOT / "site/assets/library.webp").read_bytes())
         for name in ("youtube-offer", "online-search", "discover", "languages", "autoplay",
                      "fast-offer", "download-progress", "online-nav", "made-for-you", "downloads",
                      "waveform", "lyrics"):

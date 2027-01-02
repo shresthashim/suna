@@ -8,7 +8,7 @@ The first screen introduces YouTube Music, background playback and offline downl
 
 The **Save songs offline** feature shows the [YouTube Music format chooser](screenshots/youtube-offer.png) from an Android 14 test with synthetic audio. The [site copy](../site/assets/youtube-offer.png) ships with the static page. It shows Opus, M4A and AAC without contacting a provider.
 
-The desktop tour keeps the phone in view beside the selected feature. On small screens each image follows its explanation. The hero and search description stay fixed across this release. The FAQ shows language choices, **Fast Download**, transfer speed and estimated time left. The [Android captures](GALLERY.md#search-and-save-to-your-phone) use synthetic media. Keep live timings in the [test record](TEST_REPORT.md#live-music-and-file-checks) with file size and network conditions. They vary by server and connection.
+The desktop tour keeps the phone in view beside the selected feature. On small screens each image follows its explanation. The hero, search description and social preview text stay fixed across this release. The [Library image](screenshots/library.webp) comes from the [Android 14 gallery run](https://github.com/shresthashim/suna/actions/runs/53272789621). The FAQ shows language choices, **Fast Download**, transfer speed and estimated time left. The [Android captures](GALLERY.md#search-and-save-to-your-phone) use synthetic media. Keep live timings in the [test record](TEST_REPORT.md#live-music-and-file-checks) with file size and network conditions. They vary by server and connection.
 
 Serve the directory over HTTP so the browser can load the SVG symbols and captions from the same origin. There is no build step.
 

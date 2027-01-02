@@ -4,7 +4,7 @@ The images show the running app on Android emulators. Captures use Android 15 un
 
 ## Daily mixes and player controls
 
-These [Android 14 screens](https://github.com/shresthashim/suna/actions/runs/53269570591) use fictional titles, original artwork and synthetic test audio. After enabling **Search → Online**, you can open **Online** from the main navigation bar. Tap **Made for You** on Home or in the selected service.
+These [Android 14 screens](https://github.com/shresthashim/suna/actions/runs/53272433676) use fictional titles, original artwork and synthetic test audio. After enabling **Search → Online**, you can open **Online** from the main navigation bar. Tap **Made for You** on Home or in the selected service.
 
 | [Online](screenshots/online-nav.png) | [Today on your phone](screenshots/made-for-you.png) | [Today on YouTube Music](screenshots/daily-online.png) |
 | :---: | :---: | :---: |
@@ -24,13 +24,13 @@ Open **Online → YouTube Music → Discover**. Your [language mix](ONLINE.md#di
 | :---: | :---: | :---: |
 | ![Discover showing a mix of Nepali and English songs](screenshots/discover.png) | ![Nepali, English and Hindi selected in the language picker](screenshots/languages.png) | ![Infinite autoplay on, with Morning Rain marked Autoplay](screenshots/autoplay.png) |
 
-The [Android 14 run](https://github.com/shresthashim/suna/actions/runs/53269570591) used generated audio and fictional titles. In **Queue**, the row below Amber Light shows the song Suna has lined up. Remove that row to stop after the current song. [More autoplay controls](ONLINE.md#infinite-autoplay)
+The [Android 14 run](https://github.com/shresthashim/suna/actions/runs/53272433676) used generated audio and fictional titles. In **Queue**, the row below Amber Light shows the song Suna has lined up. Remove that row to stop after the current song. [More autoplay controls](ONLINE.md#infinite-autoplay)
 
 Choose a [mood](screenshots/mood.png), then [scroll beyond the first 24 songs](screenshots/more-songs.png) for more recommendations. While a new daily mix loads, [placeholders](screenshots/daily-loading.png) mark the space where the songs will appear.
 
 ## Search and save to your phone
 
-The [Android 14 tests](https://github.com/shresthashim/suna/actions/runs/53269570591) captured Suna with fictional titles and generated audio. Start in **Online → YouTube Music**. The arrow beside a result and the first action in its song menu open the same format picker. The menu leaves part of the screen visible above it, even with a long list of actions.
+The [Android 14 tests](https://github.com/shresthashim/suna/actions/runs/53272433676) captured Suna with fictional titles and generated audio. Start in **Online → YouTube Music**. The arrow beside a result and the first action in its song menu open the same format picker. The menu leaves part of the screen visible above it, even with a long list of actions.
 
 | [Find a recording](screenshots/online-search.png) | [Open the song menu](screenshots/track-menu.png) |
 | :---: | :---: |
@@ -95,6 +95,8 @@ The right capture uses a separate Android widget host. Your launcher determines 
 See the [widget actions and sizes](FEATURES.md#home-screen-widgets), [update checks](TEST_REPORT.md#suna-100-on-github) and [launcher checks](TEST_REPORT.md#home-screen-widgets-on-android-12).
 
 ## Start with your files
+
+The [Android 14 gallery run](https://github.com/shresthashim/suna/actions/runs/53272789621) opened the sample collection in airplane mode. [Recently played and Recommended songs](screenshots/recent-cards.webp) show complete artist names below the rounded covers. Check the first letters of Juniper, Mira and Anil in the Library grid. The [isolated song card](screenshots/song-card.png) shows the smaller size used on Home.
 
 | [Choose access](screenshots/welcome.webp) | [Home](screenshots/home.webp) | [Library grid](screenshots/library.webp) |
 | --- | --- | --- |

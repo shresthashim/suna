@@ -15,6 +15,7 @@
 
 ### Listening and performance
 
+- Artist names now show their full first letter in [Recently played and Recommended songs](docs/screenshots/recent-cards.webp) and the [Library grid](docs/screenshots/library.webp).
 - Swipe the cover or mini-player to change songs. Expand or minimize with a vertical swipe. Follow animated timed lyrics and tap a line to seek.
 - The player takes its colors from album art and builds a waveform as supported audio plays. Drag up while seeking for finer control.
 - Suna reuses eligible artwork after a restart, reduces hidden playback updates and retries temporary catalog errors. Switch online music off to clear its caches.
