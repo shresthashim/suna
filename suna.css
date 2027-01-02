@@ -141,8 +141,9 @@ h1 {
   color: #e3d9d1;
   text-wrap: balance;
 }
-@media (min-width: 640px) {
-  .intro p span { display: block; }
+.intro p > span { display: block; }
+@media (max-width: 639px) {
+  .intro p span span { display: block; }
 }
 .actions { margin-top: 32px; justify-content: center; gap: 14px; flex-wrap: wrap; }
 .release {
@@ -169,7 +170,8 @@ h1 {
   inset: 0 0 auto;
   transform: translateY(-68%);
   height: clamp(540px, 49vw, 920px);
-  mask-image: linear-gradient(transparent, black 16% 84%, transparent);
+  /* Keep the brightest stars behind the heading faint. */
+  mask-image: linear-gradient(transparent, #0003 20%, black 46% 84%, transparent);
 }
 .landscape img { width: 100%; height: 100%; }
 .landscape::after {
@@ -224,6 +226,11 @@ h1 {
   border-radius: 11% / 5.15%;
   background: #111;
   box-shadow: 0 0 0 5px #080706;
+}
+.phone img:is([src$="discover.png"], [src$="online-search.png"], [src$="autoplay.png"]) {
+  object-fit: contain;
+  object-position: center 40%;
+  padding-top: 0;
 }
 /* Extend the status bar under the corner radius so the Android clock stays intact. */
 .phone img[src$="now-playing.webp"] { background-color: #543526; }
@@ -441,6 +448,9 @@ summary::after { transform: rotate(90deg); }
 details[open] summary::after { transform: rotate(0); }
 details p { margin: 0 24px 16px 0; }
 details p:last-child { margin-bottom: 28px; }
+.faq-screen { display: block; max-width: 100%; width: 255px; height: auto; margin: 22px auto 28px; }
+.transfer-screens { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 16px; margin: 22px 0 28px; }
+.transfer-screens .faq-screen { margin: 0; }
 footer { justify-content: space-between; padding-block: 36px; border-top: 1px solid var(--rule); }
 footer .brand span { font: 700 1.375rem system-ui, sans-serif; }
 footer nav { gap: 4px clamp(20px, 2.5vw, 40px); flex-wrap: wrap; }

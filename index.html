@@ -1,4 +1,4 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -8,10 +8,10 @@
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'">
   <title>Suna · Just listen. Stream and download music on Android</title>
-  <meta name="description" content="Stream YouTube Music on Android with the screen off. Save songs to your phone, play your own music and videos, or explore Audius. Free, with no ads.">
+  <meta name="description" content="Stream YouTube Music, discover songs in 20 languages and keep listening with infinite autoplay. Download songs for offline playback on Android. Free, with no ads.">
   <link rel="canonical" href="https://shresthashim.github.io/suna/">
   <meta property="og:title" content="Suna · Just listen.">
-  <meta property="og:description" content="Stream YouTube Music and save songs for offline listening. Play your own library, explore Audius and keep listening with the screen off. Free on Android.">
+  <meta property="og:description" content="Stream YouTube Music on Android. Mix songs in up to three languages, try infinite autoplay and save music for offline listening. No ads or account.">
   <meta property="og:url" content="https://shresthashim.github.io/suna/">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://shresthashim.github.io/suna/assets/share.jpg">
@@ -53,7 +53,7 @@
     <section class="hero" aria-labelledby="tagline">
       <div class="intro wrap">
         <h1 id="tagline">Just <em>listen.</em></h1>
-        <p>Stream YouTube Music with the screen off. <span>Save songs for offline listening. Free on Android, with no ads.</span></p>
+        <p>Stream YouTube Music with the screen off. <span>Save songs for offline listening. <span>No accounts. No ads.</span></span></p>
         <div class="actions">
           <a class="button" href="https://github.com/shresthashim/suna/releases/latest/download/suna.apk">
             <svg aria-hidden="true"><use href="assets/controls.svg#download"/></svg>
@@ -67,7 +67,7 @@
         <div class="release">
           <svg aria-hidden="true"><use href="assets/controls.svg#android"/></svg>
           Android 8.0+ <span>·</span> 3.6 MB <span>·</span>
-          <a href="https://github.com/shresthashim/suna/releases/latest">v1.2.2</a>
+          <a href="https://github.com/shresthashim/suna/releases/latest">v1.3.0</a>
         </div>
       </div>
       <div class="stage">
@@ -75,9 +75,9 @@
           <source media="(max-width: 720px)" srcset="assets/himalaya-mobile.webp">
           <img alt="" width="1942" height="809" src="assets/himalaya.webp" fetchpriority="high">
         </picture>
-        <div class="phones" role="img" aria-label="Suna on Android, showing online music search, Amber Light playing with its sunset cover, and the local library.">
+        <div class="phones" role="img" aria-label="Suna on Android, showing online music and Discover, Amber Light playing with its sunset cover, and the local library.">
           <div class="phone left">
-            <img alt="" src="assets/online-search.png" width="576" height="1216">
+            <img alt="" src="assets/online-search.png" width="576" height="1108">
           </div>
           <div class="phone center">
             <img alt="" src="assets/now-playing.webp" width="900" height="1950" fetchpriority="high">
@@ -97,14 +97,30 @@
           <label for="online"><svg aria-hidden="true"><use href="assets/controls.svg#search"/></svg>Search and stream</label>
           <div class="feature">
             <p id="online-text">Open <strong>Search → Online</strong> and tap <strong>Enable online music</strong>. Find a song on YouTube Music or switch to Audius. Explore Albums and return to Songs. Suna remembers your results and scroll position for five minutes.</p>
-            <div class="preview"><div class="phone"><img loading="lazy" alt="Online music showing the YouTube Music search field, Audius and the global chart" src="assets/online-search.png" width="576" height="1216"></div></div>
+            <div class="preview"><div class="phone"><img loading="lazy" alt="Online music showing YouTube Music, Audius, Discover and the global chart" src="assets/online-search.png" width="576" height="1108"></div></div>
+          </div>
+        </div>
+        <div>
+          <input type="radio" name="feature" id="discover" aria-describedby="discover-text">
+          <label for="discover"><svg aria-hidden="true"><use href="assets/controls.svg#globe"/></svg>Discover by language</label>
+          <div class="feature">
+            <p id="discover-text">Open <strong>YouTube Music → Discover</strong> for a mix of Nepali and English. Tap <strong>Languages</strong> to mix up to three of the 20 languages. Switch between your mix and individual languages without repeating a search.</p>
+            <div class="preview"><div class="phone"><img loading="lazy" alt="Discover with a For you mix of Nepali and English songs" src="assets/discover.png" width="576" height="1108"></div></div>
+          </div>
+        </div>
+        <div>
+          <input type="radio" name="feature" id="autoplay" aria-describedby="autoplay-text">
+          <label for="autoplay"><svg aria-hidden="true"><use href="assets/controls.svg#infinity"/></svg>Infinite autoplay</label>
+          <div class="feature">
+            <p id="autoplay-text">Turn on <strong>Infinite autoplay</strong> in <strong>Queue</strong>. As the last song plays, Suna lines up another from the same service or your device. Use <strong>Play next</strong> to put your own choice first.</p>
+            <div class="preview"><div class="phone"><img loading="lazy" alt="A song marked Autoplay in Suna’s queue" src="assets/autoplay.png" width="576" height="1108"></div></div>
           </div>
         </div>
         <div>
           <input type="radio" name="feature" id="offline" aria-describedby="offline-text">
           <label for="offline"><svg aria-hidden="true"><use href="assets/controls.svg#download"/></svg>Save songs offline</label>
           <div class="feature">
-            <p id="offline-text">Tap the arrow beside a YouTube Music song. Choose Opus, M4A or AAC when available. On Android 10+, tap <strong>Save to Music</strong> to find it in <strong>Library → Downloads</strong>. On Android 8 or 9, use <strong>Choose location</strong>.</p>
+            <p id="offline-text">Tap the arrow beside a YouTube Music song. Choose Opus, M4A or AAC when available. Suna remembers <strong>Fast Download</strong> for eligible songs. On Android 10+, tap <strong>Save to Music</strong> to find it in <strong>Library → Downloads</strong>. On Android 8 or 9, use <strong>Choose location</strong>.</p>
             <div class="preview"><img class="receipt" loading="lazy" alt="Choose Opus, M4A or AAC to save Amber light by Mira to Music/Suna" src="assets/youtube-offer.png" width="480" height="657"></div>
           </div>
         </div>
@@ -232,12 +248,26 @@
           <p>Go to <strong>Search → Online → Enable online music</strong>. Search YouTube Music or switch to Audius. You can skip local media access if you only want to stream. Some recordings may be unavailable.</p>
         </details>
         <details>
+          <summary>Where do recommendations come from?</summary>
+          <p><strong>Home → Recommended songs</strong> picks music on your device, even offline. <strong>Discover</strong> uses YouTube Music searches for your chosen languages. Suna ranks songs on your phone using favorites and, if enabled, listening history.</p>
+          <img class="faq-screen" loading="lazy" width="480" height="849" src="assets/languages.png" alt="Song languages with Nepali, English and Hindi selected">
+        </details>
+        <details>
+          <summary>How do I stop autoplay?</summary>
+          <p>Switch off <strong>Infinite autoplay</strong> in Queue or Settings → Playback. The current song keeps playing. To stop after one song, set the sleep timer to <strong>End of track</strong>.</p>
+        </details>
+        <details>
           <summary>Can I download songs for offline listening?</summary>
           <p>Yes. On a YouTube Music song, tap the download arrow or open <strong>⋯ → Download audio</strong>. On Android 10 and up, <strong>Save to Music</strong> puts the file in Music/Suna. Choose another folder on any supported version. Keep Suna open until the save finishes. For artist originals, open <strong>Audius → Downloads</strong>.</p>
         </details>
         <details>
           <summary>How do I turn on faster downloads?</summary>
-          <p>Choose Opus or M4A and turn on <strong>Parallel download</strong> when available. Suna can fetch two parts at once. The switch starts off for each new save. Speed depends on the server and your connection.</p>
+          <p>Choose Opus or M4A and turn on <strong>Fast Download</strong> when available. Suna remembers your choice. If the server can’t send both parts, Suna can retry with one request.</p>
+          <p>The progress bar shows your download speed and, when the size is known, the estimated time left. Speeds vary by server and connection.</p>
+          <div class="transfer-screens">
+            <img class="faq-screen" loading="lazy" width="480" height="747" src="assets/fast-offer.png" alt="M4A selected with Fast Download turned on">
+            <img class="faq-screen" loading="lazy" width="480" height="483" src="assets/download-progress.png" alt="Download progress with speed and seconds left">
+          </div>
         </details>
         <details>
           <summary>Which audio format should I choose?</summary>
@@ -253,14 +283,14 @@
         </details>
         <details>
           <summary>What stays on my phone?</summary>
-          <p>Your files, local searches, playlists and listening history stay on your phone. Suna has no analytics. When you enable online music, your selected service receives your online searches and playback requests. <a href="https://github.com/shresthashim/suna/blob/main/docs/ONLINE.md#what-leaves-the-phone">See what each service receives</a>.</p>
+          <p>Your device files, local searches, playlists and listening history stay on your phone. Discover uses preset language searches. Online autoplay requests related songs using the playing song’s ID. Suna has no analytics. When you enable online music, your selected service receives your online searches and playback requests. <a href="https://github.com/shresthashim/suna/blob/main/docs/ONLINE.md#what-leaves-the-phone">See what each service receives</a>.</p>
         </details>
       </div>
     </section>
   </main>
 
   <footer class="wrap">
-    <a class="brand" href="#top" aria-label="Suna, back to top">
+    <a class="brand" href="#top" aria-label="Suna सुन, back to top">
       <img width="171" height="42" alt="Suna" src="assets/wordmark.svg">
       <span lang="ne">सुन</span>
     </a>
