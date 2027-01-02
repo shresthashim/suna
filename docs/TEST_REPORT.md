@@ -2,7 +2,7 @@
 
 Start with the [Android playback checks](COMPATIBILITY.md) for comparable results across versions. The dated checkpoints below record what changed and which checks ran at each stage. Test totals grew as new cases were added.
 
-- [Discovery, autoplay and transfers on Android](#discovery-autoplay-and-transfers-on-android) · [Live music and file checks](#live-music-and-file-checks)
+- [Suna 1.3.0 on GitHub](#suna-130-on-github) · [Signed updates](#signed-updates-from-122) · [Mobile links](#mobile-downloads-for-suna-130) · [Discovery, autoplay and transfers on Android](#discovery-autoplay-and-transfers-on-android) · [Live music and file checks](#live-music-and-file-checks)
 - [Suna 1.2.2 on GitHub](#suna-122-on-github) · [Signed updates](#signed-updates-from-121) · [Mobile links](#mobile-downloads-for-suna-122) · [Download recovery on Android](#download-recovery-on-android) · [Live file requests](#live-file-requests-and-aac)
 - [Suna 1.2.1 on GitHub](#suna-121-on-github) · [Signed updates](#signed-updates-from-120) · [Mobile links](#mobile-downloads-for-suna-121) · [Android playback](#parallel-downloads-on-android) · [Download speed and audio quality](#download-speed-and-audio-quality)
 - [Suna 1.2.0 on GitHub](#suna-120-on-github) · [Signed updates](#signed-updates-from-110) · [Mobile links](#mobile-downloads-for-suna-120) · [YouTube Music downloads](#saving-youtube-music-audio) · [Source audio checks](#source-quality-and-live-transfers)
@@ -12,6 +12,40 @@ Start with the [Android playback checks](COMPATIBILITY.md) for comparable result
 - [Permissions and recovery](#permissions-document-selection-and-storage-recovery) · [Limited access](#guidance-for-limited-libraries) · [SD cards](#removable-storage) · [Changing media IDs](#reconnecting-a-card-on-android-81)
 - [Mixed playlists](#mixed-playlist-editing) · [Shuffle and Play next](#play-next-during-shuffle) · [Power and interruptions](#power-interruptions-and-output)
 - [Large collections](PERFORMANCE.md#runtime-pass) · [Startup measurements](PERFORMANCE.md) · [Release checks](RELEASE.md)
+
+## Suna 1.3.0 on GitHub
+
+[Stable APK](https://github.com/shresthashim/suna/releases/download/v1.3.0/suna.apk) · [Source `a32453a`](https://github.com/shresthashim/suna/commit/a32453a640987222ed998aa7385c5b443e8d1940) · [Release notes](https://github.com/shresthashim/suna/releases/tag/v1.3.0) · [Android checks](#discovery-autoplay-and-transfers-on-android)
+
+The signed APK is `com.suna.player` version 1.3.0, code 9, **3,615,309 bytes**. The [release verifier](../tools/verify_github.py) checked package identity, source revision, alignment, certificates and update lineage across Android API levels 26 to 37. All 272 entries matched the unsigned local APK. The draft, the five signed update tests and the public release used the same file.
+
+```text
+7c797a95cca059ac5b6889b0c9e5ff5dc4f84ab2ff578b1405df79124e56095e  suna.apk
+```
+
+The [release build](https://github.com/shresthashim/suna/actions/runs/53256758866) passed 27 core and 155 app JVM tests, 50 repository checks, Android lint, browser checks, profile matching, APK inspection and Android App Bundle verification. Local debug and release lint reported zero warnings and errors, with one shortcut hint each. [Profile verification](PERFORMANCE.md#suna-130-playback-profiles) matched all startup and baseline rules. Compared with the public 1.2.2 APK, only the version name and code changed in the manifest. All four database schemas and 146 dependency coordinates stayed the same.
+
+The local unsigned APK measured 3,604,765 bytes and the hosted unsigned APK measured 3,604,773 bytes. Both passed package inspection. Use the signed APK digest above for public downloads.
+
+### Signed updates from 1.2.2
+
+Each job verified the signed candidate and the pinned 1.2.2 APK before installation. On a disposable x86_64 emulator, the [upgrade test](../tools/upgrade_test.py) finished onboarding and created a playlist on 1.2.2. After the in-place update, the Android UID stayed the same, the playlist opened and Suna still asked for online consent. Autoplay started off, stayed on across a process restart when enabled and switched off again.
+
+The [extended upgrade test](https://github.com/shresthashim/suna/blob/687874cfdf488f4487db652f6dd78b4606617149/tools/upgrade_test.py) on Android 14 and 17 used airplane mode with Wi-Fi disabled. It confirmed that Discover offered a retry, added Hindi to the Nepali and English mix, restarted the signed app, checked all three saved languages and switched online music off.
+
+| Android · API | Signed update |
+| --- | --- |
+| 8.0 · 26 | [Passed](https://github.com/shresthashim/suna/actions/runs/53258387087) |
+| 9 · 28 | [Passed](https://github.com/shresthashim/suna/actions/runs/53258391415) |
+| 10 · 29 | [Passed](https://github.com/shresthashim/suna/actions/runs/53258394875) |
+| 14 · 34 | [Passed](https://github.com/shresthashim/suna/actions/runs/53258379474) |
+| 17 · 37 | [Passed](https://github.com/shresthashim/suna/actions/runs/53258383326) |
+
+Physical device checks remain open. See the [phone checklist](RELEASE.md#on-device-checks) and [live transfer results](#live-music-and-file-checks).
+
+### Mobile downloads for Suna 1.3.0
+
+The latest release redirected to [1.3.0](https://github.com/shresthashim/suna/releases/tag/v1.3.0). The latest and version-specific APKs and checksum files matched the draft byte for byte. The downloaded copy passed the GitHub release verifier again. Five earlier stable releases and both previews link to the latest version and keep their original assets.
 
 ## Discovery, autoplay and transfers on Android
 

@@ -8,6 +8,8 @@ These checks used Android emulators. The playback and benchmark tables use test 
 
 The live Audius transfer and offline playback passed on Android 14. The live YouTube request on that emulator needed sign-in. [Separate Kotlin client checks](TEST_REPORT.md#live-music-and-file-checks) on Ubuntu covered all 20 language searches, related songs from both services and byte-identical M4A downloads in both modes.
 
+The [signed upgrade checks](TEST_REPORT.md#signed-updates-from-122) installed 1.3.0 over 1.2.2 on all five Android versions. Each kept the existing playlist, onboarding state, Android UID and offline setting. Autoplay stayed enabled after a restart and could be turned off again. Android 14 and 17 also retained three selected Discover languages across restarts.
+
 ## Suna 1.2.2
 
 [All 86 cases](TEST_REPORT.md#download-recovery-on-android) passed on Android 8.0, 9, 10, 14 and 17. Each emulator saved and played AAC after simulated Opus and M4A refusals. Android 10 and later also repeated the save on a fresh install without library permission. On Android 10, a separate process on the same emulator ran the library and recovery classes within the 16 MiB heap.
