@@ -151,5 +151,6 @@ if [[ "$API_LEVEL" == 34 ]]; then
     }
     adb shell am force-stop com.suna.player
   done
+  adb logcat -d -v raw -s SunaDownload:I | grep -Fx 'Verified notification and cancellation'
   echo 'Pending Music save reopened paused. Picker grant excluded. Opt-out cleared the journal.' | tee -a "$GITHUB_STEP_SUMMARY"
 fi

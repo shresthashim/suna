@@ -218,6 +218,28 @@ class DownloadTest {
         val (document, uri) = newDocument()
         try {
             online(true)
+            if (phase == "prepare" && Build.VERSION.SDK_INT >= 33) {
+                // The general test ran with notifications denied. Exercise the allowed path
+                // on a freshly cleared emulator before preparing the interrupted transaction.
+                InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(
+                    app.packageName, android.Manifest.permission.POST_NOTIFICATIONS)
+                val manager = checkNotNull(app.getSystemService(android.app.NotificationManager::class.java))
+                fun progress() = manager.activeNotifications.firstOrNull {
+                    it.notification.channelId == "downloads"
+                }?.notification
+                screen.runOnIdle { assertNotNull(queue.enqueue(file, null, { file }, blocked)) }
+                screen.waitUntil(8_000) {
+                    queue.entries.value.singleOrNull()?.active == true &&
+                        progress()?.actions?.any { it.title == "Cancel song" } == true
+                }
+                val notice = checkNotNull(progress())
+                assertNotNull(notice.contentIntent)
+                assertEquals(android.app.Notification.VISIBILITY_PRIVATE, notice.visibility)
+                assertEquals(recording.item.title, notice.extras.getString(android.app.Notification.EXTRA_TITLE))
+                notice.actions.single { it.title == "Cancel song" }.actionIntent.send()
+                screen.waitUntil(8_000) { queue.entries.value.isEmpty() && progress() == null }
+                android.util.Log.i("SunaDownload", "Verified notification and cancellation")
+            }
             screen.runOnIdle {
                 queue.clearFinished()
                 assertNotNull(queue.enqueue(file, null, { file }, blocked))
