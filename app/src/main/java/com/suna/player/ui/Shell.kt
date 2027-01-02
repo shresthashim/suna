@@ -166,7 +166,7 @@ private fun MainContent(snackbar: SnackbarHostState) {
         val twoColumns = maxWidth >= (if (largeText) 1100.dp else 880.dp)
         val player = route.page == Page.Player
         val nav = route.page in primaryPages.keys + Page.Collection ||
-            (route.page == Page.Online && model.root == Page.Online && model.options[Pref.online])
+            (route.page == Page.Online && model.options[Pref.online])
         val typing = WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) > 0
         val showMini = !full && route.page != Page.Lyrics && model.current != null && model.chosen.isEmpty() &&
             !(typing && route.page in listOf(Page.AddMedia, Page.Search, Page.Online))
@@ -235,7 +235,7 @@ private fun Navigation(rail: Boolean) {
         Page.Library to R.drawable.ic_library, Page.Playlists to R.drawable.ic_lists,
     ) else primaryPages
     @Composable fun NavItem(page: Page, icon: Int, modifier: Modifier) {
-        val selected = model.root == page
+        val selected = if (model.route.page == Page.Online) page == Page.Online else model.root == page
         val tint by animateColorAsState(if (selected) colors.primary else colors.onSurfaceVariant,
             tween(if (LocalMotion.current) 120 else 0), label = "selected tab")
         Column(modifier.clip(MaterialTheme.shapes.medium).clickable(role = Role.Tab) { model.home(page) }

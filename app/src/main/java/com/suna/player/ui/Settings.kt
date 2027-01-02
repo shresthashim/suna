@@ -120,7 +120,7 @@ fun SettingsScreen(page: Page) {
                     Text("Device searches, files and listening history stay on this device. Exported files can contain filenames, folders and listening history. Choose a local destination to keep them private.",
                         Modifier.padding(edge), style = type.bodyLarge)
                     SettingSwitch("Online music", Pref.online,
-                        "Search YouTube Music or Audius. Your chosen service receives online requests. Lyric lookup shares the online title and artist with LRCLIB when you ask. Switch off to stop streams and keep playlists.")
+                        "Search YouTube Music or Audius. Your chosen service receives online requests. Lyric lookup shares the online title and artist with LRCLIB when you ask. Switch off to stop streams and downloads, clear online caches and keep your playlists and saved files.")
                     ProviderLinks(Modifier.padding(horizontal = edge))
                     SettingSwitch("Remember history", Pref.history, "Record plays, listening time and recent device searches")
                     if (model.options[Pref.history]) SettingSwitch("Remember songs by day", Pref.dailyReplay,
@@ -151,7 +151,8 @@ fun SettingsScreen(page: Page) {
                         Text("Suna Player " + BuildConfig.VERSION_NAME, style = type.titleMedium)
                         Small("com.suna.player")
                         Spacer(Modifier.height(16.dp))
-                        Text("Play music and videos offline. For YouTube Music and Audius, open Search → Online.",
+                        Text("Play music and videos offline. For YouTube Music and Audius, open " +
+                            if (model.options[Pref.online]) "the Online tab." else "Search → Online.",
                             style = type.bodyLarge)
                         Spacer(Modifier.height(12.dp))
                         Text("Suna has no ads, accounts or analytics. Supported formats depend on your device.",

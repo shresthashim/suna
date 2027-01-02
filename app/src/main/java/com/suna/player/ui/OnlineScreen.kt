@@ -9,6 +9,11 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -60,7 +65,7 @@ internal fun OnlineScreen(
                 focus.clearFocus()
                 search.select(it)
             }
-            Action(R.drawable.ic_download, "Download manager") { model.go(Page.Transfers) }
+            DownloadShortcut(model)
             if (search.request is Discovery.Search) {
                 Action(R.drawable.ic_refresh, "Refresh search results", enabled = !search.loading) {
                     search.load(refresh = true)
@@ -78,6 +83,8 @@ internal fun OnlineScreen(
         }
         val typed = search.query.isNotBlank()
         val request = search.request
+        val library = if (!typed && request == null && search.category == Scope.Songs)
+            rememberOnlineLibrary(model, provider) else null
         fun submit() {
             focus.clearFocus()
             if (typed) search.submit()
@@ -121,7 +128,7 @@ internal fun OnlineScreen(
                     RowAction(prompt,
                         R.drawable.ic_radio, "Play available songs inside Suna") { submit() }
                 }
-                search.category == Scope.Songs -> onlineLibrary(model, search, feed) { focus.clearFocus() }
+                library != null -> onlineLibrary(model, search, feed, library) { focus.clearFocus() }
                 search.category == Scope.Playlists -> item {
                     RowAction("Discover playlists", R.drawable.ic_lists,
                         "Search by name or paste a public playlist link. Review songs before saving.")
@@ -145,6 +152,18 @@ internal fun OnlineScreen(
                 TextButton(search::reset, Modifier.padding(horizontal = edge)) { Text("Back to online library") }
             }
         }
+    }
+}
+
+@Composable
+private fun DownloadShortcut(model: Model) {
+    val entries = model.app.downloads.entries.collectAsStateWithLifecycle()
+    val count by remember { derivedStateOf { entries.value.count { !it.finished } } }
+    Box {
+        Action(R.drawable.ic_download, "Download manager",
+            Modifier.semantics { if (count > 0) stateDescription = "$count pending" }) { model.go(Page.Transfers) }
+        if (count > 0) Badge(Modifier.align(Alignment.TopEnd), containerColor = colors.primary,
+            contentColor = colors.onPrimary) { Text(count.toString()) }
     }
 }
 
@@ -246,7 +265,46 @@ internal fun ProviderLinks(modifier: Modifier = Modifier) {
     }
 }
 
-private fun LazyListScope.onlineLibrary(model: Model, search: OnlineSearch, feed: DiscoverFeed, clearFocus: () -> Unit) {
+private data class OnlineLibrary(
+    val saved: List<Item> = emptyList(),
+    val recent: List<Item> = emptyList(),
+    val missing: List<Item> = emptyList(),
+)
+
+/** Keep large playlist joins off the frame that lays out the search field and first rows. */
+@Composable
+private fun rememberOnlineLibrary(model: Model, provider: Provider): OnlineLibrary {
+    val all = model.library.streams
+    val entries = model.entries
+    val queue = model.state.queue
+    val history = model.options[Pref.history]
+    val shelf by key(provider, history) {
+        produceState(OnlineLibrary(), all, entries, queue) {
+            value = withContext(Dispatchers.Default) {
+                val streams = all.filter { it.provider == provider }
+                val saved = streams.filter { it.mark.favorite }.sortedBy { it.title.lowercase() }
+                val recent = if (history) streams.filter { it.mark.lastPlayed > 0 }
+                    .sortedByDescending { it.mark.lastPlayed }.take(12) else emptyList()
+                val unresolved = streams.filter(Item::needsDetails)
+                val missing = if (unresolved.isEmpty()) emptyList() else {
+                    val requested = unresolved.mapTo(hashSetOf(), Item::uri)
+                    val chosen = queue.mapTo(hashSetOf(), Item::uri)
+                    entries.values.forEach { list ->
+                        list.forEach { if (it.uri in requested) chosen.add(it.uri) }
+                    }
+                    (saved + recent + unresolved.filter { it.uri in chosen }).filter(Item::needsDetails)
+                        .distinctBy(Item::uri)
+                }
+                OnlineLibrary(saved, recent, missing)
+            }
+        }
+    }
+    return shelf
+}
+
+private fun LazyListScope.onlineLibrary(
+    model: Model, search: OnlineSearch, feed: DiscoverFeed, library: OnlineLibrary, clearFocus: () -> Unit,
+) {
     if (search.provider == Provider.YouTube) item {
         DiscoverCard {
             clearFocus()
@@ -274,13 +332,7 @@ private fun LazyListScope.onlineLibrary(model: Model, search: OnlineSearch, feed
             }
         }
     }
-    val streams = model.library.streams.filter { it.provider == search.provider }
-    val saved = streams.filter { it.mark.favorite }.sortedBy { it.title.lowercase() }
-    val recent = if (model.options[Pref.history]) streams.filter { it.mark.lastPlayed > 0 }
-        .sortedByDescending { it.mark.lastPlayed }.take(12) else emptyList()
-    val chosen = model.entries.values.flatten().mapTo(hashSetOf(), Entry::uri)
-    model.state.queue.filter(Item::online).mapTo(chosen, Item::uri)
-    val missing = (saved + recent + streams.filter { it.uri in chosen }).distinctBy(Item::uri).filter(Item::needsDetails)
+    val (saved, recent, missing) = library
     if (missing.isNotEmpty()) item {
         if (search.refreshing) LinearProgressIndicator(Modifier.padding(edge).fillMaxWidth())
         else RowAction("Refresh saved titles", R.drawable.ic_refresh,
