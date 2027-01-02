@@ -2,6 +2,7 @@
 
 Start with the [Android playback checks](COMPATIBILITY.md) for comparable results across versions. The dated checkpoints below record what changed and which checks ran at each stage. Test totals grew as new cases were added.
 
+- [Suna 1.4.0 on GitHub](#suna-140-on-github) · [Signed updates](#signed-updates-from-130) · [Mobile links](#mobile-downloads-for-suna-140)
 - [Mixes, playback and downloads on Android](#mixes-playback-and-downloads-on-android) · [Live catalog and CC0 checks](#live-catalog-and-cc0-checks) · [Screen-off playback](#screen-off-playback-on-android-14)
 - [Suna 1.3.0 on GitHub](#suna-130-on-github) · [Signed updates](#signed-updates-from-122) · [Mobile links](#mobile-downloads-for-suna-130) · [Discovery, autoplay and transfers on Android](#discovery-autoplay-and-transfers-on-android) · [Live music and file checks](#live-music-and-file-checks)
 - [Suna 1.2.2 on GitHub](#suna-122-on-github) · [Signed updates](#signed-updates-from-121) · [Mobile links](#mobile-downloads-for-suna-122) · [Download recovery on Android](#download-recovery-on-android) · [Live file requests](#live-file-requests-and-aac)
@@ -13,6 +14,44 @@ Start with the [Android playback checks](COMPATIBILITY.md) for comparable result
 - [Permissions and recovery](#permissions-document-selection-and-storage-recovery) · [Limited access](#guidance-for-limited-libraries) · [SD cards](#removable-storage) · [Changing media IDs](#reconnecting-a-card-on-android-81)
 - [Mixed playlists](#mixed-playlist-editing) · [Shuffle and Play next](#play-next-during-shuffle) · [Power and interruptions](#power-interruptions-and-output)
 - [Large collections](PERFORMANCE.md#runtime-pass) · [Startup measurements](PERFORMANCE.md) · [Release checks](RELEASE.md)
+
+## Suna 1.4.0 on GitHub
+
+[Stable APK](https://github.com/shresthashim/suna/releases/download/v1.4.0/suna.apk) · [Source `0dd0093`](https://github.com/shresthashim/suna/commit/0dd009339af7f3c2da6a6965ec5962290349f34f) · [Release notes](https://github.com/shresthashim/suna/releases/tag/v1.4.0) · [Android checks](#mixes-playback-and-downloads-on-android)
+
+The [app changes](https://github.com/shresthashim/suna/pull/83) and [artist name fix](https://github.com/shresthashim/suna/pull/84) merged on 2 January 2027. The signed APK is `com.suna.player` version 1.4.0, code 10, **3,664,461 bytes**. The [GitHub verifier](../tools/verify_github.py) confirmed the version, optimized manifest, source revision, native alignment, update capabilities and expected certificates from API 26 through 37.
+
+```text
+9b16ca6450df92f332a5f664402790e6a284f8fe909d9a55f35b4c028da4ec81  suna.apk
+```
+
+The [pre-merge build](https://github.com/shresthashim/suna/actions/runs/53272453918) passed 27 core and 173 app JVM tests, 52 repository checks, lint, profile validation and package inspection. The local build on the merge commit produced a 3,654,053-byte unsigned APK and an 8,221,094-byte Android App Bundle. Both passed inspection. The [startup and baseline profiles](PERFORMANCE.md#suna-140-playback-profiles) matched the minified profile APK. The dependency inventory contained 146 release coordinates.
+
+The [merge build](https://github.com/shresthashim/suna/actions/runs/53274412329) repeated both JVM suites, lint, profile matching and package inspection on the release revision. All 55 repository tests passed on GitHub and from the local source archive. The website update added a 56th check.
+
+### Signed updates from 1.3.0
+
+The [in-place update test](../tools/upgrade_test.py) starts with the published 1.3.0 APK, skips onboarding, creates a playlist and installs the signed 1.4.0 APK over it. It checks the Android UID, offline default, playlist, onboarding and autoplay setting after restart. The Android 14 and 17 jobs also switch to airplane mode for the Discover retry, saved languages, Made for You entry, Wi-Fi preference and online opt-out.
+
+| Android · API | Update from 1.3.0 |
+| --- | --- |
+| 8.0 · 26 | [Passed](https://github.com/shresthashim/suna/actions/runs/53274546251) |
+| 9 · 28 | [Passed](https://github.com/shresthashim/suna/actions/runs/53274549649) |
+| 10 · 29 | [Passed](https://github.com/shresthashim/suna/actions/runs/53274552775) |
+| 14 · 34 | [Passed](https://github.com/shresthashim/suna/actions/runs/53274538167) |
+| 17 · 37 | [Passed](https://github.com/shresthashim/suna/actions/runs/53274542309) |
+
+### Mobile downloads for Suna 1.4.0
+
+GitHub published [1.4.0](https://github.com/shresthashim/suna/releases/tag/v1.4.0) as the latest stable release on 2 January 2027. Signed out, I checked the release page redirect and fetched the APK and checksum through both the latest and versioned URLs. Both APKs matched all 3,664,461 bytes of the signed file. Both checksum files matched the release copy. The update notices on the eight older releases keep the original notes and assets.
+
+The [website build](https://github.com/shresthashim/suna/actions/runs/53274680868) passed all 56 repository checks, the Chrome test, JVM tests, lint and package inspection.
+
+In local testing, Chromium 159, Firefox 162 and WebKit 27.2 passed the layout and playback checks. A separate axe-core 4.14.1 pass at widths of 390 and 1,280 pixels covered the main page, Discover, transfers, mixes, player gestures, lyrics, expanded questions and video dialog. It reported no violations of the selected WCAG A and AA rules. Several layered backgrounds needed a separate contrast check.
+
+The download section’s small text reached 4.26:1 over the decorative grooves at 768 pixels. Lightening the text raised the lowest sampled ratio to 5.74:1 across 379 rendered lines at 19 widths. The sample covered the introduction, selected Online control and install section in Chromium. It compared the CSS text color to the background at each letter. Manual screen reader testing remains open.
+
+The [website checks](WEBSITE.md#check-a-change) exercise the two APK buttons, three descriptions, both phone edges, keyboard and pointer controls, screenshot dimensions and script-free fallback. The mobile download check compares the bytes of each file with the signed APK.
 
 ## Mixes, playback and downloads on Android
 
@@ -36,9 +75,21 @@ The five Android runs on 2 January 2027 used the same [1.4.0 app and instrumenta
 
 ### Live catalog and CC0 checks
 
-A metadata-only check on 2 January requested two public YouTube Music search pages per language. “Nepali songs” returned 29 entries then 20, with 18 new identifiers. “English pop hits” returned 30 then 30, with 15 new identifiers. Both cursors advanced. These samples describe the responses at the time. The automated YouTube playback and download tests for this release used synthetic responses and audio.
+A metadata-only check on 2 January requested two public YouTube Music search pages per language. “Nepali songs” returned 29 entries then 20, with 18 new identifiers. “English pop hits” returned 30 then 30, with 15 new identifiers. Both cursors advanced. These samples describe the responses at the time. The repeatable Android suite uses synthetic responses and audio for YouTube playback and downloads.
 
 A separate [Android 14 run](https://github.com/shresthashim/suna/actions/runs/53269130530) played a [CC0 test recording](https://audius.co/vocalremoverone/120-bpm-full-vs-drums-only-vs-drumless-48khz-cc0-stem-qa) on Audius, sought to 24 seconds and checked that playback advanced past 25 seconds. The transfer service then saved the original WAV to Music. The byte count was 9,216,078. The SHA-256 matched the pinned fixture, with stereo, 16-bit and 48 kHz reported. With online music off and without a library grant, the saved file played locally.
+
+The [final Android 14 run](https://github.com/shresthashim/suna/actions/runs/53274734058) repeated the Audius stream, seek, download and offline replay on the release revision. A [separate YouTube test](https://github.com/shresthashim/suna/actions/runs/53274737763) on a hosted emulator stopped at a sign-in response before any file transfer. That run could not verify a live YouTube save on Android.
+
+On a Linux computer, the same revision’s Kotlin client could open the [Big Buck Bunny trailer](https://www.youtube.com/watch?v=GJVwbyAY4Sk) by the [Blender Foundation](https://peach.blender.org/about/). The test timed each save from the second recording lookup through closing the file. FFmpeg decoded the three files without errors at 44.1 kHz in stereo. The two M4A files matched byte for byte.
+
+| Trailer save | File size | Time on one connection |
+| --- | ---: | ---: |
+| M4A | 535,702 bytes | 16.575 s |
+| M4A with Fast Download | 535,702 bytes | 0.388 s |
+| AAC | 529,936 bytes | 1.605 s |
+
+These are single observations in that order. The service offered M4A and AAC for this trailer. The Opus tests used generated audio.
 
 [Startup and scrolling samples](PERFORMANCE.md#android-14-launch-and-scrolling) and [compatibility by release](COMPATIBILITY.md) give the scope of these measurements. No phone was attached for this release. Bluetooth and headphone checks were outside this pass.
 
@@ -47,6 +98,8 @@ A separate [Android 14 run](https://github.com/shresthashim/suna/actions/runs/53
 [ScreenOffTest](../app/src/androidTest/java/com/suna/player/ScreenOffTest.kt) repeats a generated MP4 in Listen mode. It puts the emulator display to sleep and checks the player every ten seconds. Each check requires the same session, a stopped activity, an advancing playhead and no player error. The video track, waveform and level meter must stay off.
 
 The [first 20-minute run](https://github.com/shresthashim/suna/actions/runs/53267165239) passed all 120 checks. In 1,200,147 ms the playhead reached 1,201,036 ms across 100 repeats, including playback before the first observation. Process CPU time increased by 41,840 ms. Proportional set size went from 161,483 to 163,258 KiB. These are process observations on a virtual device. Power draw and manufacturer background limits still need a physical phone.
+
+The [final app run](https://github.com/shresthashim/suna/actions/runs/53272447706) passed another 120 checks with the Android 14 screen asleep for 1,200,148 ms. The playhead reached 1,201,042 ms after 100 repeats. Process CPU increased by 54,802 ms. Proportional set size went from 161,611 to 162,779 KiB. The same Media3 session kept playing, with the video track, waveform and level meter disabled. This used a local video in Listen mode. An online stream on a physical phone still needs a separate long-duration test.
 
 ## Suna 1.3.0 on GitHub
 

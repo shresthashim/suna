@@ -16,10 +16,11 @@ body:
         - Finding files or granting access
         - Library, playlist imports or search
         - Local radio, versions or listening calendar
-        - Recommended songs or Discover languages
+        - Made for You, recommendations or Discover
         - Queue or infinite autoplay
         - Online search, streaming or lyrics
-        - Saving or playing downloaded music
+        - Background downloads, saving or playing a file
+        - Artwork, gestures or waveform seeking
         - Sound, headphones or Bluetooth
         - Video, Listen mode or screen lock
         - Home screen widgets or launcher shortcuts
@@ -43,7 +44,7 @@ body:
     attributes:
       label: Suna version
       description: Look in Settings → About Suna. If installation failed, use the version on the GitHub release page.
-      placeholder: 1.3.0
+      placeholder: 1.4.0
   - type: input
     id: android
     attributes:

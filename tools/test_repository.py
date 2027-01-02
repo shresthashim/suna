@@ -5,6 +5,7 @@ import re
 import subprocess
 import unittest
 from urllib.parse import unquote, urlsplit
+from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parents[1]
 LATEST = "https://github.com/shresthashim/suna/releases/latest"
@@ -62,12 +63,24 @@ class RepositoryTest(unittest.TestCase):
         self.assertIn(f"placeholder: {version[1]}\n", template)
         self.assertEqual((ROOT / "docs/releases/latest.png").read_bytes(),
                          (ROOT / "site/assets/release-qr.png").read_bytes())
+        self.assertEqual((ROOT / "docs/screenshots/library.webp").read_bytes(),
+                         (ROOT / "site/assets/library.webp").read_bytes())
         for name in ("youtube-offer", "online-search", "discover", "languages", "autoplay",
-                     "fast-offer", "download-progress"):
+                     "fast-offer", "download-progress", "online-nav", "made-for-you", "downloads",
+                     "waveform", "lyrics"):
             with self.subTest(capture=name):
                 self.assertIn(f'src="assets/{name}.png"', page)
                 self.assertEqual((ROOT / f"docs/screenshots/{name}.png").read_bytes(),
                                  (ROOT / f"site/assets/{name}.png").read_bytes())
+
+    def test_landing_page_icon_links(self):
+        # A missing SVG fragment returns HTTP 200 and leaves a blank control.
+        page = (ROOT / "site/index.html").read_text(encoding="utf-8")
+        controls = ElementTree.parse(ROOT / "site/assets/controls.svg")
+        ids = {element.get("id") for element in controls.iter() if element.get("id")}
+        icons = re.findall(r'<use href="assets/controls\.svg#([^"]+)"', page)
+        self.assertIn("download", icons)
+        self.assertEqual(set(icons) - ids, set(), "Unresolved control icons")
 
     def test_current_installation_links_use_the_stable_apk(self):
         # The test report separately links each historical APK to the measurements for that version.

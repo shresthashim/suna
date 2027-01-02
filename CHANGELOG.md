@@ -1,5 +1,27 @@
 # Changes
 
+## 1.4.0 · 2 January 2027
+
+### Made for You and Infinite Discover
+
+- Find **Online** next to Home after enabling it in Search. Compact controls leave more space for songs. The search list can stay visible through a temporary outage.
+- Choose a daily mix from your device, YouTube Music or Audius. Each source has its own **Made for You**. Favorites and optional listening history shape the order on your phone.
+- Choose from seven moods in Discover. Scroll past the first 24 songs for more results when available.
+
+### Downloads in the background
+
+- Keep saving while you switch apps or lock the screen. Open Downloads in Online to follow progress and manage the queue. Choose Wi-Fi only or enable progress notifications.
+- Queue up to 50 songs on Android 10 and later. Pause and restart individual Music saves from the beginning. Interrupted Music entries can return paused when Suna reopens.
+
+### Listening and performance
+
+- Artist names now show their full first letter in [Recently played and Recommended songs](docs/screenshots/recent-cards.webp) and the [Library grid](docs/screenshots/library.webp).
+- Swipe the cover or mini-player to change songs. Expand or minimize with a vertical swipe. Follow animated timed lyrics and tap a line to seek.
+- The player takes its colors from album art and builds a waveform as supported audio plays. Drag up while seeking for finer control.
+- Suna reuses eligible artwork after a restart, reduces hidden playback updates and retries temporary catalog errors. Switch online music off to clear its caches.
+
+[New screens](docs/GALLERY.md#daily-mixes-and-player-controls) · [Download help](docs/ONLINE.md#manage-downloads) · [Test results](docs/TEST_REPORT.md#suna-140-on-github)
+
 ## 1.3.0 · 2 January 2027
 
 ### Discover music and keep listening
