@@ -113,7 +113,7 @@ class OnlineSearchTest {
                 assertEquals(3, calls.size)
                 largeType.value = true
             }
-            screen.onNodeWithText("Languages").performScrollTo().assertIsDisplayed().performClick()
+            screen.onNodeWithText("Languages").assertIsDisplayed().performClick()
             val inPicker = hasAnyAncestor(isDialog())
             val picker = screen.onNode(hasScrollAction() and inPicker)
             picker.performScrollToNode(hasText("Hindi"))
