@@ -19,6 +19,16 @@ adb logcat -G 16M
 adb install app/build/outputs/apk/debug/app-debug.apk
 adb install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 report="$RUNNER_TEMP/instrumentation.txt"
+if [[ "$SUITE" == screenoff ]]; then
+  [[ "$API_LEVEL" == 34 ]]
+  adb shell am instrument -w -r --no-window-animation -e sunaScreenOff true \
+    -e class com.suna.player.ScreenOffTest \
+    com.suna.player.test/androidx.test.runner.AndroidJUnitRunner | tee "$report"
+  grep -Fxq 'OK (1 test)' "$report"
+  grep -Fxq 'INSTRUMENTATION_CODE: -1' "$report"
+  adb logcat -d -v raw -s SunaScreen:I | grep '^Screen off ' | tee -a "$GITHUB_STEP_SUMMARY"
+  exit 0
+fi
 options=()
 evidence=()
 if [[ "$API_LEVEL" == 34 ]]; then
