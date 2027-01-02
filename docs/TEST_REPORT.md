@@ -31,6 +31,14 @@ The [pre-merge build](https://github.com/shresthashim/suna/actions/runs/53272453
 
 The [in-place update test](../tools/upgrade_test.py) starts with the published 1.3.0 APK, skips onboarding, creates a playlist and installs the signed 1.4.0 APK over it. It checks the Android UID, offline default, playlist, onboarding and autoplay setting after restart. The Android 14 and 17 jobs also switch to airplane mode for the Discover retry, saved languages, Made for You entry, Wi-Fi preference and online opt-out.
 
+| Android · API | Update from 1.3.0 |
+| --- | --- |
+| 8.0 · 26 | [Passed](https://github.com/shresthashim/suna/actions/runs/53274546251) |
+| 9 · 28 | [Passed](https://github.com/shresthashim/suna/actions/runs/53274549649) |
+| 10 · 29 | [Passed](https://github.com/shresthashim/suna/actions/runs/53274552775) |
+| 14 · 34 | [Passed](https://github.com/shresthashim/suna/actions/runs/53274538167) |
+| 17 · 37 | [Passed](https://github.com/shresthashim/suna/actions/runs/53274542309) |
+
 ### Mobile downloads for Suna 1.4.0
 
 In local testing, Chromium 159, Firefox 162 and WebKit 27.2 passed the layout and playback checks. A separate axe-core 4.14.1 pass at widths of 390 and 1,280 pixels covered the main page, Discover, transfers, mixes, player gestures, lyrics, expanded questions and video dialog. It reported no violations of the selected WCAG A and AA rules. Several layered backgrounds needed a separate contrast check.

@@ -8,6 +8,8 @@ These checks used Android emulators. The playback and benchmark tables use test 
 
 Android 14 also covered Wi-Fi changes, notification cancellation, recovery of the private queue after process restart and [screen-off playback](TEST_REPORT.md#screen-off-playback-on-android-14). A separate [live test](TEST_REPORT.md#live-catalog-and-cc0-checks) saved a CC0 original, disabled online music and played the file without library access.
 
+All five [signed upgrades](TEST_REPORT.md#signed-updates-from-130) retained the Android UID, playlist, completed onboarding and offline default. Autoplay settings survived an app restart. Android 14 and 17 also checked language selection, Wi-Fi only and online opt-out in airplane mode.
+
 ## Suna 1.3.0
 
 [All 94 cases](TEST_REPORT.md#discovery-autoplay-and-transfers-on-android) passed on Android 8.0, 9, 10, 14 and 17. Checks covered local recommendations and the large-text language picker, local and HLS autoplay, sleep and queue edits, Fast Download persistence and recovery, and speed and remaining time.
